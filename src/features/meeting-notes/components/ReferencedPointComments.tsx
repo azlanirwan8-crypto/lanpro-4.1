@@ -32,7 +32,7 @@ export function ReferencedPointComments({ pointId }: { pointId: string }) {
   return (
     <section
       aria-labelledby="referenced-point-comments"
-      className="space-y-4 border-t border-border-divider pt-5"
+      className="space-y-4 border-t border-border-panel-divider pt-5"
     >
       <h3 id="referenced-point-comments" className="text-sm font-semibold text-content-strong">
         {t("issueReferences.comments")}{" "}
@@ -65,7 +65,7 @@ export function ReferencedPointComments({ pointId }: { pointId: string }) {
         <p className="text-sm text-content-muted">{t("issueReferences.noComments")}</p>
       )}
       {Boolean(visible?.length) && (
-        <ol className="divide-y divide-border-divider">
+        <ol className="divide-y divide-border-panel-divider">
           {visible?.map((comment) => {
             const date = comment.createdAt || comment.created_at;
             return (

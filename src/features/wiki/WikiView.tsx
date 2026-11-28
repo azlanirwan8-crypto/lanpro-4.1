@@ -1776,7 +1776,7 @@ export const WikiView: React.FC<WikiViewProps> = ({
               className="bg-surface rounded-xl shadow-xl border border-border-panel-divider max-w-2xl w-full flex flex-col relative overflow-hidden my-auto max-h-[90vh]"
             >
               {/* Modal header decor */}
-              <div className="bg-surface-sunken/80 px-5 py-3.5 border-b border-border-divider flex justify-between items-center select-none">
+              <div className="bg-surface-sunken/80 px-5 py-3.5 border-b border-border-panel-divider flex justify-between items-center select-none">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 bg-primary/10 border border-primary/20 text-primary rounded-md flex items-center justify-center shadow-2xs">
                     {isNew ? <Plus className="w-4 h-4" /> : <Edit2 className="w-4 h-4" />}
@@ -1974,7 +1974,7 @@ export const WikiView: React.FC<WikiViewProps> = ({
               </div>
 
               {/* Action Buttons Footer */}
-              <div className="px-5 py-3.5 bg-surface-sunken border-t border-border-divider flex items-center justify-end gap-2.5 shrink-0 select-none rounded-b-xl">
+              <div className="px-5 py-3.5 bg-surface-sunken border-t border-border-panel-divider flex items-center justify-end gap-2.5 shrink-0 select-none rounded-b-xl">
                 <button
                   onClick={() => setShowFormModal(false)}
                   className="px-4 py-2 bg-surface hover:bg-surface-muted border border-border-panel-divider text-content-secondary hover:text-content rounded-md text-xs font-medium transition-all cursor-pointer shadow-2xs"

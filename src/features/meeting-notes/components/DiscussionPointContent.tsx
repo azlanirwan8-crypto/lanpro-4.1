@@ -39,7 +39,7 @@ export function DiscussionPointContent({ point, pic }: { point: DiscussionPoint;
       {sections.map(
         ([label, value]) =>
           value && (
-            <section key={label} className="space-y-2 border-t border-border-divider pt-4">
+            <section key={label} className="space-y-2 border-t border-border-panel-divider pt-4">
               <h4 className="text-sm font-semibold text-content-strong">{label}</h4>
               <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-content-body">
                 {value}

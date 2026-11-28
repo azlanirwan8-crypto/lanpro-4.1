@@ -232,7 +232,12 @@ export const DrawioEmbed: React.FC<DrawioEmbedProps> = ({
   }, [isOpen, xml, judul, kirimPesan, simpan, pratinjau]);
 
   useEffect(() => {
-    if (!isOpen || !pratinjau || xmlPratinjauRef.current === null || xmlPratinjauRef.current === xml) {
+    if (
+      !isOpen ||
+      !pratinjau ||
+      xmlPratinjauRef.current === null ||
+      xmlPratinjauRef.current === xml
+    ) {
       return;
     }
     xmlPratinjauRef.current = xml;
@@ -307,9 +312,7 @@ export const DrawioEmbed: React.FC<DrawioEmbedProps> = ({
             <p className="text-xs font-medium text-danger-text">
               {t("flowchart.drawioGagalMenyimpan")}
             </p>
-            {galat && (
-              <p className="text-[11px] text-content-muted break-words mt-0.5">{galat}</p>
-            )}
+            {galat && <p className="text-[11px] text-content-muted break-words mt-0.5">{galat}</p>}
           </div>
           <button
             type="button"
@@ -398,7 +401,7 @@ export const DrawioPreviewPanel = ({
   const { t } = useTranslation();
   return (
     <div className="flex flex-1 flex-col min-h-[600px]">
-      <div className="flex flex-wrap items-center justify-end gap-2 border-b border-border-divider px-4 py-2">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-b border-border-panel-divider px-4 py-2">
         <button
           type="button"
           onClick={onExport}

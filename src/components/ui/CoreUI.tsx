@@ -119,7 +119,9 @@ export const Button = ({
       type="button"
       {...props}
     >
-      <span className="inline-flex min-w-0 items-center justify-center gap-[inherit] [&>svg]:shrink-0">{children}</span>
+      <span className="inline-flex min-w-0 items-center justify-center gap-[inherit] [&>svg]:shrink-0">
+        {children}
+      </span>
     </button>
   );
 };
@@ -258,7 +260,7 @@ export const Card = ({
 export const CardHeader = ({ children, className = "", ...props }: any) => (
   <div
     className={cn(
-      "px-5 py-4 border-b border-border-divider flex items-center justify-between gap-3",
+      "px-5 py-4 border-b border-border-panel-divider flex items-center justify-between gap-3",
       className
     )}
     {...props}
