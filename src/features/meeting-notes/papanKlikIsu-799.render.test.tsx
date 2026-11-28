@@ -24,7 +24,7 @@
  *      membacanya sebagai `tbody td:nth-child(5) span`.
  */
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { BarisDiskusi } from "./components/BarisDiskusi";
@@ -93,6 +93,18 @@ const pasangBaris = (props: Record<string, unknown> = {}) => {
   );
   return { bukaRincianIsu };
 };
+
+it("shows the discussion concern, PIC, and follow-up without empty sections in its detail dialog", () => {
+  pasangBaris();
+  fireEvent.click(screen.getByRole("button", { name: /discussion\.pointDetails/ }));
+  const dialog = within(screen.getByRole("dialog", { name: "discussion.pointDetails" }));
+  expect(
+    dialog.getByRole("heading", { name: "Tiga puluh merchant belum dimigrasi ulang" })
+  ).toBeInTheDocument();
+  expect(dialog.getByText("Azlan Irwan")).toBeInTheDocument();
+  expect(dialog.getByText("Follow up eksekusi")).toBeInTheDocument();
+  expect(dialog.queryByText("discussion.thTargetDate")).not.toBeInTheDocument();
+});
 
 const pasangKartu = (props: Record<string, unknown> = {}) => {
   const bukaRincianIsu = jest.fn();

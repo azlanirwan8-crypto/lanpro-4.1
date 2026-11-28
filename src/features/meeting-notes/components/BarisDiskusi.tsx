@@ -19,6 +19,7 @@ import { gayaLabel } from "../../../lib/warnaLabel";
 import { getUserAvatarHex } from "../../../components/ui/UserAvatar";
 import { SEL } from "./BagianPapan";
 import { Modal } from "../../../components/ui/Modal";
+import { DiscussionPointContent } from "./DiscussionPointContent";
 import { Paragraf } from "./Paragraf";
 
 const formatPic = (people: { nama: string }[]) => people.map(({ nama }) => nama).join(", ");
@@ -246,25 +247,21 @@ export const BarisDiskusi: React.FC<BarisDiskusiProps> = ({
             {t("discussion.followUp")} · {followUp}
           </div>
         )}
-        <button type="button" className="mt-1 text-left text-xs text-primary hover:underline" onClick={() => setDetailOpen(true)}>
+        <button
+          type="button"
+          className="mt-1 text-left text-xs text-primary hover:underline"
+          onClick={() => setDetailOpen(true)}
+        >
           {t("discussion.pointDetails")} · {picSummary || "—"} · {p.targetDate || "—"}
         </button>
         {detailOpen && (
-          <Modal isOpen onClose={() => setDetailOpen(false)} title={t("discussion.pointDetails")}>
-            <dl className="space-y-3">
-              {[
-                [t("discussion.concernTopic"), p.concern],
-                [t("discussion.notesLabel"), p.keterangan || p.comment],
-                [t("discussion.followUp"), p.tindakanLanjut || p.next_action],
-                [t("discussion.thPic"), picSummary],
-                [t("discussion.thTargetDate"), p.targetDate],
-              ].map(([label, value]) => (
-                <div key={label}>
-                  <dt className="text-xs text-content-subtle">{label}</dt>
-                  <dd className="whitespace-pre-wrap break-words text-content-body">{value || "—"}</dd>
-                </div>
-              ))}
-            </dl>
+          <Modal
+            isOpen
+            onClose={() => setDetailOpen(false)}
+            title={t("discussion.pointDetails")}
+            maxWidth="max-w-xl"
+          >
+            <DiscussionPointContent point={p} pic={picSummary} />
           </Modal>
         )}
       </td>

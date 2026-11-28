@@ -9,7 +9,20 @@
  */
 
 import { apiRequest } from "../../../lib/api";
-import type { DiscussionPoint, Meeting } from "../../../types/meeting";
+import type { DiscussionPoint, DiscussionPointComment, Meeting } from "../../../types/meeting";
+
+export async function fetchReferencedPointComments(
+  pointId: string,
+  signal: AbortSignal
+): Promise<DiscussionPointComment[]> {
+  const result = await apiRequest(
+    `/api/discussion-points/${encodeURIComponent(pointId)}/comments`,
+    { signal },
+    0
+  );
+  if (!Array.isArray(result.data)) throw new Error("Invalid discussion comments response");
+  return result.data;
+}
 import type { UserProfile } from "../../../types";
 
 /** Bentuk respons standar backend. */

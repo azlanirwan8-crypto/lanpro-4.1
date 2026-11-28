@@ -2225,6 +2225,13 @@ export const id = {
     untitled: "Poin tanpa judul",
     openFailed: "Referensi ini gagal dibuka.",
     showAllMeetingPoints: "Lihat semua poin rapat",
+    comments: "Komentar",
+    loadingComments: "Memuat komentar…",
+    commentsFailed: "Komentar gagal dimuat.",
+    noComments: "Belum ada komentar pada poin ini.",
+    commentAuthor: "Anggota",
+    showAllComments: "Lihat semua {{count}} komentar",
+    showRecentComments: "Tampilkan komentar terbaru",
   },
   issueDetail: {
     discardChangesMessage:

@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "../../../components/ui/CoreUI";
 import type { DiscussionPoint } from "../../../types/meeting";
+import { DiscussionPointContent } from "./DiscussionPointContent";
+import { ReferencedPointComments } from "./ReferencedPointComments";
 
 export function ReferencedPointDetail({
   point,
@@ -13,7 +15,7 @@ export function ReferencedPointDetail({
   return (
     <section
       aria-labelledby="referenced-point-title"
-      className="space-y-4 rounded-lg border border-border-panel-divider bg-surface p-4"
+      className="mx-auto w-full max-w-4xl space-y-5 rounded-lg border border-border-panel-divider bg-surface p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="referenced-point-title" className="text-sm font-semibold text-content-strong">
@@ -23,19 +25,8 @@ export function ReferencedPointDetail({
           {t("issueReferences.showAllMeetingPoints")}
         </Button>
       </div>
-      <dl className="space-y-3">
-        {[
-          [t("discussion.concernTopic"), point.concern],
-          [t("discussion.notesLabel"), point.keterangan],
-          [t("discussion.followUp"), point.tindakanLanjut],
-          [t("discussion.thTargetDate"), point.targetDate],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-xs text-content-muted">{label}</dt>
-            <dd className="whitespace-pre-wrap break-words text-content-body">{value || "—"}</dd>
-          </div>
-        ))}
-      </dl>
+      <DiscussionPointContent point={point} />
+      {point.id && <ReferencedPointComments key={point.id} pointId={point.id} />}
     </section>
   );
 }

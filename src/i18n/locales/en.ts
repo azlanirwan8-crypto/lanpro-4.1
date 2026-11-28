@@ -2200,6 +2200,13 @@ export const en = {
     untitled: "Untitled point",
     openFailed: "This reference could not be opened.",
     showAllMeetingPoints: "View all meeting points",
+    comments: "Comments",
+    loadingComments: "Loading comments…",
+    commentsFailed: "Comments could not be loaded.",
+    noComments: "No comments on this point yet.",
+    commentAuthor: "Member",
+    showAllComments: "View all {{count}} comments",
+    showRecentComments: "Show recent comments",
   },
   issueDetail: {
     discardChangesMessage:

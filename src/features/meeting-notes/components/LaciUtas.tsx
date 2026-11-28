@@ -46,7 +46,7 @@ interface LaciUtasProps {
  * berganti baris warisan #645 (baris baru dari pengguna dihormati) tidak berubah
  * perilakunya untuk komentar biasa.
  */
-const IsiPesan: React.FC<{ isi: string }> = ({ isi }) => (
+export const IsiPesan: React.FC<{ isi: string }> = ({ isi }) => (
   <>
     {pecahPesan(isi).map((segitiga, i) => {
       if (segitiga.jenis === "teks") return <React.Fragment key={i}>{segitiga.isi}</React.Fragment>;
