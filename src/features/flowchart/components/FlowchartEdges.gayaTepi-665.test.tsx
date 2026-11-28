@@ -143,6 +143,31 @@ const inti = (container: HTMLElement) => {
 };
 
 describe("mata panah dan gaya garis digambar sesuai sumber (#665)", () => {
+  it("memakai warna adaptif yang sama untuk garis gelap dan mata panahnya", () => {
+    const edge: FlowEdge = {
+      id: "e1",
+      fromNodeId: "r1",
+      toNodeId: "r2",
+      strokeColor: "#20124d",
+      labelColor: "#20124d",
+      label: "YES",
+    };
+    const { container, rerender } = render(
+      <FlowchartEdges {...propsUntuk([edge])} canvasTheme="blueprint" />
+    );
+    const path = container.querySelector('[data-testid="garis-e1"]')!;
+    const adapted = path.getAttribute("stroke")!;
+    expect(adapted).not.toBe(edge.strokeColor);
+    expect(path.getAttribute("marker-end")).toContain(adapted.slice(1));
+    const label = container.querySelector<HTMLDivElement>('[data-testid="label-garis-e1"] div')!;
+    expect(label.style.color).not.toBe("");
+    expect(label).not.toHaveStyle({ color: "#20124d" });
+    rerender(<FlowchartEdges {...propsUntuk([edge])} />);
+    expect(path.getAttribute("stroke")).toBe("#20124d");
+    expect(label).toHaveStyle({ color: "#20124d" });
+    expect(edge.labelColor).toBe("#20124d");
+  });
+
   it("tanpa gaya sumber: papan tetap memakai matanya sendiri (penjaga #629 dan #630)", () => {
     const { container } = render(
       <FlowchartEdges {...propsUntuk([{ id: "e1", fromNodeId: "r1", toNodeId: "r2" }])} />

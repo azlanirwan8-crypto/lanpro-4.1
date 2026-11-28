@@ -164,16 +164,13 @@ export const FlowchartMinimap: React.FC<FlowchartMinimapProps> = ({
               "p-2 rounded-xl border mb-2 shadow-[0_8px_32px_rgba(0,0,0,0.12)] transition-all duration-300 relative overflow-hidden",
               isMiro
                 ? "bg-surface/80 border-border-panel-divider/40 backdrop-blur-md text-content-strong"
-                : "bg-overlay/80 backdrop-blur-md text-content-inverse-strong"
+                : "bg-surface border-border-panel-divider backdrop-blur-md text-content-strong"
             )}
           >
             {/* Ambient Background Glow matching selected theme */}
-            <div
-              className={cn(
-                "absolute top-0 right-0 w-24 h-24 rounded-full blur-2xl pointer-events-none opacity-30",
-                isMiro ? "bg-indigo-300" : "bg-blue-500"
-              )}
-            />
+            {isMiro && (
+              <div className="absolute top-0 right-0 w-24 h-24 rounded-full blur-2xl pointer-events-none opacity-30 bg-indigo-300" />
+            )}
 
             {/* Minimap Inner Box Container */}
             <div
@@ -183,10 +180,7 @@ export const FlowchartMinimap: React.FC<FlowchartMinimapProps> = ({
                 width: `${MINIMAP_WIDTH}px`,
                 height: `${MINIMAP_HEIGHT}px`,
               }}
-              className={cn(
-                "relative rounded-xl overflow-hidden cursor-crosshair border transition-colors duration-300",
-                isMiro ? "bg-surface-sunken/70 border-border-panel-divider/50" : "bg-overlay/50 "
-              )}
+              className="relative rounded-xl overflow-hidden cursor-crosshair border transition-colors duration-300 bg-surface-sunken/70 border-border-panel-divider/50"
             >
               {/* Grid Dots / Grid Mesh in Minimap */}
               <div
@@ -194,7 +188,7 @@ export const FlowchartMinimap: React.FC<FlowchartMinimapProps> = ({
                 style={{
                   backgroundImage: isMiro
                     ? "radial-gradient(circle, #94a3b8 1px, transparent 1px)"
-                    : "linear-gradient(to right, #1e3a8a 1px, transparent 1px), linear-gradient(to bottom, #1e3a8a 1px, transparent 1px)",
+                    : "linear-gradient(to right, var(--color-border-divider) 1px, transparent 1px), linear-gradient(to bottom, var(--color-border-divider) 1px, transparent 1px)",
                   backgroundSize: isMiro ? "8px 8px" : "12px 12px",
                 }}
               />
@@ -255,7 +249,7 @@ export const FlowchartMinimap: React.FC<FlowchartMinimapProps> = ({
                   "absolute border-[1.5px] rounded-md pointer-events-none transition-shadow duration-300",
                   isMiro
                     ? " border-primary bg-primary/10 shadow-[0_0_8px_rgba(64,81,137,0.2)]"
-                    : "border-blue-500 bg-blue-500/15 shadow-[0_0_12px_rgba(59,130,246,0.3)]"
+                    : "border-primary/70 bg-primary/10"
                 )}
                 style={{
                   left: `${miniViewportX}px`,
@@ -285,7 +279,7 @@ export const FlowchartMinimap: React.FC<FlowchartMinimapProps> = ({
           "flex items-center gap-2 px-3 py-1.5 rounded-xl border font-normal text-[11px]  uppercase tracking-normal transition-all duration-300 shadow-[0_4px_12px_rgba(0,0,0,0.04)] cursor-pointer active:scale-95",
           isMiro
             ? "bg-surface/80 hover:bg-surface/95 border-border-panel-divider/40  hover:text-primary"
-            : "bg-overlay/80 border-border-inverse/60 hover:text-blue-400"
+            : "bg-surface border-border-panel-divider hover:text-primary"
         )}
       >
         <Map

@@ -27,6 +27,12 @@ import { getShapeThemeClasses, bentukLatarTerang } from "../lib/nodeTheme";
 import { colorPaletteHex, ukuranBentukEfektif, KELAS_HURUF } from "../constants";
 import { cincinBentuk, gayaBentuk, idGradienSumber, warnaSumberBentuk } from "../lib/gayaBentuk";
 import { warnaTeksAman } from "../lib/gayaImpor";
+import {
+  isianKanvasGelap,
+  LATAR_KANVAS_GELAP,
+  LATAR_KARTU_DIAGRAM,
+  warnaKontrasKanvas,
+} from "../lib/warnaAdaptif";
 import { NodePropertiesOverlay } from "./NodePropertiesOverlay";
 import type { FlowNode, FlowEdge, SudutGrup } from "../types";
 import type { Task } from "../../../types";
@@ -294,6 +300,8 @@ const FlowchartNodeBati: React.FC<FlowchartNodeProps> = ({
   const warnaBentuk = colorPaletteHex[node.color] || colorPaletteHex.indigo;
   /** #657 — hex dari berkas sumber, atau `undefined` bila bentuknya buatan papan. */
   const warnaSumber = warnaSumberBentuk(node);
+  const warnaIsi = warnaSumber.isi ?? warnaBentuk.bg;
+  const isiGelap = isianKanvasGelap(warnaIsi);
 
   /**
    * #669 — tiga gaya yang berlaku untuk SEMUA cara menggambar bentuk (div, SVG,
@@ -316,6 +324,19 @@ const FlowchartNodeBati: React.FC<FlowchartNodeProps> = ({
    * walau tidak ada yang memintanya. Di sini bentuknya sendiri yang meminta.
    */
   const hexGradien = node.gradientHex ? warnaTeksAman(node.gradientHex) : null;
+  const warnaGradien = hexGradien && isBlueprint ? isianKanvasGelap(hexGradien) : hexGradien;
+  const fontSumber = warnaTeksAman(node.fontColor);
+  const latarLabel = mengguratLatarTerang
+    ? LATAR_KARTU_DIAGRAM
+    : node.fillNone || node.type === "text"
+      ? LATAR_KANVAS_GELAP
+      : warnaGradien
+        ? isianKanvasGelap("#ffffff")
+        : isiGelap;
+  const warnaLabelBentuk =
+    fontSumber && isBlueprint
+      ? warnaKontrasKanvas(fontSumber, latarLabel, 4.7)
+      : (fontSumber ?? undefined);
   const idGradien = idGradienSumber(node.id);
   /**
    * Syaratnya HARUS SAMA dengan yang dipakai `lib/shapes.tsx` untuk memilih
@@ -324,7 +345,12 @@ const FlowchartNodeBati: React.FC<FlowchartNodeProps> = ({
    * isian tanpa pesan apa pun. Tidak ada isian = tidak ada gradasi (#667), dan
    * papan gelap punya bahasa warnanya sendiri.
    */
-  const adaGradien = !!hexGradien && !node.fillNone && !isBlueprint;
+  const adaGradien =
+    !!hexGradien &&
+    !node.fillNone &&
+    !(isBlueprint && (mengguratLatarTerang || node.type === "text"));
+  const awalGradien = isBlueprint ? isiGelap : warnaIsi;
+  const gayaGradien = `linear-gradient(180deg, ${awalGradien} 0%, ${warnaGradien} 100%)`;
   const gayaSumber: React.CSSProperties = {
     ...(putar !== undefined ? { transform: `rotate(${putar}deg)` } : null),
     ...(opak !== undefined ? { opacity: opak } : null),
@@ -447,33 +473,43 @@ const FlowchartNodeBati: React.FC<FlowchartNodeProps> = ({
       <div
         className={cn(getShapeThemeClasses(node, isSelected), "w-full h-full relative")}
         style={{
-          ...(isBlueprint || isSvgShape
-            ? null // blueprint punya gaya sendiri; bentuk SVG digambar `lib/shapes.tsx`
+          ...(isSvgShape
+            ? null // bentuk SVG digambar `lib/shapes.tsx`
             : {
                 // #657 — bentuk div memakai hex sumber bila ada; palet tetap
                 // pemegang terakhir supaya papan yang dibuat dari nol tidak
                 // berubah sedikit pun.
-                backgroundColor: node.fillNone
-                  ? "transparent"
-                  : (warnaSumber.isi ?? warnaBentuk.bg),
+                backgroundColor:
+                  node.fillNone || (isBlueprint && node.type === "text")
+                    ? "transparent"
+                    : isBlueprint
+                      ? mengguratLatarTerang
+                        ? undefined
+                        : isiGelap
+                      : warnaIsi,
                 // #669 — `gradientColor=` pada bentuk div: gradasi vertical dari
                 // isian asal ke warna gradiennya, seperti draw.io tanpa arah
                 // eksplisit. Arah gradien (`gradientDirection`) belum didukung
                 // dan itu tercatat sebagai batas, bukan dijanjikan.
-                backgroundImage:
-                  adaGradien && hexGradien
-                    ? `linear-gradient(180deg, ${
-                        (node.fillHex ? warnaSumber.isi : warnaBentuk.bg) ?? warnaBentuk.bg
-                      } 0%, ${hexGradien} 100%)`
-                    : undefined,
-                borderColor: warnaSumber.tepi ?? warnaBentuk.stroke,
+                backgroundImage: adaGradien ? gayaGradien : undefined,
+                borderColor: isBlueprint
+                  ? mengguratLatarTerang || node.type === "text"
+                    ? undefined
+                    : warnaKontrasKanvas(
+                        warnaSumber.tepi ?? warnaBentuk.stroke,
+                        LATAR_KANVAS_GELAP,
+                        3
+                      )
+                  : (warnaSumber.tepi ?? warnaBentuk.stroke),
                 // #655 — tebal tepi bentuk div dibaca dari bentuknya, tidak lagi
                 // dipatok 1 px oleh kelas `border`. Angka, bukan string: React
                 // yang menambahkan px. Catatan tempel dikecualikan karena tepinya
                 // memang satu garis bawah (#652), dan bentuk tanpa tepi jangan
                 // mendapat garis lagi.
                 borderWidth:
-                  node.type === "sticky" || node.borderStyle === "none"
+                  node.type === "sticky" ||
+                  node.borderStyle === "none" ||
+                  (isBlueprint && node.type === "text")
                     ? undefined
                     : node.strokeWidth || 1,
               }),
@@ -484,12 +520,12 @@ const FlowchartNodeBati: React.FC<FlowchartNodeProps> = ({
         {/* #669 — `<defs>` untuk bentuk SVG. Rujukan url(#..) berlaku sekalian
             dokumen, jadi isian yang dihitung `lib/shapes.tsx` menemukan gradien
             yang nama id-nya dihasilkan helper yang sama. */}
-        {adaGradien && isSvgShape && hexGradien ? (
+        {adaGradien && isSvgShape && warnaGradien ? (
           <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
             <defs>
               <linearGradient id={idGradien} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={warnaSumber.isi ?? warnaBentuk.bg} />
-                <stop offset="100%" stopColor={hexGradien} />
+                <stop offset="0%" stopColor={awalGradien} />
+                <stop offset="100%" stopColor={warnaGradien} />
               </linearGradient>
             </defs>
           </svg>
@@ -640,7 +676,7 @@ const FlowchartNodeBati: React.FC<FlowchartNodeProps> = ({
               // #651 — warna huruf dari berkas impor. Nilainya sudah disaring
               // `warnaTeksAman()` (hanya hex 3/6 digit), jadi yang masuk ke sini
               // tidak pernah bisa berupa potongan CSS atau skrip.
-              color: warnaTeksAman(node.fontColor) ?? undefined,
+              color: warnaLabelBentuk,
               // #654 — draw.io memakai SATU ukuran bawaan untuk semua bentuk, 12 px,
               // termasuk catatan tempel. Tangga 9/10/11/13 berdasarkan panjang teks
               // adalah kebiasaan papan Miro dan sudah tidak berlaku di sini.

@@ -32,6 +32,7 @@ import { colorPaletteHex, ukuranBentukEfektif, KELAS_HURUF } from "../constants"
 import { EdgeStyleBar } from "./EdgeStyleBar";
 import { BENTUK_KEPALA, gambarKepala, kepalaKosongBawaan, skalaKepala } from "./kepalaPanah";
 import { warnaTeksAman } from "../lib/gayaImpor";
+import { LATAR_KANVAS_GELAP, warnaKontrasKanvas } from "../lib/warnaAdaptif";
 import type { FlowNode, FlowEdge, Point } from "../types";
 
 type SimpananRute = { sig: string; points: Point[] };
@@ -231,11 +232,13 @@ const idKepala = (arah: string, bentuk: string, isi: boolean, hex: string): stri
 const kepalaUntuk = (
   edge: FlowEdge,
   warna: string,
-  dipilih: boolean
+  dipilih: boolean,
+  sesuaikanKepalaBawaan: boolean
 ): { markerEnd?: string; markerStart?: string; kepala: SpesifikasiKepala[] } => {
   const hex = warna.replace("#", "") || "000000";
   const spec = (arah: "end" | "start"): SpesifikasiKepala | null | undefined => {
-    const nilai = (arah === "end" ? edge.endArrow : edge.startArrow)?.toLowerCase();
+    const eksplisit = (arah === "end" ? edge.endArrow : edge.startArrow)?.toLowerCase();
+    const nilai = eksplisit || (arah === "end" && sesuaikanKepalaBawaan ? "classic" : undefined);
     if (!nilai) return undefined;
     if (nilai === "none") return null;
     const bentuk = (BENTUK_KEPALA as readonly string[]).includes(nilai) ? nilai : "classic";
@@ -755,10 +758,28 @@ export const FlowchartEdges: React.FC<FlowchartEdgesProps> = ({
           // sumber menang; kalau tidak ada, papan yang memilih (hitam di papan
           // terang, biru muda di papan gelap). Nilai sumber sudah disaring
           // `warnaTeksAman()` - hex tiga atau enam digit, bukan yang lain.
-          const warnaTepi =
-            warnaTeksAman(edge.strokeColor) ||
-            (isSelected ? "#8b5cf6" : isHovered ? "#3b82f6" : warnaGarisPapan(canvasTheme));
-          const { markerEnd, markerStart, kepala } = kepalaUntuk(edge, warnaTepi, isSelected);
+          const gelap = canvasTheme === "blueprint";
+          const warnaAsal = warnaTeksAman(edge.strokeColor);
+          const warnaTepi = warnaAsal
+            ? gelap
+              ? warnaKontrasKanvas(warnaAsal, LATAR_KANVAS_GELAP, 3)
+              : warnaAsal
+            : isSelected
+              ? "#8b5cf6"
+              : isHovered
+                ? "#3b82f6"
+                : warnaGarisPapan(canvasTheme);
+          const labelAsal = warnaTeksAman(edge.labelColor);
+          const warnaLabel =
+            labelAsal && gelap
+              ? warnaKontrasKanvas(labelAsal, LATAR_KANVAS_GELAP, 4.7)
+              : (labelAsal ?? undefined);
+          const { markerEnd, markerStart, kepala } = kepalaUntuk(
+            edge,
+            warnaTepi,
+            isSelected,
+            gelap && warnaAsal !== null
+          );
 
           const isSourceSelected = selectedNodeId === edge.fromNodeId;
           const isTargetSelected = selectedNodeId === edge.toNodeId;
@@ -1282,7 +1303,7 @@ export const FlowchartEdges: React.FC<FlowchartEdgesProps> = ({
                         style={{
                           // #665 - `fontSize=10;fontColor=#ff0000` pada label garis.
                           fontSize: edge.labelFontSize,
-                          color: warnaTeksAman(edge.labelColor) ?? undefined,
+                          color: warnaLabel,
                         }}
                         className={cn(
                           "bg-surface/85 text-xs text-content-strong font-normal px-1 py-0.5 text-center whitespace-pre-wrap break-words cursor-move select-none",

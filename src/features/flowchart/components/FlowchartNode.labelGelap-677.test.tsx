@@ -40,6 +40,7 @@ import React from "react";
 import { render } from "@testing-library/react";
 import { FlowchartNode } from "./FlowchartNode";
 import { colorPalettes } from "../constants";
+import { isianKanvasGelap, warnaKontrasKanvas } from "../lib/warnaAdaptif";
 import type { FlowNode } from "../types";
 
 const css = fs.readFileSync(__dirname + "/../../../index.css", "utf8");
@@ -96,6 +97,20 @@ const gambar = (node: FlowNode, tema: "miro" | "blueprint") => {
 };
 
 describe("#677 label pada papan gelap (blueprint)", () => {
+  it("menyesuaikan label impor saat tema berganti dan mengembalikan warna sumber saat terang", () => {
+    const node = bentuk({ fontColor: "#20124d", fillHex: "#d9d2e9" });
+    const { container, rerender } = render(<FlowchartNode {...props(node, "miro")} />);
+    expect(container.querySelector("textarea")).toHaveStyle({ color: "#20124d" });
+    rerender(<FlowchartNode {...props(node, "blueprint")} />);
+    expect(container.querySelector("textarea")).toHaveStyle({
+      color: warnaKontrasKanvas("#20124d", isianKanvasGelap("#d9d2e9"), 4.7),
+    });
+    rerender(<FlowchartNode {...props(node, "miro")} />);
+    expect(container.querySelector("textarea")).toHaveStyle({ color: "#20124d" });
+    expect(node.fontColor).toBe("#20124d");
+    expect(node.fillHex).toBe("#d9d2e9");
+  });
+
   it("catatan tempel TIDAK lagi mewarisi huruf gelap di kanvas gelap", () => {
     const { label } = gambar(bentuk({ type: "sticky", color: "yellow" }), "blueprint");
     expect(label).toContain("text-content-inverse");

@@ -10,6 +10,7 @@ import React from "react";
 import type { FlowNode } from "../types";
 import { colorPaletteHex } from "../constants";
 import { warnaSumberBentuk, idGradienSumber } from "./gayaBentuk";
+import { isianKanvasGelap, LATAR_KANVAS_GELAP, warnaKontrasKanvas } from "./warnaAdaptif";
 import { warnaTeksAman } from "./gayaImpor";
 import { renderBasicShape, renderBasicPreviewIcon } from "./shapes/basicShapes";
 import { renderAwsShape, renderAwsPreviewIcon } from "./shapes/awsShapes";
@@ -95,17 +96,18 @@ export function renderCustomSvgShape(
   const hexGradien = node.gradientHex ? warnaTeksAman(node.gradientHex) : null;
 
   // Fallback or exact styling based on blueprint context
-  const fillCol = isBlueprint
-    ? "rgba(30, 58, 138, 0.4)" // translucent dark blue
-    : // #667 - `fillColor=none`: tidak ada isian sama sekali.
-      node.fillNone
-      ? "none"
-      : // #669 - `gradientColor=`: isian menjadi gradasi. Yang dihitung di sini
-        // hanya RUJUKANNYA; `<linearGradient>`-nya dirender per bentuk di
-        // `FlowchartNode.tsx`, dan keduanya memakai `idGradienSumber()` supaya
-        // tidak ada dua tulisan tangan atas satu nama.
-        hexGradien
-        ? `url(#${idGradienSumber(node.id)})`
+  const fillCol = node.fillNone
+    ? "none"
+    : // #669 - `gradientColor=`: isian menjadi gradasi. Yang dihitung di sini
+      // hanya RUJUKANNYA; `<linearGradient>`-nya dirender per bentuk di
+      // `FlowchartNode.tsx`, dan keduanya memakai `idGradienSumber()` supaya
+      // tidak ada dua tulisan tangan atas satu nama.
+      hexGradien
+      ? `url(#${idGradienSumber(node.id)})`
+      : isBlueprint
+        ? isianKanvasGelap(
+            warnaSumber.isi ?? (colorPaletteHex[node.color] || colorPaletteHex.indigo).bg
+          )
         : warnaSumber.isi || `url(#grad-${node.color || "indigo"})`;
 
   const strokeCol = isSelected
@@ -113,7 +115,11 @@ export function renderCustomSvgShape(
     : isSourceOfConnect
       ? "#f43f5e"
       : isBlueprint
-        ? "#60a5fa"
+        ? warnaKontrasKanvas(
+            warnaSumber.tepi ?? (colorPaletteHex[node.color] || colorPaletteHex.indigo).stroke,
+            LATAR_KANVAS_GELAP,
+            3
+          )
         : warnaSumber.tepi || colorPaletteHex[node.color]?.stroke || "#6366f1";
 
   // #655 — polanya 3,3 seperti draw.io, bukan 5,5. #666 — kecuali berkas sumber
