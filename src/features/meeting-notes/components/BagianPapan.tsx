@@ -56,7 +56,7 @@ export const KepalaPapan: React.FC<KepalaProps> = ({
 
       <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
         <div
-          className="inline-flex items-center rounded-md border border-border-subtle bg-surface p-0.5 shadow-2xs shrink-0"
+          className="inline-flex items-center rounded-md border border-border-panel-divider bg-surface p-0.5 shadow-2xs shrink-0"
           aria-label={t("discussion.thStatus")}
         >
           {(["pending", "completed"] as const).map((pilihan) => (
