@@ -104,10 +104,11 @@ export function matchesIssueFilters(
     return false;
 
   for (const [field, range] of Object.entries(snapshot.dateRanges)) {
+    if (!range.from && !range.to) continue;
     const taskField = FIELD_TO_TASK_DATE[field as IssueDateField];
     if (!dateMatches(task[taskField], range.from, range.to)) return false;
   }
-  if (snapshot.legacyDateRange) {
+  if (snapshot.legacyDateRange && (snapshot.legacyDateRange.from || snapshot.legacyDateRange.to)) {
     const legacyFields: IssueDateField[] = ["startDate", "endDate", "dueDate", "created"];
     if (
       !legacyFields.some((field) => {

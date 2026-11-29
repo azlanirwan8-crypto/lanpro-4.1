@@ -8,6 +8,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { suppressTaskDataRefresh } from "../../lib/taskRefreshControl";
 import {
   DEFAULT_ISSUE_FILTER_SNAPSHOT,
+  hasIssueColumnFilters,
   loadSessionFilters,
   saveSessionFilters,
   type IssueFilterSnapshot,
@@ -90,7 +91,6 @@ export const useIssueList = (props: IssueListViewProps) => {
   const setFilterValues = (field: IssueFilterField, values: string[]) => {
     setFilterSnapshot((prev) => ({
       ...prev,
-      legacyDateRange: undefined,
       filters: { ...prev.filters, [field]: values },
     }));
     setListPage(1);
@@ -154,7 +154,12 @@ export const useIssueList = (props: IssueListViewProps) => {
     return rawTasks;
   }, [rawTasks]);
 
+  const strictColumnResults = hasIssueColumnFilters(currentFilterSnapshot);
+
   const displayRoots = useMemo(() => {
+    if (strictColumnResults) {
+      return tArr.filter((task) => matchesIssueFilters(task, mArr, currentFilterSnapshot));
+    }
     const rawRootList =
       roots || tArr.filter((t) => !t.parentId || !tArr.some((p) => p.id === t.parentId));
     const rootList = Array.from(
@@ -194,6 +199,7 @@ export const useIssueList = (props: IssueListViewProps) => {
     tArr,
     filterSnapshot,
     props.issueListMeta,
+    strictColumnResults,
     mArr,
     currentFilterSnapshot,
   ]);
@@ -208,7 +214,7 @@ export const useIssueList = (props: IssueListViewProps) => {
           filterSnapshot.overdue ||
         currentFilterSnapshot.search.trim()
       );
-    if (!props.issueListMeta || !hasFilters) return;
+    if (!props.issueListMeta || !hasFilters || strictColumnResults) return;
     const byId = indeksId(tArr);
     setExpandedTasks((previous) => {
       const next = new Set(previous);
@@ -219,7 +225,7 @@ export const useIssueList = (props: IssueListViewProps) => {
       }
       return next.size === previous.size ? previous : next;
     });
-  }, [props.issueListMeta, tArr, filterSnapshot, currentFilterSnapshot]);
+  }, [props.issueListMeta, tArr, filterSnapshot, currentFilterSnapshot, strictColumnResults]);
 
   const handleToggleSelectAll = () => {
     if (selectedTaskIds.size === displayRoots.length && displayRoots.length > 0) {
@@ -363,6 +369,7 @@ export const useIssueList = (props: IssueListViewProps) => {
 
   return {
     displayRoots,
+    strictColumnResults,
     handleToggleSelectAll,
     handleToggleSelectOne,
     setFilterValues,

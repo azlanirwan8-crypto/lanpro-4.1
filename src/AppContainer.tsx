@@ -1202,10 +1202,11 @@ function AppContainer() {
             }
           : undefined
       );
+      if (penanda !== nomorMuatDaftarIsu.current || !masihProyekSama(proyekSaatBerangkat)) return;
       if (data.status !== "success") {
         // Sebelum #689 respons non-success dibuang diam-diam: layar tetap
         // menampilkan baris dari respons sebelumnya seolah-olah itu data baru.
-        if (penanda === nomorMuatDaftarIsu.current) setMuatDaftarIsu("galat");
+        setMuatDaftarIsu("galat");
         return;
       }
       const allTasks = data.data as Task[];
@@ -1220,8 +1221,7 @@ function AppContainer() {
         setIssueListMeta(data.meta);
       }
 
-      if (penanda === nomorMuatDaftarIsu.current) setMuatDaftarIsu("diam");
-      if (!masihProyekSama(proyekSaatBerangkat)) return;
+      setMuatDaftarIsu("diam");
       setTasks(uniqueAllTasks);
     } catch (e: any) {
       if (penanda === nomorMuatDaftarIsu.current) setMuatDaftarIsu("galat");
@@ -1248,7 +1248,10 @@ function AppContainer() {
         fetchTasks({ rootsOnly: false });
       }
     }, 300);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      nomorMuatDaftarIsu.current += 1;
+    };
   }, [
     selectedProject?.id,
     userRole,

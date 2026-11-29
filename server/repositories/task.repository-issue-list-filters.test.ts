@@ -11,16 +11,13 @@ const baris = (rows: any[]) => [rows, []];
 afterEach(() => jest.restoreAllMocks());
 
 describe("Issue List server filters (#888)", () => {
-  it("counts matching roots before pagination and returns their matching paths", async () => {
+  it("counts matching issues before pagination and hydrates only matching IDs", async () => {
     const calls: { sql: string; params: unknown[] }[] = [];
     (db.getConnection as jest.Mock).mockResolvedValue({
       query: async (sql: string, params: unknown[]) => {
         calls.push({ sql, params: params ?? [] });
         if (/COUNT\(\*\)/i.test(sql)) return baris([{ total: 3 }]);
-        if (/ORDER BY t\.orderIndex/i.test(sql)) return baris([{ id: "root-1" }]);
-        if (/SELECT DISTINCT up\.nodeId AS id/i.test(sql)) {
-          return baris([{ id: "root-1" }, { id: "child-1" }]);
-        }
+        if (/ORDER BY orderIndex/i.test(sql)) return baris([{ id: "child-1" }]);
         return baris([]);
       },
       release: jest.fn(),
@@ -36,20 +33,19 @@ describe("Issue List server filters (#888)", () => {
     );
 
     const count = calls.find((call) => /COUNT\(\*\)/i.test(call.sql))!;
-    const page = calls.find((call) => /ORDER BY t\.orderIndex/i.test(call.sql))!;
+    const page = calls.find((call) => /ORDER BY orderIndex/i.test(call.sql))!;
     expect(count.sql).toContain("status IN (?)");
     expect(count.sql).toContain("priority IN (?)");
     expect(count.params).toEqual([
       "project-1",
       ["todo", "doing"],
       ["high"],
-      "project-1",
     ]);
     expect(page.params.slice(-2)).toEqual([1, 1]);
     expect(result.total).toBe(3);
     expect(selected).toHaveBeenCalledWith(
       "project-1",
-      new Set(["root-1", "child-1"])
+      new Set(["child-1"])
     );
   });
 

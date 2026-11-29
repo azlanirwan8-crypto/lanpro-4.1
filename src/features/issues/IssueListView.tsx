@@ -99,11 +99,12 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
   } = props;
 
   const isProjectMember = projectRole?.toLowerCase() === "member";
-  const canReorder =
+  const canReorderByRole =
     (userRole === "admin" || userRole === "head" || userRole === "manager") && !isProjectMember;
 
   const {
     displayRoots,
+    strictColumnResults,
     handleToggleSelectAll,
     handleToggleSelectOne,
     dateRanges,
@@ -142,6 +143,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
     handleReorderColumns,
   } = useIssueList({ ...props, updateTaskField });
 
+  const canReorder = canReorderByRole && !strictColumnResults;
   const useServerPaging = Boolean(issueListMeta);
   const effectiveListPage = useServerPaging ? serverListPage || 1 : listPage;
   const effectiveSetListPage = useServerPaging
@@ -211,17 +213,9 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
 
   useEffect(() => {
     if (!setServerListFilters) return;
-    const hasColumnFilters =
-      Object.values(currentFilterSnapshot.filters).some((values) => values?.length) ||
-      Object.values(currentFilterSnapshot.dateRanges).some((range) => range.from || range.to) ||
-      Boolean(
-        currentFilterSnapshot.legacyDateRange?.from ||
-          currentFilterSnapshot.legacyDateRange?.to ||
-          currentFilterSnapshot.overdue
-      );
-    setServerListFilters(hasColumnFilters ? filterPayload : undefined);
+    setServerListFilters(strictColumnResults ? filterPayload : undefined);
     setServerListPage?.(1);
-  }, [setServerListFilters, setServerListPage, currentFilterSnapshot, props.masterData]);
+  }, [setServerListFilters, setServerListPage, currentFilterSnapshot, props.masterData, strictColumnResults]);
 
   // #689 butir (d) — empat sebab daftar ini kosong harus bisa dibedakan, jadi
   // keempatnya dibaca dari pipa yang sebenarnya: total menurut server → baris
@@ -288,7 +282,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
   };
 
   const handleDragEnd = async (result: DropResult) => {
-    if (!result.destination) return;
+    if (!result.destination || strictColumnResults) return;
     if (result.destination.index === result.source.index) return;
 
     // #689 — indeks dari perpustakaan seret-dan-lepas itu relatif terhadap apa
@@ -326,15 +320,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
     }
   };
 
-  const hasActiveFilters =
-    Object.values(currentFilterSnapshot.filters).some((values) => values?.length) ||
-    Object.values(currentFilterSnapshot.dateRanges).some((range) => range.from || range.to) ||
-    Boolean(
-      currentFilterSnapshot.search.trim() ||
-        currentFilterSnapshot.legacyDateRange?.from ||
-        currentFilterSnapshot.legacyDateRange?.to ||
-        currentFilterSnapshot.overdue
-    );
+  const hasActiveFilters = strictColumnResults || Boolean(currentFilterSnapshot.search.trim());
 
   const filterableColumns = issueTableColumns.filter(
     (column) => FILTER_FIELD_BY_COLUMN[column.id] || DATE_FIELD_BY_COLUMN[column.id]
@@ -599,7 +585,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
                                     setInlineAddAssigneeId={setInlineAddAssigneeId}
                                     isCreating={isCreating}
                                     createSubtask={createSubtask}
-                                    tasks={rawTasks}
+                                    tasks={strictColumnResults ? [] : rawTasks}
                                     masterData={mArr}
                                     projectMembers={projectMembers}
                                     sprints={sprints}

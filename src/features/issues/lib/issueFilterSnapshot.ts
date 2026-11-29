@@ -19,6 +19,16 @@ export type IssueFilterSnapshot = {
   overdue: boolean;
 };
 
+export function hasIssueColumnFilters(snapshot: IssueFilterSnapshot): boolean {
+  return Boolean(
+    Object.values(snapshot.filters).some((values) => values?.length) ||
+      Object.values(snapshot.dateRanges).some((range) => range.from || range.to) ||
+      snapshot.legacyDateRange?.from ||
+      snapshot.legacyDateRange?.to ||
+      snapshot.overdue
+  );
+}
+
 export type SavedIssueFilter = {
   id: string;
   name: string;

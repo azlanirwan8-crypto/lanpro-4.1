@@ -199,6 +199,20 @@ describe("#864 displayRoots — akar diangkat lewat cucu dan rantainya dibuka", 
     expect(result.current.displayRoots).toEqual([]);
   });
 
+  it("#888 shows only matching reporters, including a child whose parent does not match", () => {
+    const akar = { ...AKAR, reporterId: "u2" };
+    const anak = { ...ANAK, reporterId: "u1" };
+    const cucu = { ...CUCU, reporterId: "u2" };
+    const tasks = [akar, anak, cucu];
+    const result = pasang({ tasks, roots: [akar] });
+    act(() => result.current.setFilterValues("reporter", ["u1"]));
+    expect(result.current.displayRoots.map((r: any) => r.id)).toEqual([anak.id]);
+    act(() => result.current.setFilterValues("reporter", ["u2"]));
+    expect(result.current.displayRoots.map((r: any) => r.id)).toEqual([akar.id, cucu.id]);
+    act(() => result.current.setFilterValues("reporter", []));
+    expect(result.current.displayRoots.map((r: any) => r.id)).toEqual([akar.id]);
+  });
+
   it("cari yang cocok di akar sendiri tidak membuka anak yang tidak perlu", () => {
     const result = pasang();
     act(() => result.current.setIssueSearch("Portal"));

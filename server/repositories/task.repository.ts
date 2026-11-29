@@ -66,14 +66,14 @@ export class TaskRepository {
   ): Promise<any[]> {
     const connection = await db.getConnection();
     try {
+      if (allowedTaskIds?.size === 0) return [];
       const [tasksRows]: any = await connection.query(
-        "SELECT * FROM Tasks WHERE projectId = ? ORDER BY orderIndex ASC, createdAt DESC LIMIT 2000",
-        [projectId]
+        allowedTaskIds
+          ? "SELECT * FROM Tasks WHERE projectId = ? AND id IN (?) ORDER BY orderIndex ASC, createdAt DESC, id ASC"
+          : "SELECT * FROM Tasks WHERE projectId = ? ORDER BY orderIndex ASC, createdAt DESC LIMIT 2000",
+        allowedTaskIds ? [projectId, [...allowedTaskIds]] : [projectId]
       );
-
-      const filteredTasks = allowedTaskIds
-        ? (tasksRows || []).filter((t: any) => t && allowedTaskIds.has(t.id))
-        : tasksRows || [];
+      const filteredTasks = tasksRows || [];
 
       const [linksRows]: any = await connection.query(
         "SELECT * FROM LinkedTasks WHERE sourceTaskId IN (SELECT id FROM Tasks WHERE projectId = ?)",
@@ -408,56 +408,19 @@ export class TaskRepository {
       where.push(`(${assigned.join(" OR ")})`);
     }
 
-    const cte = `WITH RECURSIVE matches AS (
-        SELECT id, parentId FROM Tasks WHERE ${where.join(" AND ")}
-      ),
-      up AS (
-        SELECT id AS matchId, id AS nodeId, parentId FROM matches
-        UNION
-        SELECT up.matchId, parent.id AS nodeId, parent.parentId
-          FROM Tasks parent INNER JOIN up ON parent.id = up.parentId
-         WHERE parent.projectId = ?
-      ),
-      rootMatches AS (
-        SELECT matchId, nodeId AS rootId FROM up
-         WHERE parentId IS NULL OR parentId = ''
-      ),
-      roots AS (
-        SELECT DISTINCT rootId FROM rootMatches
-      )`;
-    const cteParams = [...params, projectId];
-
+    const whereSql = where.join(" AND ");
     const [countRows]: any = await connection.query(
-      `${cte} SELECT COUNT(*)::int AS total FROM roots`,
-      cteParams
+      `SELECT COUNT(*)::int AS total FROM Tasks WHERE ${whereSql}`,
+      params
     );
     const total = Number(countRows?.[0]?.total || 0);
 
-    const [rootRows]: any = await connection.query(
-      `${cte}
-       SELECT t.id
-         FROM Tasks t
-        WHERE t.id IN (SELECT rootId FROM roots)
-        ORDER BY t.orderIndex ASC, t.createdAt DESC, t.id ASC
-        LIMIT ? OFFSET ?`,
-      [...cteParams, pagination.limit, pagination.offset]
+    const [pageRows]: any = await connection.query(
+      `SELECT id FROM Tasks WHERE ${whereSql}
+       ORDER BY orderIndex ASC, createdAt DESC, id ASC LIMIT ? OFFSET ?`,
+      [...params, pagination.limit, pagination.offset]
     );
-    const rootIds: string[] = (rootRows || []).map((row: any) => row.id).filter(Boolean);
-    if (rootIds.length === 0) return { allowedIds: new Set<string>(), total };
-
-    const [pathRows]: any = await connection.query(
-      `${cte}
-       SELECT DISTINCT up.nodeId AS id
-         FROM up
-         INNER JOIN rootMatches rm ON rm.matchId = up.matchId
-         INNER JOIN Tasks root ON root.id = rm.rootId
-        WHERE root.id IN (?)`,
-      [...cteParams, rootIds]
-    );
-    return {
-      allowedIds: new Set<string>((pathRows || []).map((row: any) => row.id).filter(Boolean)),
-      total,
-    };
+    return { allowedIds: new Set<string>((pageRows || []).map((row: any) => row.id)), total };
   }
 
   /**
