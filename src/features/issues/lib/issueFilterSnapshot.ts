@@ -3,24 +3,19 @@
  * Bukan JQL / share / DB. SLA penuh tidak di sini.
  */
 import type { MasterData, Task } from "../../../types";
+import type {
+  IssueDateField,
+  IssueDateRanges,
+  IssueFilterField,
+  IssueFilterValues,
+} from "../../../types/issueListFilters";
 
 export type IssueFilterSnapshot = {
   search: string;
-  status: string;
-  priority: string;
-  /** #705 — jenis isu (Epic / Bug / Story …). Nilainya kunci MasterData. */
-  type: string;
-  assignee: string;
-  category: string;
-  sprint: string;
-  label: string;
-  environment: string;
-  projectRisk: string;
-  release: string;
-  resolution: string;
-  dateType: string;
-  startDate: string;
-  endDate: string;
+  filters: IssueFilterValues;
+  dateRanges: IssueDateRanges;
+  /** Rentang lintas tanggal dari filter tersimpan versi lama. */
+  legacyDateRange?: { from: string; to: string };
   overdue: boolean;
 };
 
@@ -33,24 +28,12 @@ export type SavedIssueFilter = {
 
 export const DEFAULT_ISSUE_FILTER_SNAPSHOT: IssueFilterSnapshot = {
   search: "",
-  status: "All",
-  priority: "All",
-  type: "All",
-  assignee: "All",
-  category: "All",
-  sprint: "All",
-  label: "All",
-  environment: "All",
-  projectRisk: "All",
-  release: "All",
-  resolution: "All",
-  dateType: "dueDate",
-  startDate: "",
-  endDate: "",
+  filters: {},
+  dateRanges: {},
   overdue: false,
 };
 
-const STATUS_TERMINAL_FALLBACK = new Set([
+export const STATUS_TERMINAL_FALLBACK = new Set([
   "done",
   "selesai",
   "completed",
@@ -60,6 +43,18 @@ const STATUS_TERMINAL_FALLBACK = new Set([
   "archive",
   "archived",
 ]);
+
+export function terminalStatusValues(masterData: MasterData[]): string[] {
+  const values = new Set<string>(STATUS_TERMINAL_FALLBACK);
+  for (const item of masterData || []) {
+    if (item.type?.toLowerCase() !== "status") continue;
+    if (item.isTerminal === true || (item as { isTerminal?: number }).isTerminal === 1) {
+      if (item.label) values.add(item.label.toLowerCase());
+      if (item.code) values.add(item.code.toLowerCase());
+    }
+  }
+  return Array.from(values);
+}
 
 export function sessionKey(projectId: string): string {
   return `lanpro.issueFilters.session.${projectId}`;
@@ -101,23 +96,77 @@ export function isIssueOverdue(
 function asSnapshot(raw: unknown): IssueFilterSnapshot | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
+  const filters: IssueFilterValues = {};
+  const rawFilters =
+    o.filters && typeof o.filters === "object"
+      ? (o.filters as Record<string, unknown>)
+      : (o as Record<string, unknown>);
+  const fieldAliases: Record<IssueFilterField, string> = {
+    status: "status",
+    priority: "priority",
+    type: "type",
+    assignee: "assignee",
+    reporter: "reporter",
+    category: "category",
+    sprint: "sprint",
+    label: "label",
+    environment: "environment",
+    projectRisk: "projectRisk",
+    release: "release",
+    resolution: "resolution",
+    storyPoints: "storyPoints",
+    progress: "progress",
+  };
+  for (const [field, alias] of Object.entries(fieldAliases) as [
+    IssueFilterField,
+    string,
+  ][]) {
+    const value = rawFilters[field] ?? rawFilters[alias];
+    if (Array.isArray(value)) {
+      filters[field] = value.filter((item): item is string => typeof item === "string");
+    } else if (typeof value === "string" && value !== "All") {
+      filters[field] = [value];
+    }
+  }
+
+  const dateRanges: IssueDateRanges = {};
+  const rawRanges =
+    o.dateRanges && typeof o.dateRanges === "object"
+      ? (o.dateRanges as Record<string, unknown>)
+      : {};
+  for (const field of ["startDate", "endDate", "dueDate", "updated", "created"] as const) {
+    const value = rawRanges[field];
+    if (value && typeof value === "object") {
+      const range = value as Record<string, unknown>;
+      dateRanges[field] = {
+        from: typeof range.from === "string" ? range.from : "",
+        to: typeof range.to === "string" ? range.to : "",
+      };
+    }
+  }
+
+  const legacyDateType = typeof o.dateType === "string" ? o.dateType : "";
+  const legacyStart = typeof o.startDate === "string" ? o.startDate : "";
+  const legacyEnd = typeof o.endDate === "string" ? o.endDate : "";
+  const dateFieldAliases: Record<string, IssueDateField> = {
+    startDate: "startDate",
+    endDate: "endDate",
+    dueDate: "dueDate",
+    updatedAt: "updated",
+    createdAt: "created",
+  };
+  if ((legacyStart || legacyEnd) && legacyDateType !== "any") {
+    const field = dateFieldAliases[legacyDateType] || "dueDate";
+    dateRanges[field] = { from: legacyStart, to: legacyEnd };
+  }
+
   return {
-    ...DEFAULT_ISSUE_FILTER_SNAPSHOT,
     search: typeof o.search === "string" ? o.search : "",
-    status: typeof o.status === "string" ? o.status : "All",
-    priority: typeof o.priority === "string" ? o.priority : "All",
-    type: typeof o.type === "string" ? o.type : "All",
-    assignee: typeof o.assignee === "string" ? o.assignee : "All",
-    category: typeof o.category === "string" ? o.category : "All",
-    sprint: typeof o.sprint === "string" ? o.sprint : "All",
-    label: typeof o.label === "string" ? o.label : "All",
-    environment: typeof o.environment === "string" ? o.environment : "All",
-    projectRisk: typeof o.projectRisk === "string" ? o.projectRisk : "All",
-    release: typeof o.release === "string" ? o.release : "All",
-    resolution: typeof o.resolution === "string" ? o.resolution : "All",
-    dateType: typeof o.dateType === "string" ? o.dateType : "dueDate",
-    startDate: typeof o.startDate === "string" ? o.startDate : "",
-    endDate: typeof o.endDate === "string" ? o.endDate : "",
+    filters,
+    dateRanges,
+    ...(legacyDateType === "any" && (legacyStart || legacyEnd)
+      ? { legacyDateRange: { from: legacyStart, to: legacyEnd } }
+      : {}),
     overdue: o.overdue === true,
   };
 }

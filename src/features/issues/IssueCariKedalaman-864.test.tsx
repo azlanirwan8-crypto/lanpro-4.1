@@ -195,7 +195,7 @@ describe("#864 displayRoots — akar diangkat lewat cucu dan rantainya dibuka", 
 
   it("tanpa kata kunci, akar yang tidak cocok saringan tetap hilang", () => {
     const result = pasang();
-    act(() => result.current.setListFilterStatus("Done"));
+    act(() => result.current.setFilterValues("status", ["Done"]));
     expect(result.current.displayRoots).toEqual([]);
   });
 

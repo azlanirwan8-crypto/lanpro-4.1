@@ -1,4 +1,5 @@
 import { Task, Sprint, UserProfile, MasterData, AppRole, PeranEfektif } from "../../types";
+import type { IssueListFilterPayload } from "../../types/issueListFilters";
 
 export interface IssueListViewProps {
   projectRole?: string;
@@ -25,11 +26,13 @@ export interface IssueListViewProps {
     limit?: number;
     search?: string;
     rootsOnly?: boolean;
+    filters?: IssueListFilterPayload;
   }) => void | Promise<void>;
   issueListPage?: number;
   setIssueListPage?: (page: number) => void;
   issueListSearch?: string;
   setIssueListSearch?: (search: string) => void;
+  setIssueListFilters?: (filters?: IssueListFilterPayload) => void;
   issueListMeta?: {
     total: number;
     page: number;

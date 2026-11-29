@@ -3,6 +3,7 @@ import React, { Suspense } from "react";
 import { ShieldAlert, FolderKanban } from "lucide-react";
 import type { PeranEfektif } from "../types/roles";
 import type { Project, Sprint, Task, User } from "../types";
+import type { IssueListFilterPayload } from "../types/issueListFilters";
 import { useAppStore } from "../store/useAppStore";
 import { lazyWithRetry } from "../lib/lazyWithRetry";
 // #689 butir (d) — murni dan kecil, jadi diimpor statis; `IssueListView` sendiri
@@ -137,11 +138,13 @@ export interface AppRoutesProps {
     limit?: number;
     search?: string;
     rootsOnly?: boolean;
+    filters?: IssueListFilterPayload;
   }) => Promise<void>;
   issueListPage?: number;
   setIssueListPage?: (page: number) => void;
   issueListSearch?: string;
   setIssueListSearch?: (search: string) => void;
+  setIssueListFilters?: (filters?: IssueListFilterPayload) => void;
   issueListMeta?: {
     total: number;
     page: number;
@@ -217,6 +220,7 @@ const TampilanTerpilih: React.FC<AppRoutesProps> = (props) => {
     setIssueListPage = () => {},
     issueListSearch = "",
     setIssueListSearch = () => {},
+    setIssueListFilters = () => {},
     issueListMeta = null,
     isUpdatingTask = {},
     expandedSprintId = null,
@@ -340,6 +344,7 @@ const TampilanTerpilih: React.FC<AppRoutesProps> = (props) => {
             setIssueListPage={setIssueListPage}
             issueListSearch={issueListSearch}
             setIssueListSearch={setIssueListSearch}
+            setIssueListFilters={setIssueListFilters}
             issueListMeta={issueListMeta}
           />
         </div>

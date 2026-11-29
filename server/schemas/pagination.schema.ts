@@ -1,5 +1,74 @@
 import { z } from "zod";
 import { MAX_LIMIT } from "../lib/pagination";
+import { ISSUE_FILTER_FIELDS } from "../../src/types/issueListFilters";
+
+const issueFilterFieldNames = ISSUE_FILTER_FIELDS;
+
+const dateOnlySchema = z.string().refine((value) => {
+  if (!value) return true;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+});
+const issueDateRangeSchema = z.object({
+  from: dateOnlySchema.optional().default(""),
+  to: dateOnlySchema.optional().default(""),
+});
+
+const issueFilterValuesSchema = z.array(z.string().max(255)).max(100).optional();
+
+export const issueListFilterSchema = z.object({
+  filters: z
+    .object({
+      status: issueFilterValuesSchema,
+      priority: issueFilterValuesSchema,
+      type: issueFilterValuesSchema,
+      assignee: issueFilterValuesSchema,
+      reporter: issueFilterValuesSchema,
+      category: issueFilterValuesSchema,
+      sprint: issueFilterValuesSchema,
+      label: issueFilterValuesSchema,
+      environment: issueFilterValuesSchema,
+      projectRisk: issueFilterValuesSchema,
+      release: issueFilterValuesSchema,
+      resolution: issueFilterValuesSchema,
+      storyPoints: issueFilterValuesSchema,
+      progress: issueFilterValuesSchema,
+    })
+    .strict()
+    .optional()
+    .default({}),
+  dateRanges: z
+    .object({
+      startDate: issueDateRangeSchema.optional(),
+      endDate: issueDateRangeSchema.optional(),
+      dueDate: issueDateRangeSchema.optional(),
+      updated: issueDateRangeSchema.optional(),
+      created: issueDateRangeSchema.optional(),
+    })
+    .strict()
+    .optional()
+    .default({}),
+  legacyDateRange: issueDateRangeSchema.optional(),
+  overdue: z.boolean().optional().default(false),
+  terminalStatuses: z.array(z.string().max(255)).max(100).optional().default([]),
+});
+
+const issueListFilterQuerySchema = z
+  .string()
+  .max(16000)
+  .optional()
+  .transform((value, context) => {
+    if (!value) return undefined;
+    try {
+      const parsed = issueListFilterSchema.safeParse(JSON.parse(value));
+      if (parsed.success) return parsed.data;
+    } catch {
+      // The validation response below reports malformed JSON without leaking parser details.
+    }
+    context.addIssue({ code: z.ZodIssueCode.custom, message: "Format filter Issue List tidak valid" });
+    return z.NEVER;
+  });
 
 /** Query pagination opsional — dipakai bersama filter modul lain. */
 export const paginationQuerySchema = z.object({
@@ -35,6 +104,8 @@ export const qaCaseListQuerySchema = listSearchQuerySchema.extend({
 
 /** Daftar tugas Issue List: pagination root + search (#318). */
 export const taskListQuerySchema = listSearchQuerySchema.extend({
+  filters: issueListFilterQuerySchema,
+  filterOptionsFor: z.enum(issueFilterFieldNames).optional(),
   rootsOnly: z
     .union([z.literal("1"), z.literal("true"), z.literal("0"), z.literal("false")])
     .optional(),

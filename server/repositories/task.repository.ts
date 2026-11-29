@@ -3,6 +3,13 @@ import { BATAS_DAFTAR_TANPA_PAGINATION, type PaginationParams } from "../lib/pag
 import crypto from "crypto";
 import { validateTimelineBoundaries } from "../services/task.service";
 import { adalahTabelTidakAda, adalahKolomTidakAda } from "../helpers/pgErrors";
+import {
+  buildIssueListFilterWhere,
+  issueFilterOptionExpression,
+  issueFilterOptionValues,
+  type IssueListFilterQuery,
+} from "../lib/issueListFilters";
+import type { IssueFilterField } from "../../src/types/issueListFilters";
 
 /**
  * #469 — hapus anak opsional di dalam transaksi PG.
@@ -371,6 +378,88 @@ export class TaskRepository {
     return { allowedIds, total: akar.length };
   }
 
+  private async halamanFilterIssueList(
+    connection: any,
+    projectId: string,
+    pagination: PaginationParams,
+    search: string | undefined,
+    filters: IssueListFilterQuery,
+    penugasanKepada?: string[]
+  ): Promise<{ allowedIds: Set<string>; total: number }> {
+    if (penugasanKepada && penugasanKepada.length === 0) {
+      return { allowedIds: new Set<string>(), total: 0 };
+    }
+
+    const params: unknown[] = [projectId];
+    const where = ["projectId = ?"];
+    if (search?.trim()) {
+      where.push("(LOWER(COALESCE(title, '')) LIKE ? OR LOWER(COALESCE(taskKey, '')) LIKE ?)");
+      const term = `%${search.trim().toLowerCase()}%`;
+      params.push(term, term);
+    }
+    where.push(...buildIssueListFilterWhere(filters, params));
+    if (penugasanKepada) {
+      const assigned = ["assigneeId IN (?)", "assigneeEmail IN (?)"];
+      params.push(penugasanKepada, penugasanKepada);
+      for (const key of penugasanKepada) {
+        assigned.push("assignees::text LIKE ? ESCAPE '\\'");
+        params.push(`%\"${key.replace(/[\\%_]/g, (char) => `\\${char}`)}\"%`);
+      }
+      where.push(`(${assigned.join(" OR ")})`);
+    }
+
+    const cte = `WITH RECURSIVE matches AS (
+        SELECT id, parentId FROM Tasks WHERE ${where.join(" AND ")}
+      ),
+      up AS (
+        SELECT id AS matchId, id AS nodeId, parentId FROM matches
+        UNION
+        SELECT up.matchId, parent.id AS nodeId, parent.parentId
+          FROM Tasks parent INNER JOIN up ON parent.id = up.parentId
+         WHERE parent.projectId = ?
+      ),
+      rootMatches AS (
+        SELECT matchId, nodeId AS rootId FROM up
+         WHERE parentId IS NULL OR parentId = ''
+      ),
+      roots AS (
+        SELECT DISTINCT rootId FROM rootMatches
+      )`;
+    const cteParams = [...params, projectId];
+
+    const [countRows]: any = await connection.query(
+      `${cte} SELECT COUNT(*)::int AS total FROM roots`,
+      cteParams
+    );
+    const total = Number(countRows?.[0]?.total || 0);
+
+    const [rootRows]: any = await connection.query(
+      `${cte}
+       SELECT t.id
+         FROM Tasks t
+        WHERE t.id IN (SELECT rootId FROM roots)
+        ORDER BY t.orderIndex ASC, t.createdAt DESC, t.id ASC
+        LIMIT ? OFFSET ?`,
+      [...cteParams, pagination.limit, pagination.offset]
+    );
+    const rootIds: string[] = (rootRows || []).map((row: any) => row.id).filter(Boolean);
+    if (rootIds.length === 0) return { allowedIds: new Set<string>(), total };
+
+    const [pathRows]: any = await connection.query(
+      `${cte}
+       SELECT DISTINCT up.nodeId AS id
+         FROM up
+         INNER JOIN rootMatches rm ON rm.matchId = up.matchId
+         INNER JOIN Tasks root ON root.id = rm.rootId
+        WHERE root.id IN (?)`,
+      [...cteParams, rootIds]
+    );
+    return {
+      allowedIds: new Set<string>((pathRows || []).map((row: any) => row.id).filter(Boolean)),
+      total,
+    };
+  }
+
   /**
    * Halaman Issue List. #701: mode "My Tasks" memakai `rantaiTugasSaya()`,
    * sisanya memakai `halamanAkar()`.
@@ -384,14 +473,23 @@ export class TaskRepository {
      * memfilter. Array KOSONG berarti identitas pemanggil tidak berhasil ditegakkan,
      * dan jawabannya harus kosong, bukan seluruh isi proyek.
      */
-    penugasanKepada?: string[]
+    penugasanKepada?: string[],
+    filters?: IssueListFilterQuery
   ): Promise<{ items: any[]; total: number }> {
     const connection = await db.getConnection();
     let total = 0;
     let allowedIds = new Set<string>();
     try {
-      const hasil =
-        penugasanKepada === undefined
+      const hasil = filters
+        ? await this.halamanFilterIssueList(
+            connection,
+            projectId,
+            pagination,
+            search,
+            filters,
+            penugasanKepada
+          )
+        : penugasanKepada === undefined
           ? await this.halamanAkar(connection, projectId, pagination, search)
           : await this.rantaiTugasSaya(connection, projectId, pagination, search, penugasanKepada);
       allowedIds = hasil.allowedIds;
@@ -405,6 +503,74 @@ export class TaskRepository {
     }
     const items = await this.findTasksWithRelations(projectId, allowedIds);
     return { items, total };
+  }
+
+  async findIssueListFilterOptions(
+    projectId: string,
+    field: IssueFilterField,
+    search: string | undefined,
+    filters: IssueListFilterQuery,
+    penugasanKepada?: string[]
+  ): Promise<string[]> {
+    if (penugasanKepada && penugasanKepada.length === 0) return [];
+    const expression = issueFilterOptionExpression(field);
+    if (!expression) return [];
+
+    const connection = await db.getConnection();
+    try {
+      const params: unknown[] = [projectId];
+      const where = ["projectId = ?"];
+      if (search?.trim()) {
+        where.push("(LOWER(COALESCE(title, '')) LIKE ? OR LOWER(COALESCE(taskKey, '')) LIKE ?)");
+        const term = `%${search.trim().toLowerCase()}%`;
+        params.push(term, term);
+      }
+      where.push(...buildIssueListFilterWhere(filters, params, field));
+      if (penugasanKepada) {
+        const assigned = ["assigneeId IN (?)", "assigneeEmail IN (?)"];
+        params.push(penugasanKepada, penugasanKepada);
+        for (const key of penugasanKepada) {
+          assigned.push("assignees::text LIKE ? ESCAPE '\\'");
+          params.push(`%\"${key.replace(/[\\%_]/g, (char) => `\\${char}`)}\"%`);
+        }
+        where.push(`(${assigned.join(" OR ")})`);
+      }
+
+      const fromLabels =
+        field === "label"
+          ? "CROSS JOIN LATERAL jsonb_array_elements_text(labels::jsonb) AS option(value)"
+          : "";
+      const valueExpression = field === "label" ? "option.value" : expression;
+      const [rows]: any = await connection.query(
+        `SELECT DISTINCT ${valueExpression} AS value
+           FROM Tasks ${fromLabels}
+          WHERE ${where.join(" AND ")}
+          ORDER BY value`,
+        params
+      );
+      const values = (rows || []).map((row: any) => row.value);
+      if (["assignee", "reporter", "storyPoints"].includes(field)) {
+        const column =
+          field === "assignee" ? "assigneeId" : field === "reporter" ? "reporterId" : "storyPoints";
+        const [emptyRows]: any = await connection.query(
+          `SELECT 1 FROM Tasks WHERE ${where.join(" AND ")} AND ${
+            field === "storyPoints" ? `${column} IS NULL` : `(${column} IS NULL OR ${column} = '')`
+          } LIMIT 1`,
+          params
+        );
+        if (emptyRows?.length) values.push("unassigned");
+      }
+      if (field === "sprint") {
+        const [backlogRows]: any = await connection.query(
+          `SELECT 1 FROM Tasks WHERE ${where.join(" AND ")} AND (sprintId IS NULL OR sprintId = '') LIMIT 1`,
+          params
+        );
+        if (backlogRows?.length) values.push("Backlog");
+      }
+      return issueFilterOptionValues(field, values);
+    } finally {
+      connection.release();
+    }
   }
 
   async findRawProjectTasks(projectId: string): Promise<any[]> {

@@ -15,7 +15,7 @@
  * keputusan "sebab mana yang sedang terjadi" memang dibaca dari angka-angka itu.
  */
 import React from "react";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 
 jest.mock("@hello-pangea/dnd", () => ({
   // DragDropContext menerima anak biasa (ReactNode); Droppable/Draggable
@@ -110,24 +110,39 @@ describe("#689 keadaan kosong Issue List", () => {
     expect(await screen.findByTestId("isu-kosong-kosong")).toHaveTextContent("Belum ada isu");
   });
 
-  it("baris dikirim server, tetapi saringan klien membuangnya semua", async () => {
-    render(
-      <IssueListView
-        {...props({
-          tasks: akar,
-          roots: akarDaftar(akar),
-          issueListMeta: { total: 3, page: 1, limit: 25, totalPages: 1 },
-        })}
-      />
-    );
+  it("pencarian server kosong menampilkan pesan tidak cocok", async () => {
+    const setIssueListSearch = jest.fn();
+    const setIssueListPage = jest.fn();
+    const initialProps = props({
+      tasks: akar,
+      roots: akarDaftar(akar),
+      setIssueListSearch,
+      setIssueListPage,
+      issueListMeta: { total: 3, page: 1, limit: 25, totalPages: 1 },
+    });
+    const { rerender } = render(<IssueListView {...initialProps} />);
     // Judul tampil dua kali di DOM (kartu mobile dan baris desktop); yang
     // disembunyikan hanyalah CSS-nya, jadi `findByText` tunggal akan gagal.
     expect((await screen.findAllByText("Judul a")).length).toBeGreaterThan(0);
 
+    const query = "tidak-ada-judul-ini";
     fireEvent.change(screen.getByPlaceholderText(/cari/i), {
-      target: { value: "tidak-ada-judul-ini" },
+      target: { value: query },
     });
+    await waitFor(() => expect(setIssueListSearch).toHaveBeenCalledWith(query), {
+      timeout: 1000,
+    });
+    expect(setIssueListPage).toHaveBeenCalledWith(1);
 
+    rerender(
+      <IssueListView
+        {...initialProps}
+        tasks={[]}
+        roots={[]}
+        issueListSearch={query}
+        issueListMeta={{ total: 0, page: 1, limit: 25, totalPages: 0 }}
+      />
+    );
     const kotak = await screen.findByTestId("isu-kosong-tidakCocok");
     expect(kotak).toHaveTextContent("Tidak ada isu yang cocok dengan filter ini");
     // Cause nomor satu tidak boleh ikut muncul: datanya ada, hanya saringannya

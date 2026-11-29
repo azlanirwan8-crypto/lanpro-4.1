@@ -38,14 +38,10 @@ describe("dropdown mengambil pilihan dari MasterData (#140)", () => {
     expect(baca(berkas)).toContain(`"${tipe}"`);
   });
 
-  it("IssueListView menyemai Project Risk dari MasterData", () => {
-    const isi = baca("features/issues/IssueListView.tsx");
-    // Item #146 — tipe MasterData kini diteruskan sebagai argumen ke
-    // `opsiFilter`, bukan ditulis sebagai perbandingan literal di empat blok
-    // yang nyaris sama. Yang dijaga tetap sama: Project Risk disemai dari
-    // MasterData, bukan dari daftar keras.
-    expect(isi).toContain('opsiFilter("project_risk"');
-    expect(isi).toContain("m.type === tipeMaster");
+  it("pilihan kolom Issue List memakai label MasterData", () => {
+    const isi = baca("features/issues/components/list/IssueColumnFilter.tsx");
+    expect(isi).toContain("for (const item of masterData || [])");
+    expect(isi).toContain("map.set(item.code.toLowerCase(), item.label)");
     // Benih daftar keras lamanya harus benar-benar hilang.
     expect(isi).not.toContain('new Set<string>(["Low", "Medium", "High"])');
   });

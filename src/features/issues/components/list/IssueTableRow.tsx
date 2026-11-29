@@ -25,6 +25,9 @@ import { Task, MasterData, UserProfile, Sprint } from "../../../../types";
 import { styles } from "../../styles";
 import { IssueTableInlineAddRow } from "./IssueTableInlineAddRow";
 import { cocokDenganSaringanBaris, indeksAnak, keturunanCocok } from "../../lib/cariKedalaman";
+import { matchesIssueFilters } from "../../lib/matchesIssueFilters";
+import { issueProgressForStatus } from "../../../../lib/issueProgress";
+import type { IssueFilterSnapshot } from "../../lib/issueFilterSnapshot";
 
 interface IssueTableRowProps {
   task: Task;
@@ -81,6 +84,8 @@ interface IssueTableRowProps {
   listFilterStartDate?: string;
   listFilterEndDate?: string;
   listFilterDateType?: string;
+  filterSnapshot?: IssueFilterSnapshot;
+  skipClientFiltering?: boolean;
 }
 
 export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
@@ -139,6 +144,8 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
     listFilterStartDate,
     listFilterEndDate,
     listFilterDateType,
+    filterSnapshot,
+    skipClientFiltering = false,
   } = props;
 
   const mArr = masterData || [];
@@ -162,19 +169,32 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
     listFilterEndDate,
     listFilterDateType,
   };
-  const cocokBaris = (s: Task) => cocokDenganSaringanBaris(s, mArr, saringanBaris);
+  const cocokBaris = (s: Task) =>
+    filterSnapshot
+      ? matchesIssueFilters(s, mArr, filterSnapshot)
+      : cocokDenganSaringanBaris(s, mArr, saringanBaris);
   const anakIndeks = React.useMemo(() => indeksAnak(tArr), [tArr]);
 
   // #864 — anak yang tidak cocok TETAP tampil selama salah satu KETURUNANNYA
   // cocok. Aturan ini dulu mustahil: saringan di bawah ini berhenti di anak
   // langsung, padahal render baris rekursif (`IssueTableRow` `depth + 1`), jadi
   // cucu tidak pernah tersentuh walau datanya ada di layar.
-  const adaCari = Boolean(issueSearch && issueSearch.trim());
-  const rawSubtasks = tArr
-    .filter((t) => t.parentId === task.id)
-    .filter(
-      (s) => cocokBaris(s) || (adaCari && keturunanCocok(s.id, anakIndeks, cocokBaris).length > 0)
-    );
+  const adaCari = filterSnapshot
+    ? Boolean(
+        filterSnapshot.search.trim() ||
+          Object.values(filterSnapshot.filters).some((values) => values?.length) ||
+          Object.values(filterSnapshot.dateRanges).some((range) => range.from || range.to) ||
+          filterSnapshot.legacyDateRange?.from ||
+          filterSnapshot.legacyDateRange?.to ||
+          filterSnapshot.overdue
+      )
+    : Boolean(issueSearch && issueSearch.trim());
+  const rawSubtasks = tArr.filter((t) => t.parentId === task.id).filter(
+    (s) =>
+      skipClientFiltering ||
+      cocokBaris(s) ||
+      (adaCari && keturunanCocok(s.id, anakIndeks, cocokBaris).length > 0)
+  );
 
   const subtasks = Array.from(
     new Map(rawSubtasks.filter((s) => s && s.id).map((s) => [s.id, s])).values()
@@ -450,21 +470,7 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
                 break;
 
               case "progress":
-                const getProgressValue = (statusStr: string): number => {
-                  if (!statusStr) return 0;
-                  const s = statusStr.toLowerCase().trim();
-                  if (s === "done" || s === "selesai" || s === "completed" || s === "closed") {
-                    return 100;
-                  }
-                  if (s === "code review" || s === "review" || s === "testing") {
-                    return 75;
-                  }
-                  if (s === "in progress" || s === "dikerjakan" || s === "doing") {
-                    return 50;
-                  }
-                  return 0;
-                };
-                const progressValue = getProgressValue(task.status);
+                const progressValue = issueProgressForStatus(task.status);
                 content = (
                   <div className="flex items-center gap-2 w-full max-w-[120px] select-none pr-1">
                     <div className="flex-1 h-1.5 bg-surface-muted rounded-full overflow-hidden border border-border-panel-divider/40 relative">
@@ -537,6 +543,18 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
                     disabled={!isEditable}
                     className="max-w-[120px]"
                   />
+                );
+                break;
+
+              case "environment":
+                content = (
+                  <span className="text-content-secondary">{task.environment || "-"}</span>
+                );
+                break;
+
+              case "projectRisk":
+                content = (
+                  <span className="text-content-secondary">{task.projectRisk || "-"}</span>
                 );
                 break;
 

@@ -7,7 +7,6 @@ import { cn } from "../../lib/utils";
 import { reorderTasks } from "./services/issues.service";
 import { susunUrutanAkar } from "./lib/urutanAkar";
 import { akarDaftar } from "./lib/akarDaftar";
-import { rapikanOpsiJenisIsu } from "../../lib/jenisIsu";
 import { keadaanDaftar, kunciPesanKosong } from "./lib/keadaanKosong";
 import { toast } from "sonner";
 import { Task } from "../../types";
@@ -16,7 +15,8 @@ import { IssueListViewProps } from "./types";
 import { useIssueList } from "./hooks";
 import { styles } from "./styles";
 import { ConfigureColumnsModal } from "./ConfigureColumnsModal";
-import { IssueAdvancedFiltersPanel } from "./components/list/IssueAdvancedFiltersPanel";
+import { IssueHeaderFiltersToolbar } from "./components/list/IssueHeaderFiltersToolbar";
+import { IssueColumnFilter } from "./components/list/IssueColumnFilter";
 import { IssueTableRow } from "./components/list/IssueTableRow";
 import { IssueQuickCreateBar } from "./components/list/IssueQuickCreateBar";
 import { IssueBulkActionsBar } from "./components/list/IssueBulkActionsBar";
@@ -35,6 +35,33 @@ import { ListPageShell } from "../../components/ui/ListPageShell";
 import { TugasScopeToggle } from "../../components/ui/TugasScopeToggle";
 import { useLingkupTugas } from "../../hooks/useLingkupTugas";
 import { useProjectStore } from "../../store/stores";
+import { terminalStatusValues } from "./lib/issueFilterSnapshot";
+import type { IssueFilterField, IssueDateField, IssueListFilterPayload } from "../../types/issueListFilters";
+
+const FILTER_FIELD_BY_COLUMN: Partial<Record<string, IssueFilterField>> = {
+  work: "type",
+  assignee: "assignee",
+  reporter: "reporter",
+  priority: "priority",
+  status: "status",
+  progress: "progress",
+  storyPoints: "storyPoints",
+  sprint: "sprint",
+  labels: "label",
+  resolution: "resolution",
+  category: "category",
+  environment: "environment",
+  projectRisk: "projectRisk",
+  release: "release",
+};
+
+const DATE_FIELD_BY_COLUMN: Partial<Record<string, IssueDateField>> = {
+  startDate: "startDate",
+  endDate: "endDate",
+  dueDate: "dueDate",
+  updated: "updated",
+  created: "created",
+};
 
 export const IssueListView: React.FC<IssueListViewProps> = (props) => {
   const { t } = useTranslation();
@@ -67,6 +94,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
     setIssueListPage: setServerListPage,
     issueListSearch: serverListSearch,
     setIssueListSearch: setServerListSearch,
+    setIssueListFilters: setServerListFilters,
     issueListMeta,
   } = props;
 
@@ -78,36 +106,11 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
     displayRoots,
     handleToggleSelectAll,
     handleToggleSelectOne,
-    listFilterStatus,
-    setListFilterStatus,
-    listFilterPriority,
-    setListFilterPriority,
-    listFilterAssignee,
-    setListFilterAssignee,
-    listFilterCategory,
-    setListFilterCategory,
-    listFilterSprint,
-    setListFilterSprint,
-    listFilterLabel,
-    setListFilterLabel,
-    listFilterEnvironment,
-    setListFilterEnvironment,
-    listFilterProjectRisk,
-    setListFilterProjectRisk,
-    listFilterRelease,
-    setListFilterRelease,
-    listFilterResolution,
-    setListFilterResolution,
-    listFilterType,
-    setListFilterType,
-    listFilterDateType,
-    setListFilterDateType,
-    listFilterStartDate,
-    setListFilterStartDate,
-    listFilterEndDate,
-    setListFilterEndDate,
-    listFilterOverdue,
-    setListFilterOverdue,
+    dateRanges,
+    setDateRange,
+    setFilterValues,
+    setOverdue,
+    clearAllFilters,
     currentFilterSnapshot,
     applyFilterSnapshot,
     issueSearch,
@@ -147,6 +150,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
         setServerListPage?.(next);
       }
     : setListPage;
+
   const effectiveItemsPerPage = useServerPaging ? issueListMeta?.limit || 25 : itemsPerPage;
   const pageRoots = useServerPaging
     ? displayRoots
@@ -195,6 +199,29 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
 
   const rawTasks = Array.isArray(tasks) ? tasks : [];
   const mArr = Array.isArray(masterData) ? masterData : [];
+  const filterPayload: IssueListFilterPayload = {
+    filters: currentFilterSnapshot.filters,
+    dateRanges: currentFilterSnapshot.dateRanges,
+    ...(currentFilterSnapshot.legacyDateRange
+      ? { legacyDateRange: currentFilterSnapshot.legacyDateRange }
+      : {}),
+    overdue: currentFilterSnapshot.overdue,
+    terminalStatuses: terminalStatusValues(mArr),
+  };
+
+  useEffect(() => {
+    if (!setServerListFilters) return;
+    const hasColumnFilters =
+      Object.values(currentFilterSnapshot.filters).some((values) => values?.length) ||
+      Object.values(currentFilterSnapshot.dateRanges).some((range) => range.from || range.to) ||
+      Boolean(
+        currentFilterSnapshot.legacyDateRange?.from ||
+          currentFilterSnapshot.legacyDateRange?.to ||
+          currentFilterSnapshot.overdue
+      );
+    setServerListFilters(hasColumnFilters ? filterPayload : undefined);
+    setServerListPage?.(1);
+  }, [setServerListFilters, setServerListPage, currentFilterSnapshot, props.masterData]);
 
   // #689 butir (d) — empat sebab daftar ini kosong harus bisa dibedakan, jadi
   // keempatnya dibaca dari pipa yang sebenarnya: total menurut server → baris
@@ -230,12 +257,12 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
             page: effectiveListPage,
             limit: effectiveItemsPerPage,
             search: issueSearch,
+            filters: filterPayload,
           }
         : { rootsOnly: false }
     );
   };
 
-  const [isFiltersPanelOpen, setIsFiltersPanelOpen] = useState(false);
   const [activeContextMenuTaskId, setActiveContextMenuTaskId] = useState<string | null>(null);
 
   const [inlineTitleMap, setInlineTitleMap] = useState<Record<string, string>>({});
@@ -299,79 +326,46 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
     }
   };
 
-  const allLabels = useMemo(() => {
-    const labelSet = new Set<string>();
-    rawTasks.forEach((t) => {
-      if (Array.isArray(t.labels)) {
-        t.labels.forEach((l) => {
-          if (l) labelSet.add(l.trim());
-        });
-      }
-    });
-    return Array.from(labelSet).sort();
-  }, [rawTasks]);
+  const hasActiveFilters =
+    Object.values(currentFilterSnapshot.filters).some((values) => values?.length) ||
+    Object.values(currentFilterSnapshot.dateRanges).some((range) => range.from || range.to) ||
+    Boolean(
+      currentFilterSnapshot.search.trim() ||
+        currentFilterSnapshot.legacyDateRange?.from ||
+        currentFilterSnapshot.legacyDateRange?.to ||
+        currentFilterSnapshot.overdue
+    );
 
-  /**
-   * Item #146 — pilihan filter dibentuk sebagai objek, bukan lagi daftar teks,
-   * supaya ikon MasterData bisa ikut ditampilkan.
-   *
-   * Sumbernya SENGAJA dua: MasterData sebagai benih, lalu nilai yang benar-
-   * benar dipakai tugas. Yang kedua tidak selalu ada di MasterData — nilai
-   * lama bisa saja tertinggal di sana — sehingga baris seperti itu MEMANG
-   * tidak punya ikon. Filter ini karena itu berikon SEBAGIAN, dan itu jujur:
-   * ikon hanya muncul untuk nilai yang benar-benar dikenal MasterData.
-   *
-   * Empat filter sebelumnya menulis blok yang nyaris sama satu per satu.
-   */
-  const opsiFilter = React.useCallback(
-    (tipeMaster: string, ambilNilai: (t: Task) => string | undefined | null) => {
-      const peta = new Map<string, { id: string; label: string; icon?: string; color?: string }>();
-      mArr
-        .filter((m) => m.type === tipeMaster && m.label)
-        .forEach((m) =>
-          peta.set(m.label as string, {
-            id: m.label as string,
-            label: m.label as string,
-            icon: (m as { icon?: string }).icon,
-            color: (m as { color?: string }).color,
-          })
-        );
-      rawTasks.forEach((t) => {
-        const nilai = ambilNilai(t);
-        if (nilai && !peta.has(nilai)) peta.set(nilai, { id: nilai, label: nilai });
-      });
-      return Array.from(peta.values()).sort((a, b) => a.label.localeCompare(b.label));
-    },
-    [rawTasks, mArr]
+  const filterableColumns = issueTableColumns.filter(
+    (column) => FILTER_FIELD_BY_COLUMN[column.id] || DATE_FIELD_BY_COLUMN[column.id]
   );
-
-  const allEnvironments = useMemo(
-    () => opsiFilter("environment", (t) => t.environment),
-    [opsiFilter]
-  );
-  const allProjectRisks = useMemo(
-    () => opsiFilter("project_risk", (t) => (t as { projectRisk?: string }).projectRisk),
-    [opsiFilter]
-  );
-  const allReleases = useMemo(() => opsiFilter("release", (t) => t.release), [opsiFilter]);
-  const allResolutions = useMemo(
-    () => opsiFilter("resolution", (t) => (t as { resolution?: string }).resolution),
-    [opsiFilter]
-  );
-  // #705 — jenis isu. Sumber pilihannya sama seperti sepuluh dropdown saudaranya
-  // (#146): MasterData sebagai benih, lalu nilai tugas yang tidak dikenal
-  // ikut muncul tanpa ikon supaya barisnya tidak jadi tak-tersaring.
-  // `rapikanOpsiJenisIsu` diperlukan di sini karena untuk kelompok ini benih
-  // dan nilai tugas hampir selalu beda huruf besar-kecil — tanpa itu satu jenis
-  // tampil dua kali di dropdown.
-  const allTypes = useMemo(
-    () =>
-      rapikanOpsiJenisIsu(
-        mArr,
-        opsiFilter("issue_type", (t) => t.type)
-      ),
-    [opsiFilter, mArr]
-  );
+  const renderColumnFilter = (column: (typeof issueTableColumns)[number]) => {
+    const field = FILTER_FIELD_BY_COLUMN[column.id];
+    const dateField = DATE_FIELD_BY_COLUMN[column.id];
+    return (
+      <IssueColumnFilter
+        key={column.id}
+        label={t(column.label)}
+        projectId={selectedProject?.id}
+        search={serverListSearch || issueSearch}
+        filters={filterPayload}
+        mineOnly={lingkup === "mine"}
+        field={field}
+        selectedValues={field ? currentFilterSnapshot.filters[field] || [] : []}
+        onValuesChange={field ? (values) => setFilterValues(field, values) : undefined}
+        dateField={dateField}
+        dateRange={dateField ? currentFilterSnapshot.dateRanges[dateField] : undefined}
+        onDateRangeChange={
+          dateField ? (from, to) => setDateRange(dateField, from, to) : undefined
+        }
+        overdue={dateField === "dueDate" && currentFilterSnapshot.overdue}
+        onOverdueChange={dateField === "dueDate" ? setOverdue : undefined}
+        masterData={mArr}
+        members={projectMembers}
+        sprints={sprints}
+      />
+    );
+  };
 
   return (
     <ListPageShell
@@ -384,56 +378,27 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
       }
     >
       <div className={cn(styles.container, "rounded-none border-0 shadow-none flex-auto min-h-0")}>
-        {/* Header Toolbar & Advanced Filters */}
-        <IssueAdvancedFiltersPanel
-          issueSearch={issueSearch}
-          setIssueSearch={setIssueSearch}
-          isFiltersPanelOpen={isFiltersPanelOpen}
-          setIsFiltersPanelOpen={setIsFiltersPanelOpen}
-          listFilterStatus={listFilterStatus}
-          setListFilterStatus={setListFilterStatus}
-          listFilterPriority={listFilterPriority}
-          setListFilterPriority={setListFilterPriority}
-          listFilterAssignee={listFilterAssignee}
-          setListFilterAssignee={setListFilterAssignee}
-          listFilterCategory={listFilterCategory}
-          setListFilterCategory={setListFilterCategory}
-          listFilterSprint={listFilterSprint}
-          setListFilterSprint={setListFilterSprint}
-          listFilterLabel={listFilterLabel}
-          setListFilterLabel={setListFilterLabel}
-          listFilterEnvironment={listFilterEnvironment}
-          setListFilterEnvironment={setListFilterEnvironment}
-          listFilterProjectRisk={listFilterProjectRisk}
-          setListFilterProjectRisk={setListFilterProjectRisk}
-          listFilterRelease={listFilterRelease}
-          setListFilterRelease={setListFilterRelease}
-          listFilterResolution={listFilterResolution}
-          setListFilterResolution={setListFilterResolution}
-          listFilterType={listFilterType}
-          setListFilterType={setListFilterType}
-          listFilterDateType={listFilterDateType}
-          setListFilterDateType={setListFilterDateType}
-          listFilterStartDate={listFilterStartDate}
-          setListFilterStartDate={setListFilterStartDate}
-          listFilterEndDate={listFilterEndDate}
-          setListFilterEndDate={setListFilterEndDate}
-          listFilterOverdue={listFilterOverdue}
-          setListFilterOverdue={setListFilterOverdue}
+        <IssueHeaderFiltersToolbar
+          search={issueSearch}
+          setSearch={setIssueSearch}
           projectId={selectedProject?.id}
-          currentFilterSnapshot={currentFilterSnapshot}
+          snapshot={currentFilterSnapshot}
           onApplySavedFilter={applyFilterSnapshot}
-          projectMembers={projectMembers}
-          sprints={sprints}
-          masterData={mArr}
-          allLabels={allLabels}
-          allEnvironments={allEnvironments}
-          allProjectRisks={allProjectRisks}
-          allReleases={allReleases}
-          allResolutions={allResolutions}
-          allTypes={allTypes}
-          setIsConfigureColumnsOpen={setIsConfigureColumnsOpen}
+          hasActiveFilters={hasActiveFilters}
+          clearAll={clearAllFilters}
+          openColumnSettings={() => setIsConfigureColumnsOpen(true)}
         />
+        <div className="flex sm:hidden items-center gap-2 overflow-x-auto border-b border-border-faint py-1">
+          {filterableColumns.map((column) => (
+            <div
+              key={column.id}
+              className="flex shrink-0 items-center gap-1 rounded border border-border-faint bg-surface px-2 py-1"
+            >
+              <span className="text-[11px] text-content-secondary">{t(column.label)}</span>
+              {renderColumnFilter(column)}
+            </div>
+          ))}
+        </div>
 
         {/* #689 butir (d) — permintaan yang sedang jalan atau yang gagal harus
             kelihatan. Sebelum ini `fetchTasks` menelan galatnya (`catch` isi
@@ -530,8 +495,9 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
                                 className={cn(styles.tableHeaderCell, isCompact && "py-1")}
                                 style={{ width: col.width }}
                               >
-                                <div className="flex items-center justify-between">
-                                  <span>{t(col.label)}</span>
+                                <div className="flex items-center justify-between gap-1">
+                                  <span className="min-w-0 truncate">{t(col.label)}</span>
+                                  {renderColumnFilter(col)}
                                 </div>
                               </th>
                             ))}
@@ -649,21 +615,8 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
                                     updateTaskField={updateTaskField}
                                     activeContextMenuTaskId={activeContextMenuTaskId}
                                     setActiveContextMenuTaskId={setActiveContextMenuTaskId}
-                                    issueSearch={issueSearch}
-                                    listFilterStatus={listFilterStatus}
-                                    listFilterPriority={listFilterPriority}
-                                    listFilterAssignee={listFilterAssignee}
-                                    listFilterCategory={listFilterCategory}
-                                    listFilterSprint={listFilterSprint}
-                                    listFilterEnvironment={listFilterEnvironment}
-                                    listFilterProjectRisk={listFilterProjectRisk}
-                                    listFilterRelease={listFilterRelease}
-                                    listFilterResolution={listFilterResolution}
-                                    listFilterType={listFilterType}
-                                    listFilterLabel={listFilterLabel}
-                                    listFilterStartDate={listFilterStartDate}
-                                    listFilterEndDate={listFilterEndDate}
-                                    listFilterDateType={listFilterDateType}
+                                    filterSnapshot={currentFilterSnapshot}
+                                    skipClientFiltering={useServerPaging}
                                   />
                                 </tbody>
                               )}

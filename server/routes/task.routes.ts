@@ -43,6 +43,9 @@ import { cekPindahLingkupSprint } from "../lib/sprintLingkup";
 import { sprintRepository } from "../repositories/sprint.repository";
 import { masterDataRepository } from "../repositories/master-data.repository";
 import { normalkanPeran } from "../../src/types/roles";
+import type { IssueListFilterQuery } from "../lib/issueListFilters";
+import { kunciPenugasanPemanggil } from "../lib/kunciPenugasanPemanggil";
+import { taskFilterController } from "../controllers/task-filter.controller";
 
 const router = express.Router();
 router.get(
@@ -99,18 +102,12 @@ const bolehUbahTask = (task: any, jwtUser: any, user: any): boolean =>
  * Identitasnya HANYA dari JWT yang sudah diverifikasi plus baris Users. Nilai
  * query/body tidak pernah dipakai — itu pelajaran #674.
  */
-const kunciPenugasanPemanggil = async (req: any): Promise<string[]> => {
-  const jwtUser = req.user;
-  const idMentah = jwtUser?.id || jwtUser?.uid;
-  const baris = idMentah ? await userRepository.findByIdOrUid(String(idMentah)) : null;
-  return Array.from(
-    new Set(
-      [jwtUser?.id, jwtUser?.uid, jwtUser?.email, baris?.id, baris?.uid, baris?.email]
-        .filter((nilai) => typeof nilai === "string" && String(nilai).trim() !== "")
-        .map((nilai) => String(nilai).trim())
-    )
-  );
-};
+router.get(
+  "/api/projects/:projectId/tasks/filter-options",
+  jagaProyek("list", "R"),
+  validasiQuery(taskListQuerySchema),
+  taskFilterController.listFilterOptions
+);
 
 router.get(
   "/api/projects/:projectId/tasks",
@@ -127,6 +124,7 @@ router.get(
       const mineOnlyRaw = String(req.query.mineOnly || "");
       const mineOnly = mineOnlyRaw === "1" || mineOnlyRaw === "true";
       const pagination = parsePaginationQuery(req.query as Record<string, unknown>);
+      const filters = req.query.filters as IssueListFilterQuery | undefined;
 
       // Issue List: page root + keturunan. Board tanpa page/limit → penuh.
       if (rootsOnly && pagination) {
@@ -135,7 +133,8 @@ router.get(
           projectId,
           pagination,
           search,
-          penugasan
+          penugasan,
+          filters
         );
         return res.json(listSuccessPayload(items, pagination, total));
       }

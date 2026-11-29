@@ -1,4 +1,5 @@
 import { apiRequest } from "../lib/api";
+import type { IssueFilterField, IssueListFilterPayload } from "../types/issueListFilters";
 export const taskService = {
   updateTaskField: async (projectId: string, taskId: string, field: string, value: any) => {
     let updateData: any = {};
@@ -52,6 +53,7 @@ export const fetchTasks = (
     limit?: number;
     search?: string;
     rootsOnly?: boolean;
+    filters?: IssueListFilterPayload;
     /**
      * #688 — "My Tasks" untuk daftar yang di-page server. Hanya menyalakan
      * filter: identitas pemilik tidak dikirim dari sini, selalu ditentukan server
@@ -66,8 +68,23 @@ export const fetchTasks = (
   if (options?.search?.trim()) params.set("search", options.search.trim());
   if (options?.rootsOnly) params.set("rootsOnly", "1");
   if (options?.mineOnly) params.set("mineOnly", "1");
+  if (options?.filters) params.set("filters", JSON.stringify(options.filters));
   const qs = params.toString();
   return apiRequest(`/api/projects/${projectId}/tasks${qs ? `?${qs}` : ""}`);
+};
+
+export const fetchIssueListFilterOptions = (
+  projectId: string,
+  field: IssueFilterField,
+  search: string,
+  filters: IssueListFilterPayload,
+  mineOnly: boolean
+) => {
+  const params = new URLSearchParams({ filterOptionsFor: field });
+  if (search.trim()) params.set("search", search.trim());
+  if (mineOnly) params.set("mineOnly", "1");
+  params.set("filters", JSON.stringify(filters));
+  return apiRequest(`/api/projects/${projectId}/tasks/filter-options?${params.toString()}`);
 };
 
 export const createTask = (projectId: string, body: any) =>

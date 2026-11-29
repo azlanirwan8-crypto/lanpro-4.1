@@ -27,6 +27,7 @@ import {
   AppNotification,
   PeranEfektif,
 } from "./types";
+import type { IssueListFilterPayload } from "./types/issueListFilters";
 import { hasPermission, resolveProjectRole } from "./lib/permissions";
 import { canDeleteIssue } from "./features/issues/issuePermissions";
 import { adalahWaterfall } from "./lib/methodology";
@@ -235,6 +236,7 @@ function AppContainer() {
 
   const [issueListPage, setIssueListPage] = useState(1);
   const [issueListSearch, setIssueListSearch] = useState("");
+  const [issueListFilters, setIssueListFilters] = useState<IssueListFilterPayload | undefined>();
   const [issueListMeta, setIssueListMeta] = useState<{
     total: number;
     page: number;
@@ -1158,6 +1160,7 @@ function AppContainer() {
     limit?: number;
     search?: string;
     rootsOnly?: boolean;
+    filters?: IssueListFilterPayload;
     /** #688 — default ikut status global; panggilan eksplisit boleh menimpa. */
     mineOnly?: boolean;
   }) => {
@@ -1190,6 +1193,7 @@ function AppContainer() {
               page: opts?.page ?? issueListPage,
               limit: opts?.limit ?? ISSUE_LIST_PAGE_SIZE,
               search: opts?.search ?? issueListSearch,
+              filters: opts?.filters ?? issueListFilters,
               rootsOnly: true,
               // #688 — halaman dan jumlahnya dihitung server, jadi "mine" harus
               // ikut ke query; menyaring di klien akan meninggalkan total yang
@@ -1238,6 +1242,7 @@ function AppContainer() {
           page: issueListPage,
           limit: ISSUE_LIST_PAGE_SIZE,
           search: issueListSearch,
+          filters: issueListFilters,
         });
       } else {
         fetchTasks({ rootsOnly: false });
@@ -1251,6 +1256,7 @@ function AppContainer() {
     currentView,
     issueListPage,
     issueListSearch,
+    issueListFilters,
     lingkupTugas,
   ]);
 
@@ -4469,6 +4475,7 @@ function AppContainer() {
                       setIssueListPage={setIssueListPage}
                       issueListSearch={issueListSearch}
                       setIssueListSearch={setIssueListSearch}
+                      setIssueListFilters={setIssueListFilters}
                       issueListMeta={issueListMeta}
                       setExpandedSprintId={setExpandedSprintId}
                       setIsNewSprintModalOpen={setIsNewSprintModalOpen}

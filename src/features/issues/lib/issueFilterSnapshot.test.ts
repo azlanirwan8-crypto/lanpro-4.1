@@ -84,7 +84,11 @@ describe("issueFilterSnapshot (#468)", () => {
   });
 
   it("session filters round-trip", () => {
-    const snap = { ...DEFAULT_ISSUE_FILTER_SNAPSHOT, status: "To Do", overdue: true };
+    const snap = {
+      ...DEFAULT_ISSUE_FILTER_SNAPSHOT,
+      filters: { status: ["To Do"] },
+      overdue: true,
+    };
     saveSessionFilters(projectId, snap);
     expect(localStorage.getItem(sessionKey(projectId))).toBeTruthy();
     expect(loadSessionFilters(projectId)).toEqual(snap);
@@ -96,19 +100,22 @@ describe("issueFilterSnapshot (#468)", () => {
    * membacanya tidak boleh menjatuhkan seluruh pemulihan filter, dan `type`
    * tidak boleh jatuh ke nilai yang diam-diam menyaring habis.
    */
-  it("session filter lama tanpa kunci type dipulihkan sebagai Semua", () => {
+  it("session filter lama tanpa kunci type dipulihkan tanpa menyaring tipe", () => {
     localStorage.setItem(
       sessionKey(projectId),
       JSON.stringify({ search: "x", status: "To Do", priority: "High" })
     );
     const dipulihkan = loadSessionFilters(projectId);
-    expect(dipulihkan?.type).toBe("All");
-    expect(dipulihkan?.status).toBe("To Do");
-    expect(dipulihkan?.priority).toBe("High");
+    expect(dipulihkan?.filters.type).toBeUndefined();
+    expect(dipulihkan?.filters.status).toEqual(["To Do"]);
+    expect(dipulihkan?.filters.priority).toEqual(["High"]);
   });
 
   it("named filters upsert + delete", () => {
-    const snap = { ...DEFAULT_ISSUE_FILTER_SNAPSHOT, priority: "High" };
+    const snap = {
+      ...DEFAULT_ISSUE_FILTER_SNAPSHOT,
+      filters: { priority: ["High"] },
+    };
     upsertNamedFilter(projectId, "Mine", snap);
     expect(loadNamedFilters(projectId)).toHaveLength(1);
     expect(localStorage.getItem(namedKey(projectId))).toBeTruthy();

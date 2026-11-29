@@ -8,13 +8,17 @@ import { useAppStore } from "../../store/useAppStore";
 import { suppressTaskDataRefresh } from "../../lib/taskRefreshControl";
 import {
   DEFAULT_ISSUE_FILTER_SNAPSHOT,
-  isIssueOverdue,
   loadSessionFilters,
   saveSessionFilters,
   type IssueFilterSnapshot,
 } from "./lib/issueFilterSnapshot";
-import { cocokJenisIsu, kunciJenisIsu } from "../../lib/jenisIsu";
+import type {
+  IssueDateField,
+  IssueFilterField,
+} from "../../types/issueListFilters";
+import { kunciJenisIsu } from "../../lib/jenisIsu";
 import { indeksAnak, indeksId, keturunanCocok, rantaiLeluhur } from "./lib/cariKedalaman";
+import { matchesIssueFilters } from "./lib/matchesIssueFilters";
 
 export const useIssueList = (props: IssueListViewProps) => {
   const { tasks, roots, selectedProject, user, masterData, userRole } = props;
@@ -22,24 +26,8 @@ export const useIssueList = (props: IssueListViewProps) => {
   const projectId = selectedProject?.id || "";
 
   // UI state
-  const [listFilterStatus, setListFilterStatus] = useState("All");
-  const [listFilterPriority, setListFilterPriority] = useState("All");
-  // #705 — jenis isu. Nilainya kunci MasterData, pencocokannya lewat `cocokJenisIsu`.
-  const [listFilterType, setListFilterType] = useState("All");
-  const [listFilterAssignee, setListFilterAssignee] = useState("All");
-  const [listFilterCategory, setListFilterCategory] = useState("All");
-  const [listFilterSprint, setListFilterSprint] = useState("All");
-  const [listFilterLabel, setListFilterLabel] = useState("All");
-  const [listFilterEnvironment, setListFilterEnvironment] = useState("All");
-  const [listFilterProjectRisk, setListFilterProjectRisk] = useState("All");
-  const [listFilterRelease, setListFilterRelease] = useState("All");
-  const [listFilterResolution, setListFilterResolution] = useState("All");
-  const [listFilterDateType, setListFilterDateType] = useState("dueDate");
-  const [listFilterStartDate, setListFilterStartDate] = useState("");
-  const [listFilterEndDate, setListFilterEndDate] = useState("");
-  const [listFilterOverdue, setListFilterOverdue] = useState(false);
-
   const [issueSearch, setIssueSearch] = useState("");
+  const [filterSnapshot, setFilterSnapshot] = useState(DEFAULT_ISSUE_FILTER_SNAPSHOT);
   const [listPage, setListPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(50);
   const [expandedTasks, setExpandedTasks] = useState<Set<string>>(new Set());
@@ -59,6 +47,8 @@ export const useIssueList = (props: IssueListViewProps) => {
     { id: "labels", label: "issueColumns.labels", width: 160, visible: false },
     { id: "resolution", label: "issueColumns.resolution", width: 120, visible: true },
     { id: "category", label: "issueColumns.category", width: 120, visible: true },
+    { id: "environment", label: "issueColumns.environment", width: 130, visible: false },
+    { id: "projectRisk", label: "issueColumns.projectRisk", width: 130, visible: false },
     { id: "startDate", label: "issueColumns.startDate", width: 120, visible: true },
     { id: "endDate", label: "issueColumns.endDate", width: 120, visible: true },
     { id: "release", label: "issueColumns.release", width: 120, visible: true },
@@ -88,62 +78,35 @@ export const useIssueList = (props: IssueListViewProps) => {
 
   const applyFilterSnapshot = (snap: IssueFilterSnapshot) => {
     setIssueSearch(snap.search || "");
-    setListFilterStatus(snap.status || "All");
-    setListFilterPriority(snap.priority || "All");
-    setListFilterType(snap.type || "All");
-    setListFilterAssignee(snap.assignee || "All");
-    setListFilterCategory(snap.category || "All");
-    setListFilterSprint(snap.sprint || "All");
-    setListFilterLabel(snap.label || "All");
-    setListFilterEnvironment(snap.environment || "All");
-    setListFilterProjectRisk(snap.projectRisk || "All");
-    setListFilterRelease(snap.release || "All");
-    setListFilterResolution(snap.resolution || "All");
-    setListFilterDateType(snap.dateType || "dueDate");
-    setListFilterStartDate(snap.startDate || "");
-    setListFilterEndDate(snap.endDate || "");
-    setListFilterOverdue(Boolean(snap.overdue));
+    setFilterSnapshot({ ...DEFAULT_ISSUE_FILTER_SNAPSHOT, ...snap });
     setListPage(1);
   };
 
   const currentFilterSnapshot = useMemo(
-    (): IssueFilterSnapshot => ({
-      search: issueSearch,
-      status: listFilterStatus,
-      priority: listFilterPriority,
-      type: listFilterType,
-      assignee: listFilterAssignee,
-      category: listFilterCategory,
-      sprint: listFilterSprint,
-      label: listFilterLabel,
-      environment: listFilterEnvironment,
-      projectRisk: listFilterProjectRisk,
-      release: listFilterRelease,
-      resolution: listFilterResolution,
-      dateType: listFilterDateType,
-      startDate: listFilterStartDate,
-      endDate: listFilterEndDate,
-      overdue: listFilterOverdue,
-    }),
-    [
-      issueSearch,
-      listFilterStatus,
-      listFilterPriority,
-      listFilterType,
-      listFilterAssignee,
-      listFilterCategory,
-      listFilterSprint,
-      listFilterLabel,
-      listFilterEnvironment,
-      listFilterProjectRisk,
-      listFilterRelease,
-      listFilterResolution,
-      listFilterDateType,
-      listFilterStartDate,
-      listFilterEndDate,
-      listFilterOverdue,
-    ]
+    (): IssueFilterSnapshot => ({ ...filterSnapshot, search: issueSearch }),
+    [filterSnapshot, issueSearch]
   );
+
+  const setFilterValues = (field: IssueFilterField, values: string[]) => {
+    setFilterSnapshot((prev) => ({
+      ...prev,
+      legacyDateRange: undefined,
+      filters: { ...prev.filters, [field]: values },
+    }));
+    setListPage(1);
+  };
+  const setDateRange = (field: IssueDateField, from: string, to: string) => {
+    setFilterSnapshot((prev) => ({
+      ...prev,
+      legacyDateRange: undefined,
+      dateRanges: { ...prev.dateRanges, [field]: { from, to } },
+    }));
+    setListPage(1);
+  };
+  const setOverdue = (value: boolean) => {
+    setFilterSnapshot((prev) => ({ ...prev, overdue: value }));
+    setListPage(1);
+  };
 
   // #468 — pulihkan filter sesi per proyek
   useEffect(() => {
@@ -197,147 +160,66 @@ export const useIssueList = (props: IssueListViewProps) => {
     const rootList = Array.from(
       new Map((rawRootList || []).filter((t) => t && t.id).map((t) => [t.id, t])).values()
     );
-    const query = issueSearch.toLowerCase().trim();
+    if (props.issueListMeta) return rootList;
     const anakIndeks = indeksAnak(tArr);
     const byId = indeksId(tArr);
+    const hasFilters =
+      Object.values(filterSnapshot.filters).some((values) => values?.length) ||
+      Object.values(filterSnapshot.dateRanges).some((range) => range.from || range.to) ||
+      Boolean(filterSnapshot.legacyDateRange?.from || filterSnapshot.legacyDateRange?.to) ||
+      filterSnapshot.overdue ||
+      Boolean(currentFilterSnapshot.search.trim());
 
     return rootList.filter((root: Task) => {
-      const matchesFiltersAndSearch = (t: Task) => {
-        const matchesS =
-          !query ||
-          (t.title || "").toLowerCase().includes(query) ||
-          (t.key || "").toLowerCase().includes(query);
-
-        if (!matchesS) return false;
-
-        if (listFilterStatus && listFilterStatus !== "All" && t.status !== listFilterStatus)
-          return false;
-        if (listFilterPriority && listFilterPriority !== "All" && t.priority !== listFilterPriority)
-          return false;
-        // #705 — jenis isu tidak dibandingkan sebagai string mentah: kolom `type`
-        // ditulis dari lebih dari satu sumber (lihat `src/lib/jenisIsu.ts`).
-        if (!cocokJenisIsu(mArr, t.type, listFilterType)) return false;
-        if (listFilterAssignee && listFilterAssignee !== "All") {
-          if (listFilterAssignee === "unassigned") {
-            if (t.assigneeId) return false;
-          } else if (t.assigneeId !== listFilterAssignee) {
-            return false;
-          }
+      const matches = (task: Task) => matchesIssueFilters(task, mArr, currentFilterSnapshot);
+      const rootMatches = matches(root);
+      const descendants = hasFilters ? keturunanCocok(root.id, anakIndeks, matches) : [];
+      if (descendants.length) {
+        const ancestors = new Set<string>([root.id]);
+        for (const task of descendants) {
+          for (const ancestorId of rantaiLeluhur(task.id, byId)) ancestors.add(ancestorId);
         }
-        if (listFilterCategory && listFilterCategory !== "All" && t.category !== listFilterCategory)
-          return false;
-        if (listFilterSprint && listFilterSprint !== "All") {
-          if (listFilterSprint === "Backlog" && t.sprintId) return false;
-          if (listFilterSprint !== "Backlog" && t.sprintId !== listFilterSprint) return false;
-        }
-
-        if (
-          listFilterEnvironment &&
-          listFilterEnvironment !== "All" &&
-          t.environment !== listFilterEnvironment
-        )
-          return false;
-        if (
-          listFilterProjectRisk &&
-          listFilterProjectRisk !== "All" &&
-          t.projectRisk !== listFilterProjectRisk
-        )
-          return false;
-        if (listFilterRelease && listFilterRelease !== "All" && t.release !== listFilterRelease)
-          return false;
-        if (
-          listFilterResolution &&
-          listFilterResolution !== "All" &&
-          t.resolution !== listFilterResolution
-        )
-          return false;
-
-        if (listFilterLabel && listFilterLabel !== "All") {
-          if (!t.labels || !Array.isArray(t.labels) || !t.labels.includes(listFilterLabel))
-            return false;
-        }
-
-        if (listFilterOverdue && !isIssueOverdue(t, mArr)) return false;
-
-        if (listFilterStartDate || listFilterEndDate) {
-          const col = listFilterDateType;
-          const checkDateValue = (columnKey: string, taskItem: Task): boolean => {
-            const rawVal = taskItem[columnKey as keyof Task];
-            if (!rawVal) return false;
-            try {
-              const itemDate = new Date(rawVal);
-              if (isNaN(itemDate.getTime())) return false;
-              const time = itemDate.getTime();
-              const startOk = listFilterStartDate
-                ? time >= new Date(listFilterStartDate + "T00:00:00").getTime()
-                : true;
-              const endOk = listFilterEndDate
-                ? time <= new Date(listFilterEndDate + "T23:59:59").getTime()
-                : true;
-              return startOk && endOk;
-            } catch {
-              return false;
-            }
-          };
-
-          if (col === "any") {
-            const hasAnyMatch = ["startDate", "endDate", "dueDate", "createdAt"].some((c) =>
-              checkDateValue(c, t)
-            );
-            if (!hasAnyMatch) return false;
-          } else {
-            if (!checkDateValue(col, t)) return false;
-          }
-        }
-
-        return true;
-      };
-
-      const rootMatches = matchesFiltersAndSearch(root);
-      // #864 — kecocokan dicari di SEMUA kedalaman, bukan hanya anak langsung.
-      // Render baris memang sudah rekursif (`IssueTableRow` `depth + 1`); yang
-      // membatasi selama ini hanyalah pemeriksaan satu langkah di sini.
-      const keturunan =
-        rootMatches && !query ? [] : keturunanCocok(root.id, anakIndeks, matchesFiltersAndSearch);
-      const childMatches = keturunan.length > 0;
-
-      if (childMatches && query) {
-        // Yang dibuka bukan cuma akar: simpul antara harus ikut, kalau tidak
-        // cucu yang cocok tidak pernah tersentuh walau akarnya sudah tampil.
-        const rantai = new Set<string>([root.id]);
-        for (const s of keturunan) for (const id of rantaiLeluhur(s.id, byId)) rantai.add(id);
-        setExpandedTasks((prev) => {
-          const berikutnya = [...rantai].filter((id) => !prev.has(id));
-          if (berikutnya.length === 0) return prev;
-          const next = new Set(prev);
-          for (const id of berikutnya) next.add(id);
+        setExpandedTasks((previous) => {
+          const missing = [...ancestors].filter((id) => !previous.has(id));
+          if (!missing.length) return previous;
+          const next = new Set(previous);
+          missing.forEach((id) => next.add(id));
           return next;
         });
       }
-
-      return rootMatches || childMatches;
+      return rootMatches || descendants.length > 0;
     });
   }, [
     roots,
     tArr,
-    issueSearch,
-    listFilterStatus,
-    listFilterPriority,
-    listFilterType,
-    listFilterAssignee,
-    listFilterCategory,
-    listFilterSprint,
-    listFilterLabel,
-    listFilterEnvironment,
-    listFilterProjectRisk,
-    listFilterRelease,
-    listFilterResolution,
-    listFilterDateType,
-    listFilterStartDate,
-    listFilterEndDate,
-    listFilterOverdue,
+    filterSnapshot,
+    props.issueListMeta,
     mArr,
+    currentFilterSnapshot,
   ]);
+
+  useEffect(() => {
+    const hasFilters =
+      Object.values(filterSnapshot.filters).some((values) => values?.length) ||
+      Object.values(filterSnapshot.dateRanges).some((range) => range.from || range.to) ||
+      Boolean(
+        filterSnapshot.legacyDateRange?.from ||
+          filterSnapshot.legacyDateRange?.to ||
+          filterSnapshot.overdue ||
+        currentFilterSnapshot.search.trim()
+      );
+    if (!props.issueListMeta || !hasFilters) return;
+    const byId = indeksId(tArr);
+    setExpandedTasks((previous) => {
+      const next = new Set(previous);
+      for (const task of tArr) {
+        if (!task.parentId) continue;
+        next.add(task.parentId);
+        for (const ancestorId of rantaiLeluhur(task.parentId, byId)) next.add(ancestorId);
+      }
+      return next.size === previous.size ? previous : next;
+    });
+  }, [props.issueListMeta, tArr, filterSnapshot, currentFilterSnapshot]);
 
   const handleToggleSelectAll = () => {
     if (selectedTaskIds.size === displayRoots.length && displayRoots.length > 0) {
@@ -483,36 +365,15 @@ export const useIssueList = (props: IssueListViewProps) => {
     displayRoots,
     handleToggleSelectAll,
     handleToggleSelectOne,
-    listFilterStatus,
-    setListFilterStatus,
-    listFilterPriority,
-    setListFilterPriority,
-    listFilterType,
-    setListFilterType,
-    listFilterAssignee,
-    setListFilterAssignee,
-    listFilterCategory,
-    setListFilterCategory,
-    listFilterSprint,
-    setListFilterSprint,
-    listFilterLabel,
-    setListFilterLabel,
-    listFilterEnvironment,
-    setListFilterEnvironment,
-    listFilterProjectRisk,
-    setListFilterProjectRisk,
-    listFilterRelease,
-    setListFilterRelease,
-    listFilterResolution,
-    setListFilterResolution,
-    listFilterDateType,
-    setListFilterDateType,
-    listFilterStartDate,
-    setListFilterStartDate,
-    listFilterEndDate,
-    setListFilterEndDate,
-    listFilterOverdue,
-    setListFilterOverdue,
+    setFilterValues,
+    dateRanges: currentFilterSnapshot.dateRanges,
+    setDateRange,
+    setOverdue,
+    clearAllFilters: () => {
+      setIssueSearch("");
+      setFilterSnapshot(DEFAULT_ISSUE_FILTER_SNAPSHOT);
+      setListPage(1);
+    },
     currentFilterSnapshot,
     applyFilterSnapshot,
     issueSearch,
