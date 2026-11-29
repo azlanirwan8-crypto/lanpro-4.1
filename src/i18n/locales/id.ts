@@ -2342,6 +2342,7 @@ export const id = {
     colPriority: "Prioritas",
     colStartEnd: "Mulai – Selesai",
     closeHierarchy: "Tutup hierarki",
+    setSchedule: "Atur jadwal",
     notPlotted: "Belum diplot. Klik untuk mengatur.",
     emptyProject: "Proyek ini belum punya tugas. Buat tugas dulu untuk melihat peta jalan.",
     emptyMyTasks: "Tidak ada tugas yang ditugaskan kepada Anda di proyek ini.",

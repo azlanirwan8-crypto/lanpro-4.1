@@ -286,6 +286,7 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
   const [isDraggingToPan, setIsDraggingToPan] = useState(false);
   /** #309 gelombang 2 — hierarki jadi laci di bawah md agar Gantt punya lebar penuh. */
   const [hierarchyOpen, setHierarchyOpen] = useState(false);
+  const [hoveredRowId, setHoveredRowId] = useState<string | null>(null);
   const dragPanStartRef = useRef({ x: 0, scrollLeft: 0 });
   const touchStartRef = useRef<{
     x1: number;
@@ -903,7 +904,7 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
               onScroll={handleTimelineVerticalScroll}
             >
               <AnimatePresence initial={false}>
-                {renderedRows.map(({ task, isChild, depth, isLastChild }, rowIdx) => {
+                {renderedRows.map(({ task, isChild, depth }, rowIdx) => {
                   const hasChildren = indukDikenal.has(task.id);
                   const expanded = expandedEpics[task.id] !== false;
                   // #564 — label status DAN batang Gantt memakai hex yang sama:
@@ -926,29 +927,26 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                     : "";
                   const teksTanggal =
                     mulaiTampil && akhirTampil ? `${mulaiTampil} – ${akhirTampil}` : "—";
-                  // #700 B1 — lantai 40 px (#608) tetap; yang di atas itu adalah
-                  // hasil ukur baris ini sendiri, dan lajur Gantt membacanya.
-                  const tinggi = tinggiRow[task.id] ?? GANTT_ROW_PX;
 
                   return (
                     <motion.div
                       key={task.id}
                       ref={ukurRow(task.id)}
                       data-row-id={task.id}
+                      onMouseEnter={() => setHoveredRowId(task.id)}
+                      onMouseLeave={() => setHoveredRowId(null)}
                       initial={{ height: 0, opacity: 0 }}
                       animate={{ height: "auto", opacity: 1 }}
                       exit={{ height: 0, opacity: 0 }}
                       transition={{ duration: 0.2, ease: "easeInOut" }}
                       className={cn(
-                        // #700 — `w-full`, bukan `w-max`: barisnya harus selebar
-                        // panel supaya tiga kolom kanannya duduk di tempat yang
-                        // sama pada setiap kedalaman. Indensi anak pindah ke
-                        // kolom pertama (lihat di bawah), garis penghubungnya
-                        // tetap milik baris.
-                        "w-full flex items-center gap-2 border-b border-border-faint transition-colors relative z-10 overflow-hidden",
-                        rowIdx % 2 === 1
-                          ? "bg-surface-sunken/40 hover:bg-surface-sunken/80"
-                          : "bg-surface hover:bg-surface-sunken/40",
+                        "group/row w-full flex items-center gap-2 transition-colors relative z-10 overflow-hidden",
+                        !isChild &&
+                          rowIdx > 0 &&
+                          indukDikenal.has(task.id) &&
+                          "border-t border-border-divider/50",
+                        hoveredRowId === task.id ? "bg-surface-sunken/60" : "bg-surface",
+                        "focus-within:bg-surface-sunken/60",
                         isChild ? "pr-3" : "px-3"
                       )}
                       style={{
@@ -958,38 +956,6 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                           : undefined),
                       }}
                     >
-                      {isChild && (
-                        <div
-                          className="absolute top-0 bottom-0 pointer-events-none"
-                          style={{ left: 0, width: `${14 + depth * 20}px` }}
-                        >
-                          {Array.from({ length: depth }).map((_, i) => {
-                            const isCurrentDepth = i === depth - 1;
-                            return (
-                              <React.Fragment key={i}>
-                                <div
-                                  className={cn(
-                                    "absolute top-0 w-[2px] bg-surface-strong/80",
-                                    isCurrentDepth && isLastChild && "rounded-bl-lg"
-                                  )}
-                                  style={{
-                                    left: `${14 + i * 20}px`,
-                                    // Garis vertikal anak terakhir berhenti di tengah baris.
-                                    height: isCurrentDepth && isLastChild ? tinggi / 2 : "100%",
-                                  }}
-                                />
-                                {isCurrentDepth && (
-                                  <div
-                                    className="absolute w-[20px] h-[2px] bg-surface-strong/80 rounded-tr-lg"
-                                    style={{ left: `${14 + i * 20}px`, top: tinggi / 2 - 1 }}
-                                  />
-                                )}
-                              </React.Fragment>
-                            );
-                          })}
-                        </div>
-                      )}
-
                       {/* #700 — KOLOM 1: nama. Indensi anak hidup di sini, bukan
                           di barisnya, supaya tiga kolom kanan tetap sejajar pada
                           setiap kedalaman. Ikonnya jenis isu baris itu sendiri
@@ -1083,7 +1049,29 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                           "text-[11px] leading-tight text-content-muted whitespace-nowrap"
                         )}
                       >
-                        {teksTanggal}
+                        {mulaiTampil && akhirTampil ? (
+                          teksTanggal
+                        ) : (
+                          <button
+                            type="button"
+                            className="cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-primary rounded-sm"
+                            onClick={() => {
+                              setSelectedTaskForDetail(task);
+                              setIsTaskDetailModalOpen(true);
+                            }}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className="group-hover/row:hidden group-focus-within/row:hidden"
+                            >
+                              {teksTanggal}
+                            </span>
+                            <span className="sr-only group-hover/row:not-sr-only group-focus-within/row:not-sr-only text-primary-text">
+                              {t("roadmap.setSchedule")}
+                            </span>
+                            <span className="sr-only"> {task.title}</span>
+                          </button>
+                        )}
                       </span>
                     </motion.div>
                   );
@@ -1226,7 +1214,10 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                       timelineDays.map((d: any, i: number) => (
                         <div
                           key={"grid-" + d.toISOString()}
-                          className={`shrink-0 border-r ${d.getDay() === 0 || d.getDay() === 6 ? "bg-surface-muted/40 border-border-panel-divider/50" : "border-border-faint/50"}`}
+                          className={cn(
+                            "shrink-0 border-r border-border-faint/25",
+                            (d.getDay() === 0 || d.getDay() === 6) && "bg-surface-muted/40"
+                          )}
                           style={{ width: `${pixelsPerDay}px` }}
                         />
                       ))}
@@ -1241,31 +1232,25 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                         return (
                           <div
                             key={"grid-" + w.toISOString()}
-                            className="shrink-0 border-r border-border-faint/50"
+                            className="shrink-0 border-r border-border-faint/25"
                             style={{ width: `${actualDays * pixelsPerDay}px` }}
                           />
                         );
                       })}
-                    {timelineZoom === "months" &&
-                      timelineMonths.map((m: any, i: number) => {
-                        const mStart = startOfMonth(m);
-                        const actualStart = mStart < minDate ? minDate : mStart;
-                        const mEnd = endOfMonth(m);
-                        const expectedEnd =
-                          mEnd > addDays(minDate, totalDays) ? addDays(minDate, totalDays) : mEnd;
-                        const actualDays = differenceInDays(expectedEnd, actualStart) + 1;
-                        return (
-                          <div
-                            key={"grid-" + m.toISOString()}
-                            className="shrink-0 border-r border-border-faint/50"
-                            style={{ width: `${actualDays * pixelsPerDay}px` }}
-                          />
-                        );
-                      })}
+                    {timelineMonths.map((month) => {
+                      const offset = differenceInDays(startOfMonth(month), minDate);
+                      return offset > 0 ? (
+                        <div
+                          key={month.toISOString()}
+                          className="absolute inset-y-0 border-l border-border-divider/60"
+                          style={{ left: offset * pixelsPerDay }}
+                        />
+                      ) : null;
+                    })}
                   </div>
                   <div className="relative pt-4 z-20 pb-10">
                     <AnimatePresence initial={false}>
-                      {renderedRows.map(({ task, isChild }) => {
+                      {renderedRows.map(({ task, isChild }, rowIdx) => {
                         const dates = tempDates[task.id] || {
                           startDate: task.startDate,
                           endDate: task.endDate,
@@ -1275,37 +1260,26 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                             <motion.div
                               key={task.id}
                               data-row-id={task.id}
+                              onMouseEnter={() => setHoveredRowId(task.id)}
+                              onMouseLeave={() => setHoveredRowId(null)}
                               initial={{ height: 0, opacity: 0 }}
                               animate={{ height: tinggiRow[task.id] ?? GANTT_ROW_PX, opacity: 1 }}
                               exit={{ height: 0, opacity: 0 }}
                               transition={{ duration: 0.2, ease: "easeInOut" }}
-                              className="relative border-b border-border-faint bg-transparent flex items-center group/row hover:bg-surface-sunken/50 transition-colors overflow-hidden"
+                              className={cn(
+                                "relative flex items-center transition-colors overflow-hidden",
+                                !isChild &&
+                                  rowIdx > 0 &&
+                                  indukDikenal.has(task.id) &&
+                                  "border-t border-border-divider/50",
+                                hoveredRowId === task.id && "bg-surface-sunken/60"
+                              )}
                               style={
                                 sedangDiseret(task.id)
                                   ? { willChange: "transform, opacity, height" }
                                   : undefined
                               }
-                            >
-                              <motion.button
-                                whileHover={{
-                                  scale: 1.04,
-                                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.05)",
-                                }}
-                                whileTap={{ scale: 0.96 }}
-                                transition={{ type: "spring", stiffness: 400, damping: 15 }}
-                                onClick={() => {
-                                  setSelectedTaskForDetail(task);
-                                  setIsTaskDetailModalOpen(true);
-                                }}
-                                className="absolute left-6 h-6 px-3 rounded-xl flex items-center bg-surface-sunken/60 border border-border-panel-divider border-dashed hover:border-primary hover:bg-surface group-hover/row:bg-surface text-[11px] font-medium text-content-subtle hover:text-primary hover:shadow-soft transition-all cursor-pointer gap-2"
-                                aria-label={t("roadmap.notPlotted")}
-                              >
-                                <span className="w-1.5 h-1.5 rounded-full bg-surface-marker group-hover/row:bg-primary/100 animate-pulse transition-colors" />
-                                <span className="max-w-0 overflow-hidden whitespace-nowrap transition-all duration-200 group-hover/row:max-w-[16rem] group-focus-within/row:max-w-[16rem]">
-                                  {t("roadmap.notPlotted")}
-                                </span>
-                              </motion.button>
-                            </motion.div>
+                            />
                           );
                         }
                         const start = ensureDate(dates.startDate);
@@ -1326,11 +1300,20 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                           <motion.div
                             key={task.id}
                             data-row-id={task.id}
+                            onMouseEnter={() => setHoveredRowId(task.id)}
+                            onMouseLeave={() => setHoveredRowId(null)}
                             initial={{ height: 0, opacity: 0 }}
                             animate={{ height: tinggiRow[task.id] ?? GANTT_ROW_PX, opacity: 1 }}
                             exit={{ height: 0, opacity: 0 }}
                             transition={{ duration: 0.2, ease: "easeInOut" }}
-                            className="relative border-b border-border-faint bg-transparent flex items-center group/row hover:bg-surface-sunken/50 transition-colors overflow-hidden"
+                            className={cn(
+                              "relative flex items-center transition-colors overflow-hidden",
+                              !isChild &&
+                                rowIdx > 0 &&
+                                indukDikenal.has(task.id) &&
+                                "border-t border-border-divider/50",
+                              hoveredRowId === task.id && "bg-surface-sunken/60"
+                            )}
                             style={
                               sedangDiseret(task.id)
                                 ? { willChange: "transform, opacity, height" }
@@ -1350,12 +1333,6 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                               </span>
                             )}
                             <motion.div
-                              whileHover={{
-                                scale: 1.02,
-                                y: "-50%",
-                                boxShadow:
-                                  "0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05)",
-                              }}
                               transition={
                                 timelineInteraction?.taskId === task.id
                                   ? { type: "tween", duration: 0 }
@@ -1381,7 +1358,7 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                                 // `items-stretch`, bukan `items-center`: kotak label
                                 // harus setinggi batang supaya baris teks yang
                                 // kelebihan TERUKUR olehnya, bukan meluber diam-diam.
-                                "gantt-bar absolute top-1/2 -translate-y-1/2 flex items-stretch border shadow-soft",
+                                "gantt-bar absolute top-1/2 -translate-y-1/2 flex items-stretch border",
                                 // Awalan `h-auto` bukan gaya, dan ia menahan dua hal:
                                 // pemindai #602 mengenali sebuah string sebagai kelas
                                 // dari token pertamanya, dan `h-6` yang kaku akan
@@ -1417,8 +1394,8 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                             >
                               {isEpic && (
                                 <>
-                                  <div className="gantt-bar-ujung pointer-events-none absolute left-0 top-0 bottom-0 w-[3px]" />
-                                  <div className="gantt-bar-ujung pointer-events-none absolute right-0 top-0 bottom-0 w-[3px]" />
+                                  <div className="gantt-bar-ujung pointer-events-none opacity-0 group-hover/bar:opacity-100 group-focus-within/bar:opacity-100 group-[.gantt-bar-aktif]/bar:opacity-100 transition-opacity absolute left-0 top-0 bottom-0 w-[3px]" />
+                                  <div className="gantt-bar-ujung pointer-events-none opacity-0 group-hover/bar:opacity-100 group-focus-within/bar:opacity-100 group-[.gantt-bar-aktif]/bar:opacity-100 transition-opacity absolute right-0 top-0 bottom-0 w-[3px]" />
                                 </>
                               )}
                               {/* Dynamic Floating Tooltip */}
@@ -1460,7 +1437,7 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                                 }}
                                 title={t("roadmap.dragLeft")}
                               >
-                                <div className="gantt-bar-ujung w-[3px] h-3.5 rounded-full transition-colors shadow-soft group-hover/l-handle:opacity-80" />
+                                <div className="gantt-bar-ujung w-[3px] h-3.5 rounded-full opacity-0 group-hover/bar:opacity-100 group-focus-within/bar:opacity-100 group-[.gantt-bar-aktif]/bar:opacity-100 group-active/l-handle:opacity-100 transition-opacity" />
                               </div>
 
                               {/* Drag and Move Row Area */}
@@ -1532,7 +1509,7 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                                 }}
                                 title={t("roadmap.dragRight")}
                               >
-                                <div className="gantt-bar-ujung w-[3px] h-3.5 rounded-full transition-colors shadow-soft group-hover/r-handle:opacity-80" />
+                                <div className="gantt-bar-ujung w-[3px] h-3.5 rounded-full opacity-0 group-hover/bar:opacity-100 group-focus-within/bar:opacity-100 group-[.gantt-bar-aktif]/bar:opacity-100 group-active/r-handle:opacity-100 transition-opacity" />
                               </div>
                             </motion.div>
                           </motion.div>

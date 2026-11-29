@@ -2316,6 +2316,7 @@ export const en = {
     colPriority: "Priority",
     colStartEnd: "Start – End",
     closeHierarchy: "Close hierarchy",
+    setSchedule: "Set schedule",
     notPlotted: "Not plotted yet. Click to configure.",
     emptyProject: "This project has no tasks yet. Create a task to see the roadmap.",
     emptyMyTasks: "No tasks are assigned to you in this project.",

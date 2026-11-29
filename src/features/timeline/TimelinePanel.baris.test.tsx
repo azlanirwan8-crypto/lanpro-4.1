@@ -65,6 +65,24 @@ describe("TimelinePanel — baris pohon tanpa kode tugas (#562)", () => {
     expect(teks).not.toContain("PRJ-6");
   });
 
+  it("opens unscheduled work from the date column while keeping its timeline row empty", () => {
+    const { container, getByRole } = renderPanel();
+    const rows = container.querySelectorAll('[data-row-id="t-1"]');
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toBeEmptyDOMElement();
+
+    const action = getByRole("button", {
+      name: /(?:set schedule|atur jadwal|roadmap.setSchedule).*Enhancement homepage/i,
+    });
+    expect(rows[0]).toContainElement(action);
+    action.focus();
+    expect(action).toHaveFocus();
+    fireEvent.click(action);
+
+    expect(setSelectedTaskForDetail).toHaveBeenCalledWith(tugas);
+    expect(setIsTaskDetailModalOpen).toHaveBeenCalledWith(true);
+  });
+
   it("judul tetap membuka detail tugas, dan barisnya membawa ikon jenisnya", () => {
     const { container } = renderPanel();
 
