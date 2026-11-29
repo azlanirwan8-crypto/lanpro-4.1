@@ -115,8 +115,8 @@ describe("#765 — nilai urutan yang dikirim ke URL", () => {
 
   it("rute dan repository memakainya, dan `ORDER BY` tidak lagi ditulis tangan", () => {
     const rute = baca(RUTE);
-    expect(rute).toContain("findByMeetingId(id, search, urutan)");
-    expect(rute).toContain("findByMeetingIdPaged(id, pagination, search, urutan)");
+    expect(rute).toContain("findByMeetingId(id, search, urutan, status)");
+    expect(rute).toContain("findByMeetingIdPaged(id, pagination, search, urutan, status)");
     const repo = baca(REPO);
     expect(repo).toContain("${susunUrutanDiskusi(urutan)}");
     // Dua-duanya (berpaginasi dan tanpa pagination) harus ikut — kalau salah satu
