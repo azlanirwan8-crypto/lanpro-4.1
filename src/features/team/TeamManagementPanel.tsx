@@ -1,3 +1,4 @@
+import { useDialogKeyboard } from "../../hooks/useDialogKeyboard";
 import { useTranslation } from "react-i18next";
 import React, { useState, useMemo, useEffect } from "react";
 import { katalogPeranProyek, labelPeran } from "../../lib/roleCatalog";
@@ -59,6 +60,9 @@ export const TeamManagementPanel = ({
   const [roleFilter, setRoleFilter] = useState("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [selectedProfileUser, setSelectedProfileUser] = useState<any | null>(null);
+  const profileDialog = useDialogKeyboard(!!selectedProfileUser, () =>
+    setSelectedProfileUser(null)
+  );
   const [teamTasks, setTeamTasks] = useState<Task[]>([]);
   const [isLoadingTasks, setIsLoadingTasks] = useState(false);
   const [memberToRemove, setMemberToRemove] = useState<any | null>(null);
@@ -723,7 +727,11 @@ export const TeamManagementPanel = ({
             const modalCover = safeLocalStorage.getItem(`user_cover_${selectedUid}`);
             return (
               <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay/40 backdrop-blur-xs">
-                <div className="bg-surface rounded-xl border border-border-panel-divider shadow-xl max-w-md w-full overflow-hidden text-left">
+                <div
+                  {...profileDialog}
+                  aria-labelledby="team-profile-dialog-title"
+                  className="bg-surface rounded-lg border border-border-panel-divider shadow-xl max-w-md w-full max-h-[90dvh] overflow-y-auto overscroll-contain text-left"
+                >
                   {/* Modal Cover */}
                   <div
                     className="h-24 bg-gradient-to-br from-indigo-600 via-indigo-500 to-violet-600 p-4 flex justify-end relative bg-cover bg-center"
@@ -731,7 +739,9 @@ export const TeamManagementPanel = ({
                   >
                     {modalCover && <div className="absolute inset-0 bg-overlay/20" />}
                     <button
+                      type="button"
                       onClick={() => setSelectedProfileUser(null)}
+                      aria-label={t("common.close")}
                       className="w-7 h-7 rounded-full bg-surface/40 hover:bg-surface/60 text-content-strong flex items-center justify-center transition-colors cursor-pointer relative z-10"
                     >
                       <X className="w-4 h-4" />
@@ -750,7 +760,10 @@ export const TeamManagementPanel = ({
                       </span>
                     </div>
 
-                    <h2 className="text-base font-medium text-content-strong">
+                    <h2
+                      id="team-profile-dialog-title"
+                      className="text-base font-medium text-content-strong"
+                    >
                       {selectedProfileUser.displayName || "Anggota Tim"}
                     </h2>
                     <p className="text-xs text-content-muted font-medium">

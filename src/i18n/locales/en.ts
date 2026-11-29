@@ -1237,6 +1237,7 @@ export const en = {
     noSavedFilters: "No saved filters yet",
     deleteSavedFilter: "Delete saved filter",
     anyOfAbove: "Any of the Above",
+    removeFilter: "Remove {{name}} filter",
     clearAllFields: "Clear all fields",
     dateRangeType: "Date Range Type",
     createdDate: "Created Date",

@@ -58,6 +58,8 @@ interface IssueAdvancedFiltersExpandedProps {
 const PEMICU_PANEL =
   "w-full text-xs font-normal text-content-body bg-surface-sunken border border-border-panel-divider rounded-md h-9 px-2.5 hover:border-border-panel-divider";
 
+export const ISSUE_ADVANCED_FILTERS_ID = "issue-advanced-filters";
+
 export const IssueAdvancedFiltersExpanded: React.FC<IssueAdvancedFiltersExpandedProps> = ({
   listFilterStatus,
   setListFilterStatus,
@@ -104,13 +106,19 @@ export const IssueAdvancedFiltersExpanded: React.FC<IssueAdvancedFiltersExpanded
 
   return (
     <motion.div
+      id={ISSUE_ADVANCED_FILTERS_ID}
       initial={{ height: 0, opacity: 0 }}
       animate={{ height: "auto", opacity: 1 }}
       exit={{ height: 0, opacity: 0 }}
       transition={{ duration: 0.2, ease: "easeInOut" }}
-      className="surface-panel mx-6 mb-4 bg-surface rounded-xl border border-border-panel-divider shadow-soft overflow-hidden relative"
+      className="surface-panel mx-3 sm:mx-6 mb-3 flex shrink-0 flex-col max-h-[min(55dvh,32rem)] bg-surface rounded-md border border-border-panel-divider shadow-soft overflow-hidden"
     >
-      <div className="p-5 space-y-5">
+      <div
+        role="region"
+        aria-label={t("filters.advancedFilters")}
+        tabIndex={0}
+        className="min-h-0 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5 space-y-5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      >
         {/* Kelompok 1 — Status & kepemilikan (4 kolom, tanpa baris yatim) */}
         <div className="space-y-2.5">
           <h4 className={JUDUL_SECTION}>{t("filters.groupStatus")}</h4>
@@ -363,49 +371,49 @@ export const IssueAdvancedFiltersExpanded: React.FC<IssueAdvancedFiltersExpanded
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Kaki panel — #728 O1: toggle Overdue dan Reset duduk SATU baris di
+      {/* Kaki panel — #728 O1: toggle Overdue dan Reset duduk SATU baris di
             kaki, bukan baris yatim di tengah grid dan bukan penyelip di kolom
             tanggal. Kiri aksi penyaringan, kanan aksi pemulihan. */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-faint pt-4">
-          <button
-            type="button"
-            onClick={() => setListFilterOverdue(!listFilterOverdue)}
-            className={`px-3 h-9 rounded-md text-xs font-medium border transition-all cursor-pointer select-none ${
-              listFilterOverdue
-                ? "bg-danger/10 border-danger/30 text-danger-text"
-                : "bg-surface-sunken border-border-panel-divider text-content-secondary hover:border-border-panel-divider"
-            }`}
-            aria-pressed={listFilterOverdue}
-          >
-            {t("filters.overdueOnly")}
-          </button>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-border-faint bg-surface px-3 py-2 sm:px-5">
+        <button
+          type="button"
+          onClick={() => setListFilterOverdue(!listFilterOverdue)}
+          className={`px-3 h-9 rounded-md text-xs font-medium border transition-all cursor-pointer select-none ${
+            listFilterOverdue
+              ? "bg-danger/10 border-danger/30 text-danger-text"
+              : "bg-surface-sunken border-border-panel-divider text-content-secondary hover:border-border-panel-divider"
+          }`}
+          aria-pressed={listFilterOverdue}
+        >
+          {t("filters.overdueOnly")}
+        </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setListFilterStatus("All");
-              setListFilterPriority("All");
-              setListFilterAssignee("All");
-              setListFilterSprint("All");
-              setListFilterLabel("All");
-              setListFilterCategory("All");
-              setListFilterEnvironment("All");
-              setListFilterProjectRisk("All");
-              setListFilterRelease("All");
-              setListFilterResolution("All");
-              setListFilterType("All");
-              setListFilterStartDate("");
-              setListFilterEndDate("");
-              setListFilterOverdue(false);
-            }}
-            className="px-3.5 h-9 bg-surface-muted hover:bg-surface-strong text-content-secondary rounded-md text-xs font-normal transition-all shrink-0 flex items-center justify-center gap-1.5 select-none cursor-pointer border border-border-panel-divider"
-            title={t("filters.clearAllFields")}
-          >
-            <X className="w-3.5 h-3.5" />
-            {t("filters.reset")}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setListFilterStatus("All");
+            setListFilterPriority("All");
+            setListFilterAssignee("All");
+            setListFilterSprint("All");
+            setListFilterLabel("All");
+            setListFilterCategory("All");
+            setListFilterEnvironment("All");
+            setListFilterProjectRisk("All");
+            setListFilterRelease("All");
+            setListFilterResolution("All");
+            setListFilterType("All");
+            setListFilterStartDate("");
+            setListFilterEndDate("");
+            setListFilterOverdue(false);
+          }}
+          className="px-3.5 h-9 bg-surface-muted hover:bg-surface-strong text-content-secondary rounded-md text-xs font-normal transition-all shrink-0 flex items-center justify-center gap-1.5 select-none cursor-pointer border border-border-panel-divider"
+          title={t("filters.clearAllFields")}
+        >
+          <X className="w-3.5 h-3.5" />
+          {t("filters.reset")}
+        </button>
       </div>
     </motion.div>
   );

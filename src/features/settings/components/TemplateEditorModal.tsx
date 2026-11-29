@@ -1,3 +1,4 @@
+import { useDialogKeyboard } from "../../../hooks/useDialogKeyboard";
 import { useTranslation } from "react-i18next";
 import React, { useState, useRef, useEffect } from "react";
 import { X, Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight, List } from "lucide-react";
@@ -48,6 +49,7 @@ export const TemplateEditorModal: React.FC<TemplateEditorModalProps> = ({
     }
   }, [isOpen, initialSubject, initialBody]);
 
+  const dialog = useDialogKeyboard(isOpen, onClose);
   if (!isOpen) return null;
 
   const insertAtCursor = (textToInsert: string) => {
@@ -130,13 +132,19 @@ export const TemplateEditorModal: React.FC<TemplateEditorModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-overlay/60 backdrop-blur-xs flex items-center justify-center p-4 z-[60]">
-      <div className="bg-surface rounded-lg shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh] border border-border-panel-divider">
+      <div
+        {...dialog}
+        aria-labelledby="broadcast-template-title"
+        className="bg-surface rounded-lg shadow-xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90dvh] border border-border-panel-divider"
+      >
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-border-divider bg-surface-sunken/50 shrink-0">
-          <h3 className="font-medium text-content-strong text-sm">
+          <h3 id="broadcast-template-title" className="font-medium text-content-strong text-sm">
             {t("rakit.broadcastTemplateFor", { kanal: mode === "email" ? "Email" : "WhatsApp" })}
           </h3>
           <button
+            type="button"
             onClick={onClose}
+            aria-label={t("common.close")}
             className="p-1 text-content-subtle hover:text-content-secondary hover:bg-surface-muted rounded-md transition-colors"
           >
             <X size={18} />

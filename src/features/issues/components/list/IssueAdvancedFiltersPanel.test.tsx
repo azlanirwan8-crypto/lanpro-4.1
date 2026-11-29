@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { IssueAdvancedFiltersPanel } from "./IssueAdvancedFiltersPanel";
 
 jest.mock("react-i18next", () => ({
@@ -80,6 +80,28 @@ const dasar = {
 };
 
 describe("IssueAdvancedFiltersPanel (#484)", () => {
+  it("#884 exposes the expanded state and keeps Reset outside the scroll region", () => {
+    const setListFilterStatus = jest.fn();
+    render(
+      <IssueAdvancedFiltersPanel
+        {...dasar}
+        isFiltersPanelOpen
+        setListFilterStatus={setListFilterStatus}
+      />
+    );
+
+    const toggle = screen.getByRole("button", { name: "filters.toggleFilterPanel" });
+    const region = screen.getByRole("region", { name: "filters.advancedFilters" });
+    const reset = screen.getByRole("button", { name: "filters.reset" });
+
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById(toggle.getAttribute("aria-controls")!)).toContainElement(region);
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(region).not.toContainElement(reset);
+    fireEvent.click(reset);
+    expect(setListFilterStatus).toHaveBeenCalledWith("All");
+  });
+
   it("Search ada di toolbar; Create Issue tidak (opsi A ala Jira)", () => {
     render(<IssueAdvancedFiltersPanel {...dasar} />);
 

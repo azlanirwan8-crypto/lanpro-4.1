@@ -1,3 +1,4 @@
+import { useDialogKeyboard } from "../../hooks/useDialogKeyboard";
 import { DataTablePagination } from "../../components/ui/DataTablePagination";
 import React, { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
@@ -196,6 +197,8 @@ export const UserSessionsPanel: React.FC<UserSessionsPanelProps> = () => {
     setSelectedUserForActivity(null);
     setUserActivities([]);
   };
+
+  const activityDialog = useDialogKeyboard(!!selectedUserForActivity, handleCloseModal);
 
   const formatDate = (dateStr?: string | null) => {
     if (!dateStr) return "-";
@@ -773,7 +776,11 @@ export const UserSessionsPanel: React.FC<UserSessionsPanelProps> = () => {
         {/* Velzon Activity & Audit Log Viewer Modal */}
         {selectedUserForActivity && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-overlay/60 backdrop-blur-xs">
-            <div className="bg-surface border border-border-panel-divider rounded-2xl shadow-xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
+            <div
+              {...activityDialog}
+              aria-labelledby="user-activity-dialog-title"
+              className="bg-surface border border-border-panel-divider rounded-lg shadow-xl w-full max-w-3xl max-h-[85dvh] flex flex-col overflow-hidden"
+            >
               {/* Modal Header */}
               <div className="p-5 border-b border-border-divider bg-surface flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -784,7 +791,10 @@ export const UserSessionsPanel: React.FC<UserSessionsPanelProps> = () => {
                   />
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-base font-semibold text-content-strong">
+                      <h2
+                        id="user-activity-dialog-title"
+                        className="text-base font-semibold text-content-strong"
+                      >
                         {selectedUserForActivity.name}
                       </h2>
                       {selectedUserForActivity.role && (
@@ -798,7 +808,9 @@ export const UserSessionsPanel: React.FC<UserSessionsPanelProps> = () => {
                 </div>
 
                 <button
+                  type="button"
                   onClick={handleCloseModal}
+                  aria-label={t("common.close")}
                   className="p-1.5 rounded-lg text-content-subtle hover:text-content-strong hover:bg-surface-sunken transition-colors"
                 >
                   <X className="w-5 h-5" />
@@ -806,7 +818,7 @@ export const UserSessionsPanel: React.FC<UserSessionsPanelProps> = () => {
               </div>
 
               {/* Modal Body: Activity Log Timeline */}
-              <div className="p-6 overflow-y-auto flex-1 bg-surface-sunken space-y-4">
+              <div className="p-6 min-h-0 overflow-y-auto flex-1 bg-surface-sunken space-y-4">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-xs font-normal uppercase tracking-normal text-content-subtle flex items-center gap-2">
                     <Activity className="w-4 h-4 text-primary" />

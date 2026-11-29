@@ -1250,6 +1250,7 @@ export const id = {
     noSavedFilters: "Belum ada filter tersimpan",
     deleteSavedFilter: "Hapus filter tersimpan",
     anyOfAbove: "Salah Satu di Atas",
+    removeFilter: "Hapus filter {{name}}",
     clearAllFields: "Bersihkan semua isian",
     dateRangeType: "Jenis Rentang Tanggal",
     createdDate: "Tanggal Dibuat",

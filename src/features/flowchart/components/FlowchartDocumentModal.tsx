@@ -1,3 +1,4 @@
+import { useDialogKeyboard } from "../../../hooks/useDialogKeyboard";
 /**
  * Modal buat/sunting metadata dokumen flowchart (#433 gelombang 1).
  *
@@ -96,6 +97,7 @@ export const FlowchartDocumentModal: React.FC<FlowchartDocumentModalProps> = ({
   setFlowKonteks,
 }) => {
   const { t } = useTranslation();
+  const dialog = useDialogKeyboard(open, onClose);
   if (!open) return null;
 
   const blok: {
@@ -132,14 +134,18 @@ export const FlowchartDocumentModal: React.FC<FlowchartDocumentModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-overlay/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
-      <div className="bg-surface border border-border-panel-divider w-full max-w-3xl rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[88vh] text-content-strong">
+      <div
+        {...dialog}
+        aria-labelledby="flowchart-document-title"
+        className="bg-surface border border-border-panel-divider w-full max-w-3xl rounded-xl shadow-xl overflow-hidden flex flex-col max-h-[88dvh] text-content-strong"
+      >
         <div className="px-6 py-4 bg-surface border-b border-border-panel-divider flex justify-between items-center shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
               <Layers className="w-5 h-5" />
             </div>
             <div className="flex flex-col">
-              <h3 className="font-medium text-base text-content">
+              <h3 id="flowchart-document-title" className="font-medium text-base text-content">
                 {modalMode === "create"
                   ? t("flowchart.addFlowchartData")
                   : t("flowchart.editDocDetail")}

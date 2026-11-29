@@ -5,7 +5,10 @@ import { Search, Filter, X, Calendar, Settings2 } from "lucide-react";
 import { cn } from "../../../../lib/utils";
 import { styles } from "../../styles";
 import { MasterData, UserProfile, Sprint } from "../../../../types";
-import { IssueAdvancedFiltersExpanded } from "./IssueAdvancedFiltersExpanded";
+import {
+  ISSUE_ADVANCED_FILTERS_ID,
+  IssueAdvancedFiltersExpanded,
+} from "./IssueAdvancedFiltersExpanded";
 import { IssueSavedFiltersMenu } from "./IssueSavedFiltersMenu";
 import type { IssueFilterSnapshot } from "../../lib/issueFilterSnapshot";
 
@@ -150,6 +153,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
             )}
             title={t("filters.toggleFilterPanel")}
             aria-label={t("filters.toggleFilterPanel")}
+            aria-expanded={isFiltersPanelOpen}
+            aria-controls={isFiltersPanelOpen ? ISSUE_ADVANCED_FILTERS_ID : undefined}
           >
             <Filter className="w-3.5 h-3.5 text-content-muted shrink-0" />
             <span className="hidden sm:inline">{t("filters.advancedFilters")}</span>
@@ -190,7 +195,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                 <button
                   type="button"
                   onClick={() => setListFilterStatus("All")}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.status2") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-1" />
                 </button>
@@ -207,7 +213,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                 <button
                   type="button"
                   onClick={() => setListFilterPriority("All")}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.priority2") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-1" />
                 </button>
@@ -223,7 +230,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                 <button
                   type="button"
                   onClick={() => setListFilterAssignee("All")}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.assignee") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-0.5" />
                 </button>
@@ -235,7 +243,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                 <button
                   type="button"
                   onClick={() => setListFilterOverdue(false)}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.overdueOnly") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-0.5" />
                 </button>
@@ -250,7 +259,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                 <button
                   type="button"
                   onClick={() => setListFilterSprint("All")}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.sprint2") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-0.5" />
                 </button>
@@ -262,7 +272,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                 <button
                   type="button"
                   onClick={() => setListFilterCategory("All")}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.category") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-0.5" />
                 </button>
@@ -274,7 +285,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                 <button
                   type="button"
                   onClick={() => setListFilterLabel("All")}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.label2") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-0.5" />
                 </button>
@@ -286,7 +298,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                 <button
                   type="button"
                   onClick={() => setListFilterEnvironment("All")}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.environment") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-0.5" />
                 </button>
@@ -298,7 +311,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                 <button
                   type="button"
                   onClick={() => setListFilterProjectRisk("All")}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.risk") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-0.5" />
                 </button>
@@ -310,7 +324,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                 <button
                   type="button"
                   onClick={() => setListFilterRelease("All")}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.release") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-0.5" />
                 </button>
@@ -322,7 +337,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                 <button
                   type="button"
                   onClick={() => setListFilterResolution("All")}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.resolution") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-0.5" />
                 </button>
@@ -334,7 +350,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                 <button
                   type="button"
                   onClick={() => setListFilterType("All")}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.issueType") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-0.5" />
                 </button>
@@ -360,7 +377,8 @@ export const IssueAdvancedFiltersPanel: React.FC<IssueAdvancedFiltersPanelProps>
                     setListFilterStartDate("");
                     setListFilterEndDate("");
                   }}
-                  className="hover:text-danger-text font-medium transition-colors outline-none inline-flex items-center"
+                  aria-label={t("filters.removeFilter", { name: t("filters.groupDateRange") })}
+                  className="inline-flex items-center rounded-sm hover:text-danger-text focus-visible:outline-2 focus-visible:outline-primary transition-colors"
                 >
                   <X className="w-2.5 h-2.5 ml-0.5" />
                 </button>
