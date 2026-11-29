@@ -379,7 +379,7 @@ export const QATestCaseTable: React.FC<QATestCaseTableProps> = ({
                 placeholder={t("qaTable.searchScenario")}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-7 pr-2.5 py-1 bg-surface-sunken border border-border-panel-divider/80 rounded-md text-xs font-normal text-content-body focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary transition-colors w-full sm:w-48"
+                className="data-table-search pl-7 pr-2.5 py-1 bg-surface-sunken border border-border-panel-divider/80 rounded-md text-xs font-normal text-content-body focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary transition-colors w-full sm:w-48"
               />
             </div>
 

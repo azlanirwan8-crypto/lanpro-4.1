@@ -494,7 +494,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
                 <Droppable droppableId="backlog-droppable" type="backlog-tasks">
                   {(providedDroppable) => (
                     <table
-                      className={cn(styles.table, !isCompact && "table-compact")}
+                      className={cn("data-table", styles.table, !isCompact && "table-compact")}
                       style={{
                         minWidth: issueTableColumns
                           .filter((c) => c.visible)
@@ -533,7 +533,6 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
                                 <div className="flex items-center justify-between">
                                   <span>{t(col.label)}</span>
                                 </div>
-                                <div className="absolute right-0 top-1/4 bottom-1/4 w-px bg-surface-strong" />
                               </th>
                             ))}
                           <th

@@ -18,7 +18,7 @@ export const ResponsiveTable: React.FC<{
 }> = ({ className = "", children, scroll = true }) => {
   const tabel = (
     <table
-      className={`min-w-full border-collapse text-left [&>thead>tr>th]:sticky [&>thead>tr>th]:top-0 [&>thead>tr>th]:bg-surface-sunken ${className}`}
+      className={`data-table min-w-full border-collapse text-left [&>thead>tr>th]:sticky [&>thead>tr>th]:top-0 [&>thead>tr>th]:bg-surface-sunken ${className}`}
     >
       {children}
     </table>

@@ -412,7 +412,7 @@ export const KakiPapan: React.FC<KakiProps> = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <div className="px-5 py-3 bg-surface-sunken/40 border-t border-border-divider flex items-center justify-between text-[11px] text-content-subtle font-normal shrink-0">
+    <div className="data-table-footer px-4 py-2.5 flex items-center justify-between text-[11px] text-content-subtle font-normal shrink-0">
       <div className="flex items-center gap-3">
         <span>{t("discussion.showingPoints", { shown: tampil, filtered: total, total })}</span>
         <ListPerPageSelect value={perHalaman} onChange={onPerHalaman} />
@@ -421,17 +421,20 @@ export const KakiPapan: React.FC<KakiProps> = ({
         <button
           onClick={() => onHalaman(Math.max(halaman - 1, 1))}
           disabled={halaman === 1}
-          className="px-3 py-1.5 bg-surface border border-border-panel-divider rounded-md text-content-body hover:bg-surface-muted disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 shadow-2xs cursor-pointer text-xs font-normal"
+          className="data-table-page-control px-3 py-1.5 bg-surface border border-border-panel-divider rounded-md text-content-body hover:bg-surface-muted disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 shadow-2xs cursor-pointer text-xs font-normal"
         >
           <ChevronLeft className="w-3.5 h-3.5" /> {t("discussion.prev")}
         </button>
-        <span className="px-3 py-1 bg-surface border border-border-panel-divider rounded-md text-primary shadow-2xs text-xs font-normal">
+        <span
+          aria-current="page"
+          className="data-table-current-page px-3 py-1 bg-surface border border-border-panel-divider rounded-md text-primary shadow-2xs text-xs font-normal"
+        >
           {halaman} {t("common.of")} {totalPages}
         </span>
         <button
           onClick={() => onHalaman(Math.min(halaman + 1, totalPages))}
           disabled={halaman >= totalPages}
-          className="px-3 py-1.5 bg-surface border border-border-panel-divider rounded-md text-content-body hover:bg-surface-muted disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 shadow-2xs cursor-pointer text-xs font-normal"
+          className="data-table-page-control px-3 py-1.5 bg-surface border border-border-panel-divider rounded-md text-content-body hover:bg-surface-muted disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 shadow-2xs cursor-pointer text-xs font-normal"
         >
           {t("discussion.nextPage")} <ChevronRight className="w-3.5 h-3.5" />
         </button>

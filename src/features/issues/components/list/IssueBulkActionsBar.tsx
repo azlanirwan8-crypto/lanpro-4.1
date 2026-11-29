@@ -61,7 +61,7 @@ export const IssueBulkActionsBar: React.FC<IssueBulkActionsBarProps> = ({
   return (
     <>
       {/* Pagination Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2 border-t border-border-divider bg-surface-sunken shrink-0 md:pr-20">
+      <div className="data-table-footer px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 shrink-0 md:pr-20">
         <div className="flex items-center gap-3">
           <span className="text-[11px] font-normal text-content-muted">
             {t("common.showing")} {rangeStart} {t("common.to")} {rangeEnd} {t("common.of")}{" "}
@@ -94,7 +94,7 @@ export const IssueBulkActionsBar: React.FC<IssueBulkActionsBarProps> = ({
           <button
             onClick={() => setListPage((p) => Math.max(1, p - 1))}
             disabled={listPage === 1}
-            className="px-2.5 py-1 text-[11px] font-normal text-content-secondary bg-surface border border-border-panel-divider rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-surface-sunken transition-all active:scale-95 cursor-pointer shadow-soft"
+            className="data-table-page-control px-2.5 py-1 text-[11px] font-normal text-content-secondary bg-surface border border-border-panel-divider rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-surface-sunken transition-all active:scale-95 cursor-pointer shadow-soft"
           >
             {t("bulkActions.prev")}
           </button>
@@ -103,10 +103,11 @@ export const IssueBulkActionsBar: React.FC<IssueBulkActionsBarProps> = ({
               <button
                 key={i}
                 onClick={() => setListPage(i + 1)}
+                aria-current={listPage === i + 1 ? "page" : undefined}
                 className={cn(
-                  "w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-normal transition-all cursor-pointer active:scale-95 shrink-0",
+                  "data-table-page-control w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-normal transition-all cursor-pointer active:scale-95 shrink-0",
                   listPage === i + 1
-                    ? "bg-primary-surface text-content-inverse shadow-xs"
+                    ? "shadow-xs data-table-current-page"
                     : "text-content-muted hover:bg-surface-strong/80"
                 )}
               >
@@ -117,7 +118,7 @@ export const IssueBulkActionsBar: React.FC<IssueBulkActionsBarProps> = ({
           <button
             onClick={() => setListPage((p) => Math.min(totalPages, p + 1))}
             disabled={listPage >= totalPages}
-            className="px-2.5 py-1 text-[11px] font-normal text-content-secondary bg-surface border border-border-panel-divider rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-surface-sunken transition-all active:scale-95 cursor-pointer shadow-soft"
+            className="data-table-page-control px-2.5 py-1 text-[11px] font-normal text-content-secondary bg-surface border border-border-panel-divider rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-surface-sunken transition-all active:scale-95 cursor-pointer shadow-soft"
           >
             {t("bulkActions.next")}
           </button>

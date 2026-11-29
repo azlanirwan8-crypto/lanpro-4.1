@@ -651,7 +651,7 @@ export const AdminUserPanel: React.FC<AdminUserPanelProps> = (props) => {
                   placeholder={t("users.searchPlaceholder")}
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-9 pr-3.5 py-2 bg-surface border border-border-panel-divider rounded-md text-xs placeholder:text-content-subtle outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all text-content-strong shadow-2xs font-medium"
+                  className="data-table-search w-full pl-9 pr-3.5 py-2 bg-surface border border-border-panel-divider rounded-md text-xs placeholder:text-content-subtle outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all text-content-strong shadow-2xs font-medium"
                 />
               </div>
               <button
@@ -1232,7 +1232,7 @@ export const AdminUserPanel: React.FC<AdminUserPanelProps> = (props) => {
             </div>
 
             {/* Enterprise DataTable Pagination & Entries Controls */}
-            <div className="border-t border-border-faint p-3.5 flex flex-col sm:flex-row items-center justify-between gap-3 bg-surface-sunken/50 mt-auto">
+            <div className="data-table-footer px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-3 mt-auto">
               <div className="flex items-center gap-3">
                 <span className="text-[11px] font-normal text-content-muted">
                   {t("common.showing")}{" "}
@@ -1265,7 +1265,7 @@ export const AdminUserPanel: React.FC<AdminUserPanelProps> = (props) => {
                   size="sm"
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="rounded-lg h-8 px-2.5 text-[11px] font-normal"
+                  className="data-table-page-control rounded-lg h-8 px-2.5 text-[11px] font-normal"
                 >
                   <ChevronLeft className="w-4 h-4 mr-1" /> {t("users.prev")}
                 </Button>
@@ -1273,10 +1273,11 @@ export const AdminUserPanel: React.FC<AdminUserPanelProps> = (props) => {
                   <button
                     key={i}
                     onClick={() => setCurrentPage(i + 1)}
+                    aria-current={currentPage === i + 1 ? "page" : undefined}
                     className={cn(
-                      "w-7 h-7 rounded-lg text-[11px] font-normal transition-colors",
+                      "data-table-page-control w-7 h-7 rounded-lg text-[11px] font-normal transition-colors",
                       currentPage === i + 1
-                        ? "bg-primary-surface text-content-inverse shadow-2xs"
+                        ? "shadow-2xs data-table-current-page"
                         : "bg-surface border border-border-panel-divider text-content-secondary hover:bg-surface-sunken"
                     )}
                   >
@@ -1288,7 +1289,7 @@ export const AdminUserPanel: React.FC<AdminUserPanelProps> = (props) => {
                   size="sm"
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages || totalPages === 0}
-                  className="rounded-lg h-8 px-2.5 text-[11px] font-normal"
+                  className="data-table-page-control rounded-lg h-8 px-2.5 text-[11px] font-normal"
                 >
                   {t("users.next")} <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>

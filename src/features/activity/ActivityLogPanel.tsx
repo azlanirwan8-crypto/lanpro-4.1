@@ -136,7 +136,7 @@ export const ActivityLogPanel = ({
                 value={auditLogSearch}
                 onChange={(e) => setAuditLogSearch(e.target.value)}
                 placeholder={t("activityLog.searchLogs")}
-                className="bg-transparent border-none outline-none text-xs w-full md:w-48 placeholder:text-content-subtle text-content-body min-w-0"
+                className="data-table-search bg-transparent border-none outline-none text-xs w-full md:w-48 placeholder:text-content-subtle text-content-body min-w-0"
               />
             </div>
             <button

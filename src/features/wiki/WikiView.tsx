@@ -939,7 +939,7 @@ export const WikiView: React.FC<WikiViewProps> = ({
           className="font-sans"
           header={<PageHeader title={t("wiki.title")} />}
           toolbar={
-            <div className="flex items-center gap-2 w-full sm:w-auto min-w-0 sm:ml-auto">
+            <div className="flex items-center gap-2 w-full min-w-0 justify-between">
               <div className="relative flex-1 min-w-0 sm:w-64 sm:flex-none sm:max-w-[16rem]">
                 <input
                   type="text"
@@ -957,7 +957,7 @@ export const WikiView: React.FC<WikiViewProps> = ({
               {canCreate && (
                 <button
                   onClick={handleCreateNew}
-                  className="btn-animation waves-effect waves-light btn-primary h-9 px-2.5 sm:px-4 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs whitespace-nowrap"
+                  className="btn-animation waves-effect waves-light btn-primary h-9 px-2.5 sm:px-4 ml-auto rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 shadow-xs whitespace-nowrap"
                   title={t("wiki.addDocument")}
                 >
                   <Plus className="w-4 h-4" />
@@ -1201,7 +1201,7 @@ export const WikiView: React.FC<WikiViewProps> = ({
           </div>
 
           {/* Table Footer / Pagination */}
-          <div className="px-6 py-3.5 border-t border-border-divider bg-surface-sunken/60 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0 md:pr-20">
+          <div className="data-table-footer px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0 md:pr-20">
             <div className="flex items-center gap-3">
               <span className="text-[11px] text-content-subtle font-normal">
                 {t("common.showing")} {totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1}{" "}
@@ -1222,17 +1222,20 @@ export const WikiView: React.FC<WikiViewProps> = ({
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   disabled={currentPage === 1}
-                  className="px-3 py-1.5 bg-surface border border-border-panel-divider text-content-body hover:bg-surface-muted rounded-md text-[11px] font-normal disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
+                  className="data-table-page-control px-3 py-1.5 bg-surface border border-border-panel-divider text-content-body hover:bg-surface-muted rounded-md text-[11px] font-normal disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" /> {t("wiki.previous")}
                 </button>
-                <span className="text-[11px] font-normal px-3 py-1 bg-surface border border-border-panel-divider rounded-md text-primary shadow-2xs">
+                <span
+                  aria-current="page"
+                  className="data-table-current-page text-[11px] font-normal px-3 py-1 bg-surface border border-border-panel-divider rounded-md text-primary shadow-2xs"
+                >
                   {t("rakit.pageOf", { kini: currentPage, total: totalPages })}
                 </span>
                 <button
                   onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
                   disabled={currentPage === totalPages}
-                  className="px-3 py-1.5 bg-surface border border-border-panel-divider text-content-body hover:bg-surface-muted rounded-md text-[11px] font-normal disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
+                  className="data-table-page-control px-3 py-1.5 bg-surface border border-border-panel-divider text-content-body hover:bg-surface-muted rounded-md text-[11px] font-normal disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
                 >
                   {t("wiki.next")} <ChevronRight className="w-3.5 h-3.5" />
                 </button>

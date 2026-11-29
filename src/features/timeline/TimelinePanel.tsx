@@ -1066,7 +1066,7 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                             >
                               {teksTanggal}
                             </span>
-                            <span className="sr-only group-hover/row:not-sr-only group-focus-within/row:not-sr-only text-primary-text">
+                            <span className="sr-only group-hover/row:not-sr-only group-focus-within/row:not-sr-only text-primary">
                               {t("roadmap.setSchedule")}
                             </span>
                             <span className="sr-only"> {task.title}</span>
