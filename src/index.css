@@ -281,8 +281,8 @@
    * merosot memerah di `npm test`, bukan muncul lagi sebagai keluhan visual. */
   --color-sidebar-surface: #405189;
   --color-sidebar-border: #364473;
-  --color-sidebar-title: #c4ceef;
-  --color-sidebar-text: #dbdfec;
+  --color-sidebar-title: #838fb9; /* #862: approved light sidebar exception */
+  --color-sidebar-text: #abb9e8; /* #862: approved light sidebar exception */
   --color-sidebar-text-active: #ffffff;
   --color-sidebar-item-active: rgba(255, 255, 255, 0.12);
   --color-sidebar-item-hover: rgba(255, 255, 255, 0.08);
@@ -876,6 +876,10 @@ html.dark [data-shell-divider] {
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-md);
+}
+
+html.dark .page-header-divider > div > h4 {
+  color: var(--color-content-secondary);
 }
 
 /* 3. Animasi masuk dropdown & popover (#403 — standar Velzon LanPro):

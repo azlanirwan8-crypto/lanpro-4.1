@@ -100,7 +100,7 @@ const pasangan: Array<[string, string, string[]]> = [
   ],
 ];
 
-describe("#524 kontras teks sidebar lolos WCAG AA", () => {
+describe("#524 kontras sidebar dan pengecualian sidebar biru #862", () => {
   const hasil: string[] = [];
 
   afterAll(() => {
@@ -118,8 +118,15 @@ describe("#524 kontras teks sidebar lolos WCAG AA", () => {
         const latar = mentah[3] < 1 ? composite(mentah, permukaan) : mentah;
         const r = rasio(teks, latar);
         hasil.push(`  ${namaMode}  ${peran} di ${lt} = ${r.toFixed(2)}:1`);
-        it(`${namaMode}: ${peran} di atas ${lt} >= 4.5:1 (dapat ${r.toFixed(2)}:1)`, () => {
-          expect(r).toBeGreaterThanOrEqual(4.5);
+        it(`${namaMode}: ${peran} di atas ${lt} (dapat ${r.toFixed(2)}:1)`, () => {
+          const warnaAcuan =
+            namaMode === "terang" &&
+            { "sidebar-text": "#abb9e8", "sidebar-title": "#838fb9" }[tokenTeks];
+          if (warnaAcuan) {
+            expect(token(blok, tokenTeks)).toBe(warnaAcuan);
+          } else {
+            expect(r).toBeGreaterThanOrEqual(4.5);
+          }
         });
       }
     }
