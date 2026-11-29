@@ -107,7 +107,7 @@ export const DiscussionPointsTable: React.FC<DiscussionPointsTableProps> = ({
   );
 
   const [searchQuery, setSearchQuery] = useState("");
-  /** #711 — versi yang sudah berhenti diketik dan boleh dikirim ke server. */
+  const [statusFilter, setStatusFilter] = useState<"pending" | "completed">("pending");
   const [kueriTertunda, setKueriTertunda] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPoints, setTotalPoints] = useState(0);
@@ -117,8 +117,6 @@ export const DiscussionPointsTable: React.FC<DiscussionPointsTableProps> = ({
   const paginatedPoints = points;
   const totalPages = Math.max(1, Math.ceil(totalPoints / itemsPerPage) || 1);
 
-  /* #706 — keadaan kosong dibaca dari `kueriTertunda`, bukan `searchQuery`,
-   * karena itulah yang sungguh dikirim ke server (#711). */
   const kosongKarenaCari = kueriTertunda.length > 0;
 
   /* #765 — dua keadaan baru papan ini tinggal di `lib/` karena berkasnya ada di
@@ -147,7 +145,7 @@ export const DiscussionPointsTable: React.FC<DiscussionPointsTableProps> = ({
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, meetingId, projectId]);
+  }, [searchQuery, statusFilter, meetingId, projectId]);
 
   /* #711 — jeda 350 ms antara ketikan dan permintaan. Sebelumnya `searchQuery`
    * ikut menentukan kapan papan dimuat, jadi "payment gateway" mengirim belasan
@@ -161,7 +159,7 @@ export const DiscussionPointsTable: React.FC<DiscussionPointsTableProps> = ({
 
   useEffect(() => {
     fetchPoints();
-  }, [meetingId, projectId, currentPage, kueriTertunda, itemsPerPage, sortir]);
+  }, [meetingId, projectId, currentPage, kueriTertunda, statusFilter, itemsPerPage, sortir]);
 
   /* #711 — `projectMembers` tidak lagi ikut menentukan kapan papan dimuat. Ia
    * array dari induk, dan setiap render induk yang menyodorkan array baru
@@ -433,6 +431,7 @@ export const DiscussionPointsTable: React.FC<DiscussionPointsTableProps> = ({
         page: currentPage,
         limit: itemsPerPage,
         search: kueriTertunda,
+        status: statusFilter,
         ...paramSortir(sortir),
       });
       const fetchedPoints = result.data as DiscussionPoint[];
@@ -567,6 +566,11 @@ export const DiscussionPointsTable: React.FC<DiscussionPointsTableProps> = ({
         tampilAI={showAiAssistant}
         onToggleAI={() => setShowAiAssistant(!showAiAssistant)}
         cari={searchQuery}
+        status={statusFilter}
+        onStatus={(pilihan) => {
+          setStatusFilter(pilihan);
+          setCurrentPage(1);
+        }}
         onCari={(teks) => {
           setSearchQuery(teks);
           setCurrentPage(1);

@@ -25,9 +25,18 @@ interface KepalaProps {
   onToggleAI: () => void;
   cari: string;
   onCari: (teks: string) => void;
+  status: "pending" | "completed";
+  onStatus: (status: "pending" | "completed") => void;
 }
 
-export const KepalaPapan: React.FC<KepalaProps> = ({ tampilAI, onToggleAI, cari, onCari }) => {
+export const KepalaPapan: React.FC<KepalaProps> = ({
+  tampilAI,
+  onToggleAI,
+  cari,
+  onCari,
+  status,
+  onStatus,
+}) => {
   const { t } = useTranslation();
   return (
     <div className="px-3 sm:px-5 py-3 border-b border-border-divider/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 bg-surface-sunken/40 shrink-0">
@@ -46,6 +55,27 @@ export const KepalaPapan: React.FC<KepalaProps> = ({ tampilAI, onToggleAI, cari,
       </div>
 
       <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
+        <div
+          className="inline-flex items-center rounded-md border border-border-subtle bg-surface p-0.5 shadow-2xs shrink-0"
+          aria-label={t("discussion.thStatus")}
+        >
+          {(["pending", "completed"] as const).map((pilihan) => (
+            <button
+              key={pilihan}
+              type="button"
+              onClick={() => onStatus(pilihan)}
+              aria-pressed={status === pilihan}
+              className={cn(
+                "px-2.5 py-1.5 rounded text-xs font-medium transition-all cursor-pointer",
+                status === pilihan
+                  ? "bg-primary/10 text-primary border border-primary/20"
+                  : "text-content-muted border border-transparent hover:bg-surface-strong"
+              )}
+            >
+              {pilihan === "pending" ? t("discussion.statusPending") : t("discussion.statusDone")}
+            </button>
+          ))}
+        </div>
         {!tampilAI && (
           <div className="relative flex-1 min-w-0 sm:w-64 sm:flex-none">
             <Search className="w-3.5 h-3.5 text-content-subtle absolute left-3 top-1/2 -translate-y-1/2" />

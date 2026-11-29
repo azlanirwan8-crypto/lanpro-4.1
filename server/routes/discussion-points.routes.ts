@@ -50,6 +50,7 @@ router.get(
     try {
       const { id } = req.params;
       const search = req.query.search as string | undefined;
+      const status = req.query.status as "pending" | "completed" | undefined;
       /* #765 — `sort`/`dir` diteruskan sebagai SATU objek urutan, bukan ditambahkan
        * ke `PaginationParams`. Alasannya: `PaginationParams` dipakai bersama semua
        * daftar di aplikasi ini (`server/lib/pagination.ts:14`), sementara kolom yang
@@ -62,9 +63,9 @@ router.get(
       await respondWithProjectList(
         res,
         req.query as Record<string, unknown>,
-        () => discussionPointsRepository.findByMeetingId(id, search, urutan),
+        () => discussionPointsRepository.findByMeetingId(id, search, urutan, status),
         (pagination) =>
-          discussionPointsRepository.findByMeetingIdPaged(id, pagination, search, urutan)
+          discussionPointsRepository.findByMeetingIdPaged(id, pagination, search, urutan, status)
       );
     } catch (error: any) {
       console.error(error);
