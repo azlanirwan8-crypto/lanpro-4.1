@@ -70,11 +70,12 @@ export class DiscussionPointsRepository {
   async findByMeetingId(
     meetingId: string,
     search?: string,
-    urutan?: UrutanDiskusi
+    urutan?: UrutanDiskusi,
+    status?: "pending" | "completed"
   ): Promise<DiscussionPointEntity[]> {
     const connection = await db.getConnection();
     try {
-      const { where, params } = this.buildPointWhere(meetingId, search);
+      const { where, params } = this.buildPointWhere(meetingId, search, status);
       const [rows]: any = await connection.query(
         `SELECT * FROM DiscussionPoints WHERE ${where} ${susunUrutanDiskusi(urutan)} LIMIT ${BATAS_DAFTAR_TANPA_PAGINATION}`,
         params
@@ -89,11 +90,12 @@ export class DiscussionPointsRepository {
     meetingId: string,
     pagination: PaginationParams,
     search?: string,
-    urutan?: UrutanDiskusi
+    urutan?: UrutanDiskusi,
+    status?: "pending" | "completed"
   ): Promise<{ items: DiscussionPointEntity[]; total: number }> {
     const connection = await db.getConnection();
     try {
-      const { where, params } = this.buildPointWhere(meetingId, search);
+      const { where, params } = this.buildPointWhere(meetingId, search, status);
       const [countRows]: any = await connection.query(
         `SELECT COUNT(*)::int AS total FROM DiscussionPoints WHERE ${where}`,
         params
@@ -191,7 +193,7 @@ export class DiscussionPointsRepository {
     });
   }
 
-  private buildPointWhere(meetingId: string, search?: string) {
+  private buildPointWhere(meetingId: string, search?: string, status?: "pending" | "completed") {
     const params: unknown[] = [meetingId];
     let where = "meetingId = ?";
     if (search?.trim()) {
@@ -199,6 +201,10 @@ export class DiscussionPointsRepository {
         " AND (LOWER(COALESCE(concern, '')) LIKE ? OR LOWER(COALESCE(keterangan, '')) LIKE ? OR LOWER(COALESCE(fitur, '')) LIKE ?)";
       const term = `%${search.trim().toLowerCase()}%`;
       params.push(term, term, term);
+    }
+    if (status) {
+      where += " AND status = ?";
+      params.push(status);
     }
     return { where, params };
   }

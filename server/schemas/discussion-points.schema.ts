@@ -142,4 +142,5 @@ export const buatBerkasDiskusiSchema = z.object({
 export const daftarDiskusiQuerySchema = listSearchQuerySchema.extend({
   sort: z.enum(DAFTAR_KOLOM_SORTIR).optional(),
   dir: z.enum(["asc", "desc"]).optional(),
+  status: z.enum(["pending", "completed"]).optional(),
 });
