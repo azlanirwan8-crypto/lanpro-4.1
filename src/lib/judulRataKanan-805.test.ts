@@ -42,7 +42,7 @@ const baca = (relatif: string) => readFileSync(join(AKAR, relatif), "utf8").repl
  *  string yang sama — dan satu kata yang hilang di tengah kelas tidak boleh
  *  lolos diam-diam. */
 const JUDUL: [string, string][] = [
-  ["src/features/meeting-notes/MeetingNotes.tsx", "whitespace-normal break-words text-justify"],
+  // Daftar Catatan Rapat beralih ke rata kiri pada #883.
   [
     "src/features/meeting-notes/components/MeetingMobileCardView.tsx",
     "text-sm font-semibold text-content-strong whitespace-normal break-words leading-snug text-justify",

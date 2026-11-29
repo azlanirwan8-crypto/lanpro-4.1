@@ -35,13 +35,15 @@ export const Button = ({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "btn-animation inline-flex items-center justify-center gap-2 rounded-lg border font-medium transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 active:scale-[0.98]",
+        "btn-animation crud-button inline-flex items-center justify-center gap-2 rounded-lg border font-medium transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 active:scale-[0.98]",
         variants[variant as keyof typeof variants],
         sizes[size as keyof typeof sizes],
         className
       )}
     >
-      {children}
+      <span className="crud-button-label inline-flex items-center justify-center gap-[inherit]">
+        {children}
+      </span>
     </button>
   );
 };

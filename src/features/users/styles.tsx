@@ -10,7 +10,7 @@ export const Button = ({
   size = "md",
 }: any) => {
   const baseStyle =
-    "btn-animation inline-flex items-center justify-center font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed outline-none";
+    "btn-animation crud-button inline-flex items-center justify-center font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed outline-none";
   let variantStyle = "";
   if (variant === "primary")
     variantStyle =
@@ -38,7 +38,9 @@ export const Button = ({
       disabled={disabled}
       className={`${baseStyle} ${variantStyle} ${sizeStyle} ${className}`}
     >
-      {children}
+      <span className="crud-button-label inline-flex items-center justify-center gap-[inherit]">
+        {children}
+      </span>
     </button>
   );
 };

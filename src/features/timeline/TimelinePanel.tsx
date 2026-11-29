@@ -1114,7 +1114,7 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                             className="flex items-center px-2 py-1 border-r border-border-divider/50"
                             style={{ width: `${actualDays * pixelsPerDay}px` }}
                           >
-                            <span className="text-[11px] font-normal text-content-secondary uppercase tracking-normal">
+                            <span className="text-[11px] font-medium text-content-secondary uppercase tracking-normal">
                               {format(m, "MMM yyyy")}
                             </span>
                           </div>
@@ -1167,7 +1167,7 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                           className="flex flex-col items-center justify-center gap-0 border-r border-border-divider/50 shrink-0"
                           style={{ width: `${actualDays * pixelsPerDay}px` }}
                         >
-                          <span className="text-[11px] font-normal text-content-secondary leading-tight">
+                          <span className="text-[11px] font-medium text-content-secondary leading-tight">
                             W{format(w, "w")}
                           </span>
                           {/* #698 — nomor minggu saja tidak cukup dibaca: tanpa

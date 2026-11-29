@@ -15,7 +15,7 @@ export const styles = {
   filterPillAmber:
     "px-2.5 py-1 bg-warning/10 text-warning-text border border-warning/30 rounded-md text-[10px] font-normal tracking-tight shadow-2xs",
   tableWrapper:
-    "overflow-auto w-full custom-scrollbar relative flex-1 min-h-0 max-h-[calc(100vh-220px)]",
+    "overflow-auto w-full custom-scrollbar relative flex-auto min-h-0 max-h-[calc(100vh-220px)]",
   table: "w-full text-left border-collapse flex-none",
   // #606 — kepala ini `sticky`, jadi latarnya WAJIB tertutup. `bg-primary-surface/5`
   // terukur `oklab(... / 0.05)`: baris yang lewat di bawahnya terlihat tembus dan

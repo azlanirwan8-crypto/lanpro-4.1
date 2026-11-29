@@ -85,7 +85,7 @@ export const Button = ({
   ...props
 }: any) => {
   const base =
-    "btn-animation waves-effect waves-light rounded-lg font-semibold transition-all inline-flex items-center justify-center gap-2 " +
+    "btn-animation crud-button waves-effect waves-light font-semibold transition-all inline-flex items-center justify-center gap-2 " +
     "disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none " +
     "focus-visible:ring-2 focus-visible:ring-primary/25 active:scale-[0.98] cursor-pointer shadow-xs border";
 
@@ -119,7 +119,7 @@ export const Button = ({
       type="button"
       {...props}
     >
-      <span className="inline-flex min-w-0 items-center justify-center gap-[inherit] [&>svg]:shrink-0">
+      <span className="crud-button-label inline-flex min-w-0 items-center justify-center gap-[inherit] [&>svg]:shrink-0">
         {children}
       </span>
     </button>
@@ -241,7 +241,7 @@ export const Card = ({
   return (
     <div
       className={cn(
-        "rounded-lg overflow-hidden",
+        "content-card overflow-hidden",
         variants[variant] || variants.default,
         (variant === "default" || variant === "panel") &&
           !props.onClick &&

@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { QATestCase, QATestSuite } from "../types";
 import { UserAvatar } from "../../../components/ui/UserAvatar";
+import { DataTablePagination } from "../../../components/ui/DataTablePagination";
 import { ResponsiveTable } from "../../../components/ResponsiveTable";
 import { LabelChip, StyledDropdown } from "../../../components/ui/CommonComponents";
 import { QATestCaseMobileCardView } from "./QATestCaseMobileCardView";
@@ -831,32 +832,18 @@ export const QATestCaseTable: React.FC<QATestCaseTableProps> = ({
         </div>
 
         {setCasesPage && (
-          <div className="px-4 py-3 border-t border-border-divider flex items-center justify-between text-[11px] text-content-subtle md:pr-20">
+          <div className="data-table-footer px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-content-subtle md:pr-20">
             <div>
               {(casesPage - 1) * casesPerPage + (searchedCases.length ? 1 : 0)}–
               {Math.min(casesPage * casesPerPage, casesTotal)} / {casesTotal}
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setCasesPage(Math.max(1, casesPage - 1))}
-                disabled={casesPage <= 1}
-                className="px-2 py-1 rounded border border-border-panel-divider disabled:opacity-40"
-              >
-                ‹
-              </button>
-              <span>
-                {casesPage}/{totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setCasesPage(Math.min(totalPages, casesPage + 1))}
-                disabled={casesPage >= totalPages}
-                className="px-2 py-1 rounded border border-border-panel-divider disabled:opacity-40"
-              >
-                ›
-              </button>
-            </div>
+            <DataTablePagination
+              page={casesPage}
+              totalPages={totalPages}
+              onPage={setCasesPage}
+              previousLabel={t("bulkActions.prev")}
+              nextLabel={t("bulkActions.next")}
+            />
           </div>
         )}
       </div>

@@ -16,7 +16,7 @@ export const LIST_THEAD_ROW_CLASS = "whitespace-nowrap";
 
 /** Wrapper scroll tabel desktop di dalam kartu konten. */
 export const LIST_TABLE_WRAP_CLASS =
-  "surface-panel hidden sm:block flex-1 overflow-x-auto overflow-y-auto mx-4 mb-4 md:mx-5 bg-surface rounded-md";
+  "surface-panel hidden sm:block flex-auto min-h-0 overflow-x-auto overflow-y-auto mx-4 mb-4 md:mx-5 bg-surface rounded-md";
 
 /** Strip toolbar Search + Tambah di atas isi kartu (#424). */
 const LIST_CARD_TOOLBAR_CLASS =
@@ -65,7 +65,7 @@ export const ListPageShell: React.FC<ListPageShellProps> = ({
         ) : (
           <div
             className={cn(
-              "surface-panel flex-1 flex flex-col min-h-0 bg-surface border border-border-panel-divider/80 rounded-lg shadow-soft overflow-hidden",
+              "surface-panel flex flex-col min-h-0 max-h-full bg-surface border border-border-panel-divider/80 rounded-lg shadow-soft overflow-hidden",
               cardClassName
             )}
           >

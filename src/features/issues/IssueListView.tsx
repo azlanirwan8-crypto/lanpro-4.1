@@ -383,7 +383,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
         />
       }
     >
-      <div className={cn(styles.container, "rounded-none border-0 shadow-none flex-1 min-h-0")}>
+      <div className={cn(styles.container, "rounded-none border-0 shadow-none flex-auto min-h-0")}>
         {/* Header Toolbar & Advanced Filters */}
         <IssueAdvancedFiltersPanel
           issueSearch={issueSearch}
@@ -487,8 +487,8 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
         />
 
         {/* Desktop Table Content Area (>= 640px) */}
-        <div className="hidden sm:flex overflow-x-auto w-full flex-1 flex-col min-h-0">
-          <div className={cn(styles.tableWrapper, "flex-1")}>
+        <div className="hidden sm:flex overflow-x-auto w-full flex-auto flex-col min-h-0">
+          <div className={styles.tableWrapper}>
             <DragDropContext onDragEnd={handleDragEnd}>
               <div className="min-w-max flex flex-col">
                 <Droppable droppableId="backlog-droppable" type="backlog-tasks">

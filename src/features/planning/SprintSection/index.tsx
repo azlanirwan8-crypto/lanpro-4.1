@@ -123,7 +123,7 @@ export const SprintSection: React.FC<SprintSectionProps> = ({
             <div
               key={sprint.id}
               className={cn(
-                "bg-surface border rounded-2xl overflow-hidden transition-all duration-200 shadow-2xs",
+                "content-card bg-surface border overflow-hidden transition-all duration-200 shadow-2xs",
                 sprint.status === "active"
                   ? isOverdue
                     ? "border-red-400 ring-2 ring-red-50"
@@ -301,7 +301,9 @@ export const SprintSection: React.FC<SprintSectionProps> = ({
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-content-secondary">
                     {sprint.goal && <span className="md:hidden">{sprint.goal}</span>}
-                    <span>{t("planning.progress")} · {completionPercentage}%</span>
+                    <span>
+                      {t("planning.progress")} · {completionPercentage}%
+                    </span>
                   </div>
                 )}
               </div>

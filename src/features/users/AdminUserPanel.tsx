@@ -1,3 +1,4 @@
+import { DataTablePagination } from "../../components/ui/DataTablePagination";
 import { useTranslation } from "react-i18next";
 import { StyledDropdown } from "../../components/ui/CommonComponents";
 import React from "react";
@@ -10,8 +11,6 @@ import {
   CheckCircle,
   XCircle,
   Clock,
-  ChevronLeft,
-  ChevronRight,
   Layout,
   ChevronDown,
   Copy,
@@ -1232,7 +1231,7 @@ export const AdminUserPanel: React.FC<AdminUserPanelProps> = (props) => {
             </div>
 
             {/* Enterprise DataTable Pagination & Entries Controls */}
-            <div className="data-table-footer px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-3 mt-auto">
+            <div className="data-table-footer px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-3">
                 <span className="text-[11px] font-normal text-content-muted">
                   {t("common.showing")}{" "}
@@ -1259,41 +1258,13 @@ export const AdminUserPanel: React.FC<AdminUserPanelProps> = (props) => {
                 </div>
               </div>
 
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="data-table-page-control rounded-lg h-8 px-2.5 text-[11px] font-normal"
-                >
-                  <ChevronLeft className="w-4 h-4 mr-1" /> {t("users.prev")}
-                </Button>
-                {Array.from({ length: totalPages }).map((_, i) => (
-                  <button
-                    key={i}
-                    onClick={() => setCurrentPage(i + 1)}
-                    aria-current={currentPage === i + 1 ? "page" : undefined}
-                    className={cn(
-                      "data-table-page-control w-7 h-7 rounded-lg text-[11px] font-normal transition-colors",
-                      currentPage === i + 1
-                        ? "shadow-2xs data-table-current-page"
-                        : "bg-surface border border-border-panel-divider text-content-secondary hover:bg-surface-sunken"
-                    )}
-                  >
-                    {i + 1}
-                  </button>
-                ))}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages || totalPages === 0}
-                  className="data-table-page-control rounded-lg h-8 px-2.5 text-[11px] font-normal"
-                >
-                  {t("users.next")} <ChevronRight className="w-4 h-4 ml-1" />
-                </Button>
-              </div>
+              <DataTablePagination
+                page={currentPage}
+                totalPages={totalPages}
+                onPage={setCurrentPage}
+                previousLabel={t("users.prev")}
+                nextLabel={t("users.next")}
+              />
             </div>
           </div>
         </div>

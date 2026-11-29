@@ -1,15 +1,7 @@
+import { DataTablePagination } from "../../../components/ui/DataTablePagination";
 import React from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowUpDown,
-  ArrowUp,
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  Sparkles,
-} from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUpDown, ArrowUp, Search, Sparkles } from "lucide-react";
 import { ListPerPageSelect } from "../../../components/ui/ListPerPageSelect";
 import { cn } from "../../../lib/utils";
 import type { ArahSortir, KolomSortir, SetelanSortir } from "../lib/sortir";
@@ -417,28 +409,13 @@ export const KakiPapan: React.FC<KakiProps> = ({
         <span>{t("discussion.showingPoints", { shown: tampil, filtered: total, total })}</span>
         <ListPerPageSelect value={perHalaman} onChange={onPerHalaman} />
       </div>
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => onHalaman(Math.max(halaman - 1, 1))}
-          disabled={halaman === 1}
-          className="data-table-page-control px-3 py-1.5 bg-surface border border-border-panel-divider rounded-md text-content-body hover:bg-surface-muted disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 shadow-2xs cursor-pointer text-xs font-normal"
-        >
-          <ChevronLeft className="w-3.5 h-3.5" /> {t("discussion.prev")}
-        </button>
-        <span
-          aria-current="page"
-          className="data-table-current-page px-3 py-1 bg-surface border border-border-panel-divider rounded-md text-primary shadow-2xs text-xs font-normal"
-        >
-          {halaman} {t("common.of")} {totalPages}
-        </span>
-        <button
-          onClick={() => onHalaman(Math.min(halaman + 1, totalPages))}
-          disabled={halaman >= totalPages}
-          className="data-table-page-control px-3 py-1.5 bg-surface border border-border-panel-divider rounded-md text-content-body hover:bg-surface-muted disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1 shadow-2xs cursor-pointer text-xs font-normal"
-        >
-          {t("discussion.nextPage")} <ChevronRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
+      <DataTablePagination
+        page={halaman}
+        totalPages={totalPages}
+        onPage={onHalaman}
+        previousLabel={t("discussion.prev")}
+        nextLabel={t("discussion.nextPage")}
+      />
     </div>
   );
 };

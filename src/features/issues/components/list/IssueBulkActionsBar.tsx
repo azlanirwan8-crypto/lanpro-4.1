@@ -1,3 +1,4 @@
+import { DataTablePagination } from "../../../../components/ui/DataTablePagination";
 import { useTranslation } from "react-i18next";
 import { StyledDropdown } from "../../../../components/ui/CommonComponents";
 import React from "react";
@@ -90,39 +91,13 @@ export const IssueBulkActionsBar: React.FC<IssueBulkActionsBarProps> = ({
           </div>
         </div>
 
-        <div className="flex gap-1 items-center">
-          <button
-            onClick={() => setListPage((p) => Math.max(1, p - 1))}
-            disabled={listPage === 1}
-            className="data-table-page-control px-2.5 py-1 text-[11px] font-normal text-content-secondary bg-surface border border-border-panel-divider rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-surface-sunken transition-all active:scale-95 cursor-pointer shadow-soft"
-          >
-            {t("bulkActions.prev")}
-          </button>
-          <div className="flex gap-1 items-center px-1 max-w-[200px] overflow-x-auto">
-            {Array.from({ length: totalPages }).map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setListPage(i + 1)}
-                aria-current={listPage === i + 1 ? "page" : undefined}
-                className={cn(
-                  "data-table-page-control w-6 h-6 rounded-lg flex items-center justify-center text-[11px] font-normal transition-all cursor-pointer active:scale-95 shrink-0",
-                  listPage === i + 1
-                    ? "shadow-xs data-table-current-page"
-                    : "text-content-muted hover:bg-surface-strong/80"
-                )}
-              >
-                {i + 1}
-              </button>
-            ))}
-          </div>
-          <button
-            onClick={() => setListPage((p) => Math.min(totalPages, p + 1))}
-            disabled={listPage >= totalPages}
-            className="data-table-page-control px-2.5 py-1 text-[11px] font-normal text-content-secondary bg-surface border border-border-panel-divider rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-surface-sunken transition-all active:scale-95 cursor-pointer shadow-soft"
-          >
-            {t("bulkActions.next")}
-          </button>
-        </div>
+        <DataTablePagination
+          page={listPage}
+          totalPages={totalPages}
+          onPage={setListPage}
+          previousLabel={t("bulkActions.prev")}
+          nextLabel={t("bulkActions.next")}
+        />
       </div>
 
       {/* Floating Bulk Action Bar */}

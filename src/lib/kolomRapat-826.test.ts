@@ -12,7 +12,7 @@ import path from "node:path";
  *     lima baris yang ikut membesarkan tinggi seluruh baris;
  *  2. Kolom Waktu Rapat `w-32`, Tautan `w-28`, Pembuat `w-32` — nilainya
  *     selalu pendek sehingga sempitnya tidak mengorbankan isi;
- *  3. Keputusan yang sudah ada tidak berbalik diam-diam: `text-justify` (#805),
+ *  3. Keputusan yang sudah ada tidak berbalik diam-diam: rata kiri di daftar rapat (#883),
  *     bobot judul 500 (#823), dan larangan memotong teks (#647).
  *
  * Yang diuji adalah sumber, bukan hasil render.
@@ -48,10 +48,11 @@ describe("#826 lebar kolom tabel Catatan Rapat", () => {
     expect(kepala).not.toContain("w-36");
   });
 
-  test("justify judul dan keterangan tetap terkunci (#805)", () => {
+  test("judul dan keterangan memakai rata kiri tanpa kehilangan wrapping (#883)", () => {
     const badan = /<tbody[\s\S]*?<\/tbody>/.exec(isi)?.[0] ?? "";
-    expect(badan).toContain("whitespace-normal break-words text-justify");
-    expect(badan).toContain("whitespace-pre-wrap break-words text-justify");
+    expect(badan).toContain("whitespace-normal break-words");
+    expect(badan).toContain("whitespace-pre-wrap break-words");
+    expect(badan).not.toContain("text-justify");
   });
 
   test("bobot judul 400 dan tanpa pemotongan teks (#823 direvisi #827, #647)", () => {
@@ -60,7 +61,7 @@ describe("#826 lebar kolom tabel Catatan Rapat", () => {
     expect(selJudul?.[1] ?? "").toContain("font-normal");
     // #647: nilai judul tidak dipotong. `truncate` yang ada di badan tabel
     // hanya milik chip dokumen (max-w 150px), bukan sel judul/keterangan.
-    expect(selJudul?.[2] ?? "").toContain("whitespace-normal break-words text-justify");
+    expect(selJudul?.[2] ?? "").toContain("whitespace-normal break-words");
     expect(selJudul?.[2] ?? "").not.toContain("truncate");
     expect(selJudul?.[2] ?? "").not.toMatch(/line-clamp-/);
   });

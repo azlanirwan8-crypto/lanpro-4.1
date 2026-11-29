@@ -62,15 +62,16 @@ describe("#825 keamanan tabel", () => {
     expect(sesi).toContain("[&>th]:bg-surface-sunken");
   });
 
-  test("MeetingNotes mempertahankan justify judul dan keterangan (#805)", () => {
+  test("MeetingNotes mempertahankan wrapping dengan rata kiri (#883)", () => {
     // #825 mengusulkan sel tabel jadi rata kiri. Itu dibatalkan karena #805
     // adalah keputusan pemilik yang lebih dulu: SATU aturan justify untuk
     // semua judul, dan keterangan sudah justify sejak #773/#765d. Menukarnya
     // ke kiri akan menjalankan #805 secara terbalik.
     const isi = baca("features/meeting-notes/MeetingNotes.tsx");
     const badan = /<tbody[\s\S]*?<\/tbody>/.exec(isi)?.[0] ?? "";
-    expect(badan).toContain("whitespace-normal break-words text-justify");
-    expect(badan).toContain("whitespace-pre-wrap break-words text-justify");
+    expect(badan).toContain("whitespace-normal break-words");
+    expect(badan).toContain("whitespace-pre-wrap break-words");
+    expect(badan).not.toContain("text-justify");
   });
 
   test("padding sel dipatok px, bukan rem", () => {

@@ -477,18 +477,18 @@ export const TeamManagementPanel = ({
                 return (
                   <div
                     key={person.uid || i}
-                    className="bg-surface rounded-lg border border-border-panel-divider/80 shadow-2xs overflow-hidden flex flex-col hover:border-indigo-500/30 transition-all duration-200 group min-w-0"
+                    className="content-card bg-surface border border-border-panel-divider/80 shadow-2xs overflow-hidden flex flex-col hover:border-indigo-500/30 transition-all duration-200 group min-w-0"
                   >
                     {/* Banner — lebih pendek di HP (#333) */}
                     <div
-                      className="h-8 md:h-10 bg-surface-sunken relative p-1.5 md:p-2.5 flex items-start justify-end bg-cover bg-center transition-all"
+                      className="h-16 md:h-24 bg-surface-sunken relative p-1.5 md:p-2.5 flex items-start justify-end bg-cover bg-center transition-all"
                       style={personCover ? { backgroundImage: `url(${personCover})` } : undefined}
                     >
                       {personCover && <div className="absolute inset-0 bg-overlay/20" />}
                       <Star className="w-3.5 h-3.5 md:w-4 md:h-4 text-content-inverse/50 hover:text-amber-300 cursor-pointer transition-colors relative z-10" />
                     </div>
 
-                    <div className="relative -mt-4 md:-mt-5 mx-auto z-10">
+                    <div className="relative -mt-6 md:-mt-8 mx-auto z-10">
                       <UserAvatar
                         user={person}
                         className="w-12 h-12 md:w-16 md:h-16 ring-2 ring-surface"
@@ -550,9 +550,11 @@ export const TeamManagementPanel = ({
                       <div className="flex items-center gap-1 md:gap-2">
                         <button
                           onClick={() => setSelectedProfileUser(person)}
-                          className="flex-1 py-1.5 md:py-2 bg-surface-muted hover:bg-indigo-500/10 hover:text-indigo-600 text-content-body text-[10px] md:text-xs font-medium rounded-md transition-colors border border-border-panel-divider/70 shadow-2xs cursor-pointer truncate px-1"
+                          className="flex-1 py-1.5 md:py-2 btn-animation crud-button bg-surface-muted hover:bg-indigo-500/10 hover:text-indigo-600 text-content-body text-[10px] md:text-xs font-medium rounded-md transition-colors border border-border-panel-divider/70 shadow-2xs cursor-pointer truncate px-1"
                         >
-                          {t("team.viewProfile")}
+                          <span className="crud-button-label inline-block">
+                            {t("team.viewProfile")}
+                          </span>
                         </button>
                         {bolehKeluarkanAnggota &&
                           !isOwner &&
@@ -562,7 +564,7 @@ export const TeamManagementPanel = ({
                               onClick={() => setMemberToRemove(person)}
                               title={t("team.removeMember")}
                               aria-label={t("team.removeMember")}
-                              className="p-1.5 md:p-2 bg-surface-muted hover:bg-rose-500/10 hover:text-rose-600 text-content-muted text-xs font-medium rounded-md transition-colors border border-border-panel-divider/70 shadow-2xs cursor-pointer shrink-0"
+                              className="p-1.5 md:p-2 btn-animation bg-surface-muted hover:bg-rose-500/10 hover:text-rose-600 text-content-muted text-xs font-medium rounded-md transition-colors border border-border-panel-divider/70 shadow-2xs cursor-pointer shrink-0"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -677,9 +679,11 @@ export const TeamManagementPanel = ({
                             <div className="flex items-center justify-end gap-2">
                               <button
                                 onClick={() => setSelectedProfileUser(person)}
-                                className="px-3 py-1 bg-surface-muted hover:bg-indigo-500/10 hover:text-indigo-600 text-content-body text-xs font-medium rounded-md transition-colors border border-border-panel-divider/70 shadow-2xs cursor-pointer"
+                                className="px-3 py-1 btn-animation crud-button bg-surface-muted hover:bg-indigo-500/10 hover:text-indigo-600 text-content-body text-xs font-medium rounded-md transition-colors border border-border-panel-divider/70 shadow-2xs cursor-pointer"
                               >
-                                {t("teamPanel.viewProfile")}
+                                <span className="crud-button-label inline-block">
+                                  {t("teamPanel.viewProfile")}
+                                </span>
                               </button>
                               {bolehKeluarkanAnggota &&
                                 !isOwner &&
@@ -689,7 +693,7 @@ export const TeamManagementPanel = ({
                                     onClick={() => setMemberToRemove(person)}
                                     title={t("team.removeMember")}
                                     aria-label={t("team.removeMember")}
-                                    className="p-1.5 bg-surface-muted hover:bg-rose-500/10 hover:text-rose-600 text-content-muted text-xs font-medium rounded-md transition-colors border border-border-panel-divider/70 shadow-2xs cursor-pointer"
+                                    className="p-1.5 btn-animation bg-surface-muted hover:bg-rose-500/10 hover:text-rose-600 text-content-muted text-xs font-medium rounded-md transition-colors border border-border-panel-divider/70 shadow-2xs cursor-pointer"
                                   >
                                     <Trash2 className="w-3.5 h-3.5" />
                                   </button>

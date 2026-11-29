@@ -1,3 +1,4 @@
+import { DataTablePagination } from "../../components/ui/DataTablePagination";
 import React, { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { StyledDropdown } from "../../components/ui/CommonComponents";
@@ -18,8 +19,6 @@ import {
   XCircle,
   Eye,
   X,
-  ChevronLeft,
-  ChevronRight,
   ShieldAlert,
   Monitor,
 } from "lucide-react";
@@ -760,32 +759,14 @@ export const UserSessionsPanel: React.FC<UserSessionsPanelProps> = () => {
               })}
             </span>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1 || loading}
-                className="data-table-page-control flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-content-strong bg-surface hover:bg-surface-hover border border-border-panel-divider rounded-lg disabled:opacity-40 transition-all shadow-xs"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                <span>{t("sessionMonitor.prev", "Sebelumnya")}</span>
-              </button>
-
-              <span
-                aria-current="page"
-                className="data-table-current-page px-3 py-1 bg-surface-sunken border border-border-panel-divider rounded-lg text-xs font-medium text-content-strong"
-              >
-                {page}
-              </span>
-
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages || loading}
-                className="data-table-page-control flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-content-strong bg-surface hover:bg-surface-hover border border-border-panel-divider rounded-lg disabled:opacity-40 transition-all shadow-xs"
-              >
-                <span>{t("sessionMonitor.next", "Berikutnya")}</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            <DataTablePagination
+              page={page}
+              totalPages={totalPages}
+              onPage={setPage}
+              previousLabel={t("sessionMonitor.prev")}
+              nextLabel={t("sessionMonitor.next")}
+              disabled={loading}
+            />
           </div>
         </Card>
 

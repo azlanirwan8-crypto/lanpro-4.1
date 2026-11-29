@@ -1,3 +1,4 @@
+import { DataTablePagination } from "../../components/ui/DataTablePagination";
 import { useTranslation } from "react-i18next";
 import { confirmDeleteAlert, showSuccessAlert } from "../../lib/sweetalert";
 import React, { useState, useEffect, Suspense } from "react";
@@ -16,8 +17,6 @@ import {
   Eye,
   Download,
   ArrowLeft,
-  ChevronLeft,
-  ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -755,9 +754,7 @@ export const MeetingNotes: React.FC<MeetingNotesProps> = ({
                               bisa menggulir, jadi yang hilang bukan karena
                               ruangnya habis — hanya karena dipotong. Baris yang
                               memanjang ke bawah adalah konsekuensi yang benar. */}
-                          <div className="whitespace-normal break-words text-justify">
-                            {meeting.title}
-                          </div>
+                          <div className="whitespace-normal break-words">{meeting.title}</div>
                         </td>
                         <td className="text-content-muted">
                           <div className="flex items-center gap-1.5">
@@ -816,7 +813,7 @@ export const MeetingNotes: React.FC<MeetingNotesProps> = ({
                           {/* #647 — keterangan rapat adalah paragraf; satu baris
                               dengan elipsis menyembunyikan sisanya tanpa cara
                               membukanya. Sama seperti #645. */}
-                          <div className="whitespace-pre-wrap break-words text-justify">
+                          <div className="whitespace-pre-wrap break-words">
                             {meeting.description || (
                               <span className="text-content-subtle text-[11px] italic">
                                 {t("meetings.noDescription")}
@@ -865,7 +862,7 @@ export const MeetingNotes: React.FC<MeetingNotesProps> = ({
           </div>
 
           {/* Mobile Card List View (< 640px) */}
-          <div className="sm:hidden flex-1 overflow-y-auto p-4 space-y-3">
+          <div className="sm:hidden flex-auto min-h-0 overflow-y-auto p-4 space-y-3">
             <MeetingMobileCardView
               meetings={paginatedMeetings}
               users={users}
@@ -904,30 +901,13 @@ export const MeetingNotes: React.FC<MeetingNotesProps> = ({
               />
             </div>
 
-            {totalPages > 1 && (
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                  disabled={currentPage === 1}
-                  className="data-table-page-control px-3 py-1.5 bg-surface border border-border-panel-divider text-content-body hover:bg-surface-muted rounded-md text-[11px] font-normal disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" /> {t("meetingExtra.previous")}
-                </button>
-                <span
-                  aria-current="page"
-                  className="data-table-current-page px-3 py-1 bg-surface border border-border-panel-divider rounded-md text-primary shadow-2xs text-[11px] font-normal"
-                >
-                  {t("rakit.pageOf", { kini: currentPage, total: totalPages })}
-                </span>
-                <button
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={currentPage === totalPages}
-                  className="data-table-page-control px-3 py-1.5 bg-surface border border-border-panel-divider text-content-body hover:bg-surface-muted rounded-md text-[11px] font-normal disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer shadow-2xs flex items-center gap-1"
-                >
-                  {t("meetingExtra.next")} <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
+            <DataTablePagination
+              page={currentPage}
+              totalPages={totalPages}
+              onPage={setCurrentPage}
+              previousLabel={t("meetingExtra.previous")}
+              nextLabel={t("meetingExtra.next")}
+            />
           </div>
         </ListPageShell>
       ) : (
@@ -964,7 +944,7 @@ export const MeetingNotes: React.FC<MeetingNotesProps> = ({
                                 {formatDate(activeMeeting.createdAt)}
                               </span>
                             </div>
-                            <p className="text-xs text-content-body leading-relaxed whitespace-pre-wrap text-justify">
+                            <p className="text-xs text-content-body leading-relaxed whitespace-pre-wrap">
                               {activeMeeting.description}
                             </p>
                           </div>

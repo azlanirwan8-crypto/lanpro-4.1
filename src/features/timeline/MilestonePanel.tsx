@@ -142,12 +142,8 @@ export const MilestonePanel: React.FC<MilestonePanelProps> = ({
     >
       <button
         type="button"
-        onClick={() => {
-          if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
-            setExpanded(!expanded);
-          }
-        }}
-        className="flex items-center gap-2 w-full text-left cursor-pointer md:cursor-default"
+        onClick={() => setExpanded(!expanded)}
+        className="flex items-center gap-2 w-full text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-primary rounded-md"
         aria-expanded={expanded}
         aria-controls="milestone-panel-body"
       >
@@ -166,21 +162,21 @@ export const MilestonePanel: React.FC<MilestonePanelProps> = ({
           <p
             className={cn(
               "text-[11px] md:text-xs text-content-muted line-clamp-1 md:line-clamp-none",
-              !expanded && "hidden md:block"
+              !expanded && "hidden"
             )}
           >
             {t("roadmap.milestonesHint")}
           </p>
         </div>
         <span
-          className="md:hidden p-1.5 text-content-muted shrink-0 rounded-md hover:bg-surface-muted"
+          className="p-1.5 text-content-muted shrink-0 rounded-md hover:bg-surface-muted"
           aria-hidden
         >
           {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </span>
       </button>
 
-      <div id="milestone-panel-body" className={cn("mt-2 md:mt-3", !expanded && "hidden md:block")}>
+      <div id="milestone-panel-body" className="mt-2 md:mt-3" hidden={!expanded}>
         {canWrite && (
           <form onSubmit={handleCreate} className="flex flex-col sm:flex-row gap-2 mb-2 md:mb-3">
             <input
