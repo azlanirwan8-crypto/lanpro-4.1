@@ -34,7 +34,7 @@ const tugas = (id: string, tambahan: Partial<Task> = {}): Task =>
   }) as Task;
 
 const masterData: MasterData[] = [
-  { id: "p1m", type: "priority", code: "High", label: "High", order: 1 } as MasterData,
+  { id: "p1m", type: "priority", code: "high", label: "High", order: 1 } as MasterData,
 ];
 
 const Benang: React.FC = () => null;
@@ -93,6 +93,41 @@ describe("#689 keadaan Backlog di Planning", () => {
       ["anak-1a", "anak-1b", "anak-2a", "mandiri-1", "yatim"].sort()
     );
     expect(terender).not.toContain("epic-1");
+  });
+
+  it("#884 menampilkan hasil bertingkat dan memulihkan kelompok setelah pencarian dikosongkan", () => {
+    const terender = pasang([
+      tugas("epic", { type: "epic" }),
+      tugas("other-epic", { type: "epic" }),
+      tugas("induk", { parentId: "epic" }),
+      tugas("cocok", { title: "Fixing experience", parentId: "induk", priority: "high" }),
+      tugas("saudara", { parentId: "induk" }),
+      tugas("other", { parentId: "other-epic" }),
+    ]);
+    fireEvent.click(screen.getByText("Judul other-epic"));
+    const search = screen.getByPlaceholderText("Cari tugas backlog...");
+    terender.length = 0;
+    fireEvent.change(search, { target: { value: "  fixing " } });
+    expect(terender).toEqual(["induk", "cocok"]);
+    expect(screen.queryByText("Judul other-epic")).not.toBeInTheDocument();
+
+    terender.length = 0;
+    fireEvent.change(search, { target: { value: "" } });
+    expect(terender).toEqual(["other"]);
+    expect(screen.getByText("Judul epic")).toBeInTheDocument();
+  });
+
+  it("#884 membuka hasil prioritas berkode dan label lama, termasuk subtask mandiri", () => {
+    const terender = pasang([
+      tugas("induk"),
+      tugas("kode", { parentId: "induk", priority: "high" }),
+      tugas("label", { parentId: "induk", priority: "High" }),
+      tugas("saudara", { parentId: "induk" }),
+    ]);
+    fireEvent.click(screen.getByText(/semua prioritas/i));
+    fireEvent.click(screen.getByText("High"));
+    expect(terender).toEqual(["induk", "kode", "label"]);
+    expect(screen.queryByTestId("backlog-tidak-cocok")).not.toBeInTheDocument();
   });
 
   it("backlog yang memang kosong disebut kosong", () => {

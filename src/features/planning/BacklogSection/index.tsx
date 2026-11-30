@@ -30,7 +30,10 @@ export const BacklogSection: React.FC<BacklogSectionProps> = ({
   // Yang disimpan hanya kunci yang di-toggle dari defaultnya.
   const [diToggle, setDiToggle] = useState<Set<string>>(new Set());
 
+  const adaSaringan = Boolean(search.trim()) || priorityFilter !== "All Priorities";
+
   const toggleExpand = (parentId: string) => {
+    if (adaSaringan) return;
     setDiToggle((prev) => {
       const next = new Set(prev);
       if (next.has(parentId)) {
@@ -43,7 +46,7 @@ export const BacklogSection: React.FC<BacklogSectionProps> = ({
   };
 
   const terbuka = (kunci: string) =>
-    kunci.startsWith("node-") ? !diToggle.has(kunci) : diToggle.has(kunci);
+    adaSaringan || (kunci.startsWith("node-") ? !diToggle.has(kunci) : diToggle.has(kunci));
 
   // #689 butir (g) — satu kali jalan, bukan saringan berulang per baris.
   // Dulu: `backlogTasks` (n), `filteredBacklogTasks` (n), `epics` (n), lalu
@@ -53,16 +56,28 @@ export const BacklogSection: React.FC<BacklogSectionProps> = ({
   // kotak pencarian atau satu kartu diseret.
   // UPDATE: Sekarang mengumpulkan SEMUA descendant secara rekursif (bukan hanya direct children)
   // untuk menampilkan hierarki sub-task bertingkat lengkap.
-  const { filteredBacklogTasks, epics, kelompok, anakPeta, backlogIds } = React.useMemo(() => {
+  const { filteredBacklogTasks, epics, kelompok, anakPeta, backlogIds, cocokIds, jumlahMandiri } = React.useMemo(() => {
     const backlog = tasks.filter((t) => !t.sprintId && (t.type || "").toLowerCase() !== "epic");
-    const kata = search.toLowerCase();
+    const kata = search.trim().toLowerCase();
 
+    const priorityLabel = masterData.find((item) => item.type === "priority" && item.code === priorityFilter)?.label;
     const tersaring = backlog.filter((t) => {
       if (kata && !t.title.toLowerCase().includes(kata) && !t.key?.toLowerCase().includes(kata))
         return false;
-      if (priorityFilter !== "All Priorities" && t.priority !== priorityFilter) return false;
+      if (priorityFilter !== "All Priorities" && t.priority !== priorityFilter && t.priority !== priorityLabel) return false;
       return true;
     });
+
+    const cocokIds = new Set(tersaring.map((task) => task.id));
+    const tampilIds = new Set<string>();
+    const backlogById = new Map(backlog.map((task) => [task.id, task]));
+    for (const hasil of tersaring) {
+      let task: Task | undefined = hasil;
+      while (task && !tampilIds.has(task.id)) {
+        tampilIds.add(task.id);
+        task = task.parentId ? backlogById.get(task.parentId) : undefined;
+      }
+    }
 
     // Kumpulkan semua epic
     const epicsList = tasks.filter((t) => (t.type || "").toLowerCase() === "epic");
@@ -80,7 +95,7 @@ export const BacklogSection: React.FC<BacklogSectionProps> = ({
     epicsList.forEach((epic) => {
       const allDescendants = getAllDescendants(epic.id, tasks);
       // Filter hanya yang ada di backlog (tidak di sprint)
-      const backlogDescendants = allDescendants.filter((t) => !t.sprintId);
+      const backlogDescendants = allDescendants.filter((t) => tampilIds.has(t.id));
 
       backlogDescendants.forEach((descendant) => {
         const depth = getTaskDepth(descendant, tasks);
@@ -100,8 +115,8 @@ export const BacklogSection: React.FC<BacklogSectionProps> = ({
     // tiap task yang punya anak mendapat chevron dropdown sendiri.
     const anakPeta = new Map<string, Task[]>();
     const backlogIds = new Set<string>();
-    for (const t of tasks) {
-      if (t.sprintId || (t.type || "").toLowerCase() === "epic") continue;
+    for (const t of backlog) {
+      if (!tampilIds.has(t.id)) continue;
       backlogIds.add(t.id);
       if (!t.parentId) continue;
       const wadah = anakPeta.get(t.parentId);
@@ -114,9 +129,9 @@ export const BacklogSection: React.FC<BacklogSectionProps> = ({
     // tercakup epik mana pun. Temuan lama E11 #689 ("hilang tanpa kabar")
     // yang baru diberi nomor: badge jumlah menghitung kartu seperti ini,
     // tapi sebelum #812 tidak satu pun pintu render yang menampilkannya.
-    const standaloneTasks = tersaring.filter(
+    const standaloneTasks = backlog.filter(
       (t) =>
-        (t.type || "").toLowerCase() !== "epic" &&
+        tampilIds.has(t.id) &&
         (!t.parentId || (!backlogIds.has(t.parentId) && !keturunanEpik.has(t.id)))
     );
     standaloneTasks.forEach((t) => dorong("standalone", t, getTaskDepth(t, tasks)));
@@ -127,15 +142,12 @@ export const BacklogSection: React.FC<BacklogSectionProps> = ({
       kelompok: peta,
       anakPeta,
       backlogIds,
+      cocokIds,
+      jumlahMandiri: tersaring.filter((task) => !keturunanEpik.has(task.id)).length,
     };
-  }, [tasks, search, priorityFilter]);
+  }, [tasks, search, priorityFilter, masterData]);
 
   const getTasksForParent = (parentId: string | null) => kelompok.get(parentId ?? "") ?? [];
-
-  // #689 butir (g) — "backlog kosong" dan "tidak ada yang cocok" adalah dua
-  // kabar yang berbeda; yang pertama berarti tidak ada kerja, yang kedua berarti
-  // saringannya terlalu sempit.
-  const adaSaringan = Boolean(search.trim()) || priorityFilter !== "All Priorities";
 
   let _draggablesRenderedCount = 0;
 
@@ -238,7 +250,7 @@ export const BacklogSection: React.FC<BacklogSectionProps> = ({
                   { id: "All Priorities", label: t("planning.allPriorities") },
                   ...masterData
                     .filter((m) => m.type === "priority")
-                    .map((p) => ({ id: p.label, label: p.label, icon: p.icon, color: p.color })),
+                    .map((p) => ({ id: p.code || p.label, label: p.label, icon: p.icon, color: p.color })),
                 ]}
                 type="priority"
                 masterData={masterData}
@@ -290,7 +302,7 @@ export const BacklogSection: React.FC<BacklogSectionProps> = ({
                 className="label-chip ml-auto text-[10px] leading-none font-normal px-1.5 py-1 rounded-md border"
                 style={gayaLabel(hexEpic)}
               >
-                {items.length}
+                {items.filter(({ task }) => cocokIds.has(task.id)).length}
               </div>
             </div>,
             ...(isExpanded
@@ -325,7 +337,7 @@ export const BacklogSection: React.FC<BacklogSectionProps> = ({
                 {t("planning.standaloneBacklog")}
               </span>
               <div className="ml-auto text-[10px] font-normal text-content-secondary bg-surface-muted px-1.5 py-1 rounded-md border border-border-panel-divider/60">
-                {items.length}
+                {jumlahMandiri}
               </div>
             </div>,
             ...(isExpanded ? items.map((i) => renderPohon(i.task, i.depth)) : []),
