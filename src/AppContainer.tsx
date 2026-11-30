@@ -3309,6 +3309,10 @@ function AppContainer() {
       try {
         data = await updateTask(selectedProject.id, taskId, updateData);
         if (data.status !== "success") throw new Error(data.message);
+        if (field === "status" && data.data) {
+          updateData = { ...updateData, ...data.data };
+          setTasks((prev) => prev.map((task) => (task.id === taskId ? { ...task, ...updateData } : task)));
+        }
       } finally {
         setIsUpdatingTask((prev) => ({ ...prev, [taskId]: false }));
       }
@@ -3321,7 +3325,7 @@ function AppContainer() {
           buatDetailFieldDiff("status", taskToUpdate.status, value) ||
           buatDetailStatusDiperbarui(String(value), taskToUpdate.status);
         await logActivity("task_status_updated", detail, taskId);
-        if (value === "Done") {
+        if (statusSelesai(updateData.status, masterData)) {
           await handleTaskCompletionDependencies(taskId);
         }
       } else if (field === "assigneeId") {
@@ -3347,7 +3351,15 @@ function AppContainer() {
       }
     } catch (e: any) {
       console.error(e);
-      setTasks(previousTasks || tasks); // Revert optimistic UI immediately
+      if (field === "status") {
+        setTasks((current) =>
+          current.map((task) =>
+            task.id === taskId ? { ...task, status: taskToUpdate.status } : task
+          )
+        );
+      } else {
+        setTasks(previousTasks || tasks);
+      }
       const errMessage = e?.message || "";
       const errCode = e?.data?.code || "";
       if (
@@ -3580,6 +3592,9 @@ function AppContainer() {
           );
         }
         throw new Error(data.message);
+      }
+      if (data.data) {
+        setTasks((prev) => prev.map((task) => (task.id === taskId ? { ...task, ...data.data } : task)));
       }
     } catch (e: any) {
       console.error(e);

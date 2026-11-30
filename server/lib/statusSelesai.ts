@@ -57,6 +57,18 @@ export function statusSelesai(status: unknown, masterData?: StatusMasterLike[] |
   return kumpulanTerminal(masterData).has(n);
 }
 
+const kalenderWib = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
+
+export function tanggalAkhirTransisi(
+  sebelum: unknown,
+  sesudah: unknown,
+  masterData: StatusMasterLike[],
+  sekarang = new Date()
+): string | undefined {
+  if (!statusSelesai(sesudah, masterData) || statusSelesai(sebelum, masterData)) return undefined;
+  return kalenderWib.format(sekarang);
+}
+
 export function statusSelesaiLamaSubstring(status: unknown): boolean {
   const s = normalisasiStatus(status);
   return (

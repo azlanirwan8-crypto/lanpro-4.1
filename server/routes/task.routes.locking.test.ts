@@ -90,12 +90,13 @@ const buatApp = () => {
  * `updateMengenai` menentukan berapa baris yang dikembalikan `RETURNING id` —
  * inilah yang membedakan "tersimpan" dari "kalah adu versi".
  */
-const jawabQuery = (opsi: { updateMengenai: number }) => {
+const jawabQuery = (opsi: { updateMengenai: number; task?: Partial<typeof TASK_LAMA> & { endDate?: string; type?: string } }) => {
   koneksiTiruan.query.mockImplementation(async (sql: string) => {
     if (/^UPDATE Tasks SET/i.test(sql.trim())) {
       return [opsi.updateMengenai > 0 ? [{ id: "task-1" }] : []];
     }
-    if (/FROM Tasks/i.test(sql)) return [[TASK_LAMA]];
+    if (/FROM Tasks WHERE parentId/i.test(sql)) return [[]];
+    if (/FROM Tasks/i.test(sql)) return [[{ ...TASK_LAMA, ...opsi.task }]];
     if (/FROM Users/i.test(sql)) return [[{ id: "user-1", uid: "user-1", role: "admin" }]];
     if (/FROM Projects/i.test(sql)) return [[{ id: "proyek-A", ownerId: "user-1" }]];
     return [[]];
@@ -198,5 +199,28 @@ describe("#65 optimistic locking benar-benar menolak konflik", () => {
       .send({ title: "Judul baru" });
 
     expect(res.status).toBe(200);
+  });
+  it.each([
+    { before: "To Do", after: "done", type: "task", stamps: true },
+    { before: "done", after: "done", type: "task", stamps: false },
+    { before: "done", after: "To Do", type: "task", stamps: false },
+    { before: "To Do", after: "done", type: "bug", stamps: false },
+  ])("#891 End Date pada $before → $after ($type)", async ({ before, after, type, stamps }) => {
+    jawabQuery({ updateMengenai: 1, task: { status: before, type, endDate: "2026-09-01" } });
+    const response = await request(buatApp())
+      .put("/api/projects/proyek-A/tasks/task-1")
+      .send({ status: after });
+
+    expect(response.status).toBe(200);
+    if (stamps) {
+      const hariIni = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date());
+      expect(response.body.data).toMatchObject({ status: "done", endDate: hariIni });
+      expect(koneksiTiruan.query).toHaveBeenCalledWith(
+        expect.stringMatching(/UPDATE Tasks SET status = \?, endDate = \?.*AND version = \?/i),
+        ["done", hariIni, "task-1", 7]
+      );
+    } else {
+      expect(response.body.data).not.toHaveProperty("endDate");
+    }
   });
 });

@@ -37,7 +37,7 @@ import { projectRepository } from "../repositories/project.repository";
 import { userRepository } from "../repositories/user.repository";
 import { qaRepository } from "../repositories/qa.repository";
 import { adalahWaterfall } from "../lib/methodology";
-import { statusSelesai } from "../lib/statusSelesai";
+import { statusSelesai, tanggalAkhirTransisi } from "../lib/statusSelesai";
 import { hitungTenggat } from "../lib/tenggat";
 import { cekPindahLingkupSprint } from "../lib/sprintLingkup";
 import { sprintRepository } from "../repositories/sprint.repository";
@@ -717,6 +717,9 @@ router.put(
         }
       }
 
+      const endDateToSave =
+        tanggalAkhirTransisi(oldTask.status, effectiveStatus, masterStatus) ?? endDate;
+
       const updates: { field: string; val: any }[] = [];
       const changedFields: any = {};
       const newValues: any = {};
@@ -741,7 +744,7 @@ router.put(
       checkUpdate("dueDate", dueDate);
       checkUpdate("storyPoints", storyPoints);
       checkUpdate("startDate", startDate);
-      checkUpdate("endDate", endDate);
+      checkUpdate("endDate", endDateToSave);
       checkUpdate("estimatedHours", estimatedHours);
       checkUpdate("loggedHours", loggedHours);
       checkUpdate("acceptanceCriteria", acceptanceCriteria);
@@ -767,7 +770,7 @@ router.put(
           id,
           projectId,
           updates,
-          version
+          version ?? (effectiveStatus !== undefined ? oldTask.version : undefined)
         );
         if (!updated) {
           optimisticLockingConflicts.inc();
