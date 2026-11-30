@@ -602,7 +602,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
                                     activeContextMenuTaskId={activeContextMenuTaskId}
                                     setActiveContextMenuTaskId={setActiveContextMenuTaskId}
                                     filterSnapshot={currentFilterSnapshot}
-                                    skipClientFiltering={useServerPaging}
+                                    skipClientFiltering={useServerPaging && !currentFilterSnapshot.search.trim()}
                                   />
                                 </tbody>
                               )}

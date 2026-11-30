@@ -110,6 +110,35 @@ describe("#689 keadaan kosong Issue List", () => {
     expect(await screen.findByTestId("isu-kosong-kosong")).toHaveTextContent("Belum ada isu");
   });
 
+  it("#864 menampilkan rantai hasil tanpa cabang lain pada halaman dari server", async () => {
+    const epic = tugas("epic", { title: "Onboarding NTB" });
+    const story = tugas("story", { parentId: epic.id, title: "Migrasi merchant" });
+    const match = tugas("match", { parentId: story.id, title: "Fixing experience merchant" });
+    const sibling = tugas("sibling", { parentId: epic.id, title: "Onboarding sistem scoring" });
+    const otherChild = tugas("other", { parentId: story.id, title: "Referral RME" });
+    render(
+      <IssueListView
+        {...props({
+          tasks: [epic, story, match, sibling, otherChild],
+          roots: [epic],
+          issueListMeta: { total: 1, page: 1, limit: 25, totalPages: 1 },
+        })}
+      />
+    );
+
+    const search = screen.getByPlaceholderText(/cari/i);
+    fireEvent.change(search, { target: { value: "fixing experience" } });
+    expect(await screen.findByText(match.title)).toBeInTheDocument();
+    expect(screen.getAllByText(epic.title)).not.toHaveLength(0);
+    expect(screen.getByText(story.title)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(sibling.title)).not.toBeInTheDocument());
+    expect(screen.queryByText(otherChild.title)).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: "" } });
+    expect(await screen.findByText(sibling.title)).toBeInTheDocument();
+    expect(screen.getByText(otherChild.title)).toBeInTheDocument();
+  });
+
   it("pencarian server kosong menampilkan pesan tidak cocok", async () => {
     const setIssueListSearch = jest.fn();
     const setIssueListPage = jest.fn();
