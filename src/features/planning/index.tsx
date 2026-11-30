@@ -230,33 +230,26 @@ export const PlanningView: React.FC<PlanningViewProps> = (props) => {
                   </div>
                 </div>
               ) : (
-                <div className="grid w-full min-w-0 items-center gap-x-2 gap-y-1 sm:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
+                <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
                   <h4
                     className="min-w-0 max-w-full break-words text-[11px] font-normal leading-4 text-content-strong sm:truncate"
                     title={task.title}
                   >
                     {task.title}
                   </h4>
-                  <div className="grid w-full max-w-[19rem] grid-cols-[minmax(0,6rem)_minmax(0,7.5rem)_1.25rem_minmax(0,3rem)] items-center gap-x-1.5">
-                    <div className="min-w-0">
+                  <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:shrink-0">
+                    <ChipTanggal tanggal={task.dueDate} />
+                    {task.priority && (
                       <LabelChip
                         kelompok="priority"
                         nilai={task.priority}
                         masterData={masterData}
                         ikon
-                        className="max-w-full whitespace-normal [overflow-wrap:anywhere]"
                       />
-                    </div>
-                    <div className="min-w-0">
-                      {sprintAktif ? renderSprintStatus(task) : (
-                        <LabelChip
-                          kelompok="status"
-                          nilai={task.status}
-                          masterData={masterData}
-                          className="max-w-full whitespace-normal [overflow-wrap:anywhere]"
-                        />
-                      )}
-                    </div>
+                    )}
+                    {sprintAktif ? renderSprintStatus(task) : (
+                      <LabelChip kelompok="status" nilai={task.status} masterData={masterData} />
+                    )}
                     {task.assigneeId ? (
                       <UserAvatar
                         uid={task.assigneeId}
@@ -266,7 +259,6 @@ export const PlanningView: React.FC<PlanningViewProps> = (props) => {
                     ) : (
                       <AvatarKosong className="w-5 h-5" />
                     )}
-                    <ChipTanggal tanggal={task.dueDate} className="justify-self-start" />
                   </div>
                 </div>
               )}
