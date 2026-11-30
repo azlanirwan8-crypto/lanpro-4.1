@@ -237,7 +237,7 @@ export const PlanningView: React.FC<PlanningViewProps> = (props) => {
                   >
                     {task.title}
                   </h4>
-                  <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:shrink-0">
+                  <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5 sm:shrink-0">
                     <ChipTanggal tanggal={task.dueDate} />
                     {task.priority && (
                       <LabelChip
