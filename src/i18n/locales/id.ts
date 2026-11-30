@@ -871,6 +871,13 @@ export const id = {
     roadmap: "Peta Jalan",
   },
   dashboard: {
+    coverageEmpty: "Belum ada data",
+    coverageDone: "Selesai",
+    coverageRemaining: "Tersisa",
+    coverageUnassigned: "Tanpa release",
+    coverageCounts: "{{done}} / {{total}} task selesai · {{percent}}% · {{epics}} Epic",
+    coverageSprint: "Cakupan Sprint",
+    coverageRelease: "Cakupan Release",
     greetingMorning: "Selamat Pagi",
     greetingAfternoon: "Selamat Siang",
     greetingEvening: "Selamat Sore",

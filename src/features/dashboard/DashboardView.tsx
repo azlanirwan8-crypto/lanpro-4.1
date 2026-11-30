@@ -59,6 +59,8 @@ import { useLingkupTugas } from "../../hooks/useLingkupTugas";
 import { adalahTugasMilikSaya } from "../../lib/tugasSaya";
 import { useProjectStore } from "../../store/stores";
 import { keadaanDashboard } from "./lib/keadaanDashboard";
+import { CoverageChart } from "./components/CoverageChart";
+import { summarizeCoverage } from "./lib/summarizeCoverage";
 
 export function DashboardView(props: DashboardViewProps) {
   const { t } = useTranslation();
@@ -131,6 +133,17 @@ export function DashboardView(props: DashboardViewProps) {
     tasksSemuaSprint: tasksDalamLingkup,
     sprintIdTerpilih,
   });
+
+  const coverage = useMemo(() => {
+    const projectId = props.selectedProject?.id;
+    const inProject = (item: { projectId: string }) => item.projectId === projectId;
+    return summarizeCoverage(
+      props.tasks.filter(inProject),
+      tasksDalamLingkup.filter(inProject),
+      props.sprints.filter(inProject),
+      props.masterData || []
+    );
+  }, [props.selectedProject?.id, props.tasks, props.sprints, props.masterData, tasksDalamLingkup]);
 
   // 1. KODE REFACTOR AGREGASI DATA (REACT / HELPER FUNCTION)
   const myPersonalMetrics = useMemo(() => {
@@ -1090,6 +1103,14 @@ export function DashboardView(props: DashboardViewProps) {
               </div>
 
               {/* #342 — Burndown sprint aktif (Ideal vs Remaining) */}
+              <div className="mt-5 border-t border-border-faint pt-4">
+                <CoverageChart
+                  title={t("dashboard.coverageSprint")}
+                  rows={coverage.sprints}
+                  onSelect={props.onSelectCoverageSprint && ((row) => props.onSelectCoverageSprint?.(row.id))}
+                />
+              </div>
+
               {burndownData && burndownData.length > 0 && (
                 <div className="mt-6 pt-5 border-t border-border-faint">
                   <h4 className="text-xs font-normal text-content-strong uppercase tracking-normal mb-3 flex items-center gap-2">
@@ -1162,6 +1183,14 @@ export function DashboardView(props: DashboardViewProps) {
                   </div>
                 </div>
               )}
+            </Card>
+
+            <Card variant="panel" className="p-5 shadow-2xs">
+              <CoverageChart
+                title={t("dashboard.coverageRelease")}
+                rows={coverage.releases}
+                onSelect={props.onSelectCoverageRelease && ((row) => props.onSelectCoverageRelease?.(row.releaseValues))}
+              />
             </Card>
 
             {/* Task Breakdown Grid (Jenis Task & Status Breakdown) */}

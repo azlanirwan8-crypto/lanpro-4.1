@@ -857,6 +857,13 @@ export const en = {
     roadmap: "Roadmap",
   },
   dashboard: {
+    coverageEmpty: "No data available",
+    coverageDone: "Done",
+    coverageRemaining: "Remaining",
+    coverageUnassigned: "No release",
+    coverageCounts: "{{done}} / {{total}} tasks done · {{percent}}% · {{epics}} Epics",
+    coverageSprint: "Sprint coverage",
+    coverageRelease: "Release coverage",
     greetingMorning: "Good Morning",
     greetingAfternoon: "Good Afternoon",
     greetingEvening: "Good Evening",
