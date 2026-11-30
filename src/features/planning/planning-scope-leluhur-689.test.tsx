@@ -107,3 +107,58 @@ describe("#689 lingkup Planning tidak boleh menyembunyikan tugas sendiri", () =>
     expect(screen.queryByText("Judul anak-orang")).not.toBeInTheDocument();
   });
 });
+
+describe("#890 edit status langsung pada kartu Sprint", () => {
+  const sprint = {
+    id: "s1", name: "Release 1.1.0", status: "planned",
+    startDate: new Date("2026-11-01"), endDate: new Date("2026-12-01"),
+  } as import("../../types").Sprint;
+
+  const pasang = (boleh: boolean, status: typeof sprint.status = "active") => {
+    const task = tugas("sprint-task", { sprintId: sprint.id, status: "To Do", assigneeId: MILIKKU });
+    const setSelectedTaskForDetail = jest.fn();
+    const updateTaskField = jest.fn(async (_id: string, _field: string, status: string) => {
+      rerender(<PlanningView {...planningProps} tasks={[{ ...task, status }]} />);
+    });
+    const planningProps = {
+      ...props,
+      tasks: [task],
+      sprints: [{ ...sprint, status }],
+      masterData: [
+        ...masterData,
+        { id: "done", type: "status", code: "done", label: "Done", order: 2 } as MasterData,
+      ],
+      expandedSprintId: sprint.id,
+      setSelectedTaskForDetail,
+      updateTaskField,
+      hasPermission: () => boleh,
+    };
+    const { rerender } = render(<PlanningView {...planningProps} />);
+    fireEvent.click(screen.getByText(/standalone tasks|tugas mandiri/i));
+    return { updateTaskField, setSelectedTaskForDetail };
+  };
+
+  it("simpan kode Master Data tanpa membuka detail dan perbarui ringkasan", async () => {
+    const { updateTaskField, setSelectedTaskForDetail } = pasang(true);
+    fireEvent.click(screen.getByRole("button", { name: "To Do" }));
+    fireEvent.click(screen.getByRole("option", { name: "Done" }));
+    expect(updateTaskField).toHaveBeenCalledWith("sprint-task", "status", "done");
+    expect(setSelectedTaskForDetail).not.toHaveBeenCalled();
+    expect(await screen.findByRole("button", { name: "Done" })).toBeInTheDocument();
+    expect(screen.getAllByText("1/1").length).toBeGreaterThan(0);
+  });
+
+  it.each(["planned", "completed"] as const)("status Sprint %s tetap label", (status) => {
+    const { updateTaskField } = pasang(true, status);
+    expect(screen.getByText("To Do")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "To Do" })).toBeNull();
+    expect(updateTaskField).not.toHaveBeenCalled();
+  });
+
+  it("menampilkan label saat izin edit ditolak", () => {
+    const { updateTaskField } = pasang(false);
+    expect(screen.getByText("To Do")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "To Do" })).toBeNull();
+    expect(updateTaskField).not.toHaveBeenCalled();
+  });
+});

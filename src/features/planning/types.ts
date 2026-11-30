@@ -1,4 +1,5 @@
 import { Task, Sprint, UserProfile, MasterData } from "../../types";
+import type { IssuePermissionContext } from "../issues/issuePermissions";
 
 export interface PlanningViewProps {
   tasks: Task[];
@@ -12,6 +13,9 @@ export interface PlanningViewProps {
    */
   user?: UserProfile | null;
   projectMembers: UserProfile[];
+  hasPermission?: IssuePermissionContext["hasPermission"];
+  updateTaskField?: (taskId: string, field: "status", value: string) => Promise<unknown>;
+  isUpdatingTask?: Record<string, boolean>;
   expandedSprintId: string | null;
   setExpandedSprintId: (id: string | null) => void;
   setSelectedTaskForDetail: (task: Task) => void;

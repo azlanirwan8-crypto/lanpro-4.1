@@ -345,6 +345,7 @@ export const StyledDropdown = ({
   cari,
   polos,
   tampilanForm,
+  alignEnd = false,
 }: {
   value: string;
   onChange: (val: string) => void;
@@ -371,6 +372,7 @@ export const StyledDropdown = ({
   polos?: boolean;
   /** Form menyediakan sendiri kelas kontrol melalui buttonClassName. */
   tampilanForm?: boolean;
+  alignEnd?: boolean;
 }) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -490,24 +492,26 @@ export const StyledDropdown = ({
       const viewportHeight = window.innerHeight;
       const dropdownHeight = Math.min(safeOptions.length * 36 + 20, 300);
       const spaceBelow = viewportHeight - rect.bottom;
+      const width = Math.max(rect.width, 160);
+      const left = alignEnd ? Math.max(0, rect.right - width) : rect.left;
 
       if (spaceBelow < dropdownHeight && rect.top > dropdownHeight) {
         setDropdownPos({
           bottom: viewportHeight - rect.top + 4,
-          left: rect.left,
-          width: Math.max(rect.width, 160),
+          left,
+          width,
           placement: "top",
         });
       } else {
         setDropdownPos({
           top: rect.bottom + 4,
-          left: rect.left,
-          width: Math.max(rect.width, 160),
+          left,
+          width,
           placement: "bottom",
         });
       }
     }
-  }, [isOpen, safeOptions.length]);
+  }, [isOpen, safeOptions.length, alignEnd]);
 
   /**
    * #815 — daftar ditutup oleh `pointerdown` di dokumen, bukan oleh lapisan
@@ -693,7 +697,7 @@ export const StyledDropdown = ({
                   tetap adalah sisi kirinya, supaya tidak melompat dari pemicunya.
                 */
               minWidth: dropdownPos.width,
-              width: "max-content",
+              width: alignEnd ? dropdownPos.width : "max-content",
               maxWidth: "min(28rem, 92vw)",
               zIndex: 10000,
             }}

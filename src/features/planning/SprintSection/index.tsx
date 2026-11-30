@@ -32,7 +32,7 @@ interface SprintSectionProps {
   projectMembers?: UserProfile[];
   expandedSprintId: string | null;
   setExpandedSprintId: (id: string) => void;
-  renderDraggableTask: (task: Task, index: number, variant: "card" | "row") => React.ReactNode;
+  renderDraggableTask: (task: Task, index: number, variant: "card" | "row", sprintAktif?: boolean) => React.ReactNode;
   handleStartSprint: (id: string) => void;
   handleCompleteSprint: (id: string) => void;
   handleDeleteSprint: (id: string) => void;
@@ -445,7 +445,7 @@ export const SprintSection: React.FC<SprintSectionProps> = ({
                                     <span className="w-4 shrink-0" aria-hidden />
                                   )}
                                   <div className="flex-1 min-w-0">
-                                    {renderDraggableTask(task, dndIndex, "row")}
+                                    {renderDraggableTask(task, dndIndex, "row", sprint.status === "active")}
                                   </div>
                                 </div>
                                 {terbuka && anak.map((a) => renderPohon(a, depth + 1))}

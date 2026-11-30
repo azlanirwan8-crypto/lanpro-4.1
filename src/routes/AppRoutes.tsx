@@ -372,6 +372,9 @@ const TampilanTerpilih: React.FC<AppRoutesProps> = (props) => {
             handleCompleteSprint={handleCompleteSprint}
             handleDeleteSprint={handleDeleteSprint}
             handleDragEndPlanning={handleDragEndPlanning}
+            hasPermission={hasPermission}
+            updateTaskField={props.updateTaskField}
+            isUpdatingTask={isUpdatingTask}
           />
         </div>
       );

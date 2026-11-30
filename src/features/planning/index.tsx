@@ -9,10 +9,10 @@ const Droppable = _Droppable as any;
 const Draggable = _Draggable as any;
 
 import { cn } from "../../lib/utils";
-import { gayaLabel, warnaDariMaster } from "../../lib/warnaLabel";
+import { cariMaster, gayaLabel, warnaDariMaster } from "../../lib/warnaLabel";
 import { Task } from "../../types";
 import { UserAvatar, AvatarKosong } from "../../components/ui/UserAvatar";
-import { LabelChip, ChipTanggal } from "../../components/ui/CommonComponents";
+import { LabelChip, ChipTanggal, StyledDropdown } from "../../components/ui/CommonComponents";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { PlanningViewProps } from "./types";
 import { usePlanning } from "./hooks";
@@ -23,6 +23,7 @@ import { useMobileAction } from "../../contexts/MobileActionContext";
 import { TugasScopeToggle } from "../../components/ui/TugasScopeToggle";
 import { useLingkupTugas } from "../../hooks/useLingkupTugas";
 import { tutupLeluhur } from "../../lib/tugasSaya";
+import { canEditIssue } from "../issues/issuePermissions";
 
 export const PlanningView: React.FC<PlanningViewProps> = (props) => {
   const { t } = useTranslation();
@@ -42,6 +43,9 @@ export const PlanningView: React.FC<PlanningViewProps> = (props) => {
     handleCompleteSprint,
     handleDeleteSprint,
     handleDragEndPlanning,
+    hasPermission,
+    updateTaskField,
+    isUpdatingTask,
     userRole,
     currentUserProfile,
     user,
@@ -109,7 +113,53 @@ export const PlanningView: React.FC<PlanningViewProps> = (props) => {
     return false;
   };
 
-  const renderDraggableTask = (task: Task, index: number, variant: "card" | "row" = "card") => {
+  const statusRequests = useRef(new Set<string>());
+  const statusOptions = masterData.flatMap(({ type, code, label, color, icon }) =>
+    type === "status" && code ? [{ id: code, label, color, icon }] : []
+  );
+
+  const renderSprintStatus = (task: Task) => {
+    const isOwner = task.assigneeId === user?.uid || task.reporterId === user?.uid;
+    if (
+      !hasPermission ||
+      !updateTaskField ||
+      !statusOptions.length ||
+      !hasPermission(userRole, "issueList", "update", isOwner, currentUserProfile?.permissions) ||
+      !canEditIssue(task, { userRole, currentUserProfile, user, hasPermission })
+    ) {
+      return <LabelChip kelompok="status" nilai={task.status} masterData={masterData} />;
+    }
+
+    const currentStatus = cariMaster(masterData, "status", task.status)?.code || task.status;
+    return (
+      <div
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+        onMouseDown={(event) => event.stopPropagation()}
+        onTouchStart={(event) => event.stopPropagation()}
+      >
+        <StyledDropdown
+          alignEnd
+          type="status"
+          masterData={masterData}
+          options={statusOptions}
+          value={currentStatus}
+          disabled={isUpdatingTask?.[task.id]}
+          onChange={async (status) => {
+            if (status === currentStatus || statusRequests.current.has(task.id)) return;
+            statusRequests.current.add(task.id);
+            try {
+              await updateTaskField(task.id, "status", status);
+            } finally {
+              statusRequests.current.delete(task.id);
+            }
+          }}
+        />
+      </div>
+    );
+  };
+
+  const renderDraggableTask = (task: Task, index: number, variant: "card" | "row" = "card", sprintAktif = false) => {
     const isDragDisabled = !canDragTask(task);
     // #564 — warna garis kiri & rona kartu datang dari MasterData, bukan kamus
     // Tailwind lokal: kartu = hex priority, baris = hex status.
@@ -196,7 +246,9 @@ export const PlanningView: React.FC<PlanningViewProps> = (props) => {
                         ikon
                       />
                     )}
-                    <LabelChip kelompok="status" nilai={task.status} masterData={masterData} />
+                    {sprintAktif ? renderSprintStatus(task) : (
+                      <LabelChip kelompok="status" nilai={task.status} masterData={masterData} />
+                    )}
                     {task.assigneeId ? (
                       <UserAvatar
                         uid={task.assigneeId}
