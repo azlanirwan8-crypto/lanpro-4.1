@@ -137,7 +137,7 @@ export const RingkasanSprint: React.FC<RingkasanSprintProps> = ({
         {kartu.map((k) => (
           <div
             key={k.kunci}
-            className="group bg-surface border border-border-panel-divider/80 rounded-lg px-2.5 py-2 flex items-center gap-2.5 min-w-0 transition-all duration-200 hover:-translate-y-px hover:shadow-xs hover:border-border-panel-divider"
+            className="group bg-surface border border-border-panel-divider/80 rounded-lg px-2.5 py-2 flex items-center gap-2 min-w-0 transition-all duration-200 hover:-translate-y-px hover:shadow-xs hover:border-border-panel-divider"
           >
             <div
               className={cn(
@@ -174,9 +174,9 @@ export const RingkasanSprint: React.FC<RingkasanSprintProps> = ({
               <div
                 key={b.uid || "tanpa-penanggung"}
                 data-testid="kartu-beban"
-                className="bg-surface-sunken/60 border border-border-panel-divider/70 rounded-lg px-3 py-2.5 flex flex-col gap-2 transition-all duration-200 hover:-translate-y-px hover:shadow-xs hover:border-border-panel-divider hover:bg-surface-sunken"
+                className="bg-surface-sunken/60 border border-border-panel-divider/70 rounded-lg px-2.5 py-1.5 flex flex-col gap-1.5 transition-all duration-200 hover:-translate-y-px hover:shadow-xs hover:border-border-panel-divider hover:bg-surface-sunken"
               >
-                <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex items-center gap-2 min-w-0">
                   {b.uid ? (
                     <UserAvatar uid={b.uid} members={projectMembers} size="md" />
                   ) : (
@@ -184,7 +184,7 @@ export const RingkasanSprint: React.FC<RingkasanSprintProps> = ({
                       <Users className="w-4 h-4 text-content-muted" />
                     </span>
                   )}
-                  <span className="flex-1 min-w-0 text-xs font-medium text-content-strong">
+                  <span className="flex-1 min-w-0 break-words text-[11px] font-normal leading-4 text-content-strong">
                     {b.nama}
                   </span>
                   <span className="text-[11px] font-semibold text-content-subtle tabular-nums shrink-0">

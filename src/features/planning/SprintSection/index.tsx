@@ -415,7 +415,7 @@ export const SprintSection: React.FC<SprintSectionProps> = ({
                             return (
                               <div key={task.id}>
                                 <div
-                                  className="mb-2 max-w-full overflow-hidden relative flex items-center gap-1"
+                                  className="mb-1.5 max-w-full overflow-hidden relative flex items-center gap-1"
                                   style={{
                                     paddingLeft: `${depth * 8}px`,
                                     borderLeft:
@@ -491,7 +491,7 @@ export const SprintSection: React.FC<SprintSectionProps> = ({
                                     return [
                                       <div
                                         key={`sprint-header-${epic.id}`}
-                                        className="label-edge flex items-center justify-between px-3 py-1.5 border border-l-4 border-border-panel-divider rounded-md mb-2 mt-2 first:mt-0 cursor-pointer hover:bg-surface-muted/60 transition-colors"
+                                        className="label-edge flex items-center justify-between px-2.5 py-1 border border-l-4 border-border-panel-divider rounded-md mb-1.5 mt-1.5 first:mt-0 cursor-pointer hover:bg-surface-muted/60 transition-colors"
                                         style={gayaLabel(hexEpic)}
                                         onClick={() => toggleExpand(sprint.id, `epic-${epic.id}`)}
                                       >
@@ -551,7 +551,7 @@ export const SprintSection: React.FC<SprintSectionProps> = ({
                                     return [
                                       <div
                                         key="sprint-header-standalone"
-                                        className="flex items-center justify-between px-3 py-1.5 bg-surface-muted/70 border border-border-panel-divider/60 rounded-md mb-2 mt-2 first:mt-0 cursor-pointer hover:bg-surface-muted transition-colors"
+                                        className="flex items-center justify-between px-2.5 py-1 bg-surface-muted/70 border border-border-panel-divider/60 rounded-md mb-1.5 mt-1.5 first:mt-0 cursor-pointer hover:bg-surface-muted transition-colors"
                                         onClick={() => toggleExpand(sprint.id, "standalone")}
                                       >
                                         <div className="flex items-center gap-2">

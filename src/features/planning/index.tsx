@@ -191,7 +191,7 @@ export const PlanningView: React.FC<PlanningViewProps> = (props) => {
                 !task.isBlocked && "label-edge label-wash",
                 variant === "card"
                   ? "group p-3 rounded-lg shadow-2xs cursor-pointer hover:shadow-xs hover:brightness-[0.985]"
-                  : "group flex items-center justify-between p-2.5 px-3 rounded-lg shadow-2xs cursor-pointer hover:brightness-[0.985]",
+                  : "group flex items-center px-2.5 py-1.5 rounded-lg shadow-2xs cursor-pointer hover:brightness-[0.985]",
                 task.isBlocked &&
                   "border-l-danger bg-danger/5 border-danger/30 ring-1 ring-danger/50",
                 snapshot.isDragging &&
@@ -230,13 +230,14 @@ export const PlanningView: React.FC<PlanningViewProps> = (props) => {
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center gap-3 w-full">
-                  <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                    <h4 className="text-xs font-medium text-content-strong truncate">
-                      {task.title}
-                    </h4>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                <div className="flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+                  <h4
+                    className="min-w-0 max-w-full break-words text-[11px] font-normal leading-4 text-content-strong sm:truncate"
+                    title={task.title}
+                  >
+                    {task.title}
+                  </h4>
+                  <div className="flex max-w-full flex-wrap items-center gap-1.5 sm:shrink-0">
                     <ChipTanggal tanggal={task.dueDate} />
                     {task.priority && (
                       <LabelChip
