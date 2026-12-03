@@ -10,8 +10,6 @@ import { lazyWithRetry } from "../lib/lazyWithRetry";
 // tetap potongan malas (#293). Memakainya di badan render tanpa helper ini
 // berarti satu filter O(n²) dievaluasi ulang setiap render.
 import { akarDaftar } from "../features/issues/lib/akarDaftar";
-import { DEFAULT_ISSUE_FILTER_SNAPSHOT, saveSessionFilters } from "../features/issues/lib/issueFilterSnapshot";
-import { adalahWaterfall } from "../lib/methodology";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useProjectStore } from "../store";
 
@@ -273,27 +271,9 @@ const TampilanTerpilih: React.FC<AppRoutesProps> = (props) => {
             projectMembers={projectMembers || []}
             activityLogs={activityLogs || []}
             selectedProject={selectedProject}
-            onSelectCoverageSprint={
-              !adalahWaterfall(selectedProject?.category) &&
-              hasPermission(effectiveRole, "sprints", "read", false, currentUserProfile?.permissions)
-                ? (id) => {
-                    setExpandedSprintId(id);
-                    setCurrentView("sprints");
-                  }
-                : undefined
-            }
-            onSelectCoverageRelease={
-              selectedProject &&
+            canViewCoverageIssues={
+              Boolean(selectedProject) &&
               hasPermission(effectiveRole, "list", "read", false, currentUserProfile?.permissions)
-                ? (values) => {
-                    saveSessionFilters(selectedProject.id, {
-                      ...DEFAULT_ISSUE_FILTER_SNAPSHOT,
-                      filters: { release: values },
-                    });
-                    useProjectStore.getState().setLingkupTugas("all");
-                    setCurrentView("list");
-                  }
-                : undefined
             }
             setCurrentView={setCurrentView}
             setSelectedTaskForDetail={setSelectedTaskForDetail}

@@ -1,17 +1,24 @@
 import type { MasterData, Sprint, Task } from "../../../types";
 import { kunciJenisIsu } from "../../../lib/jenisIsu";
 import { statusSelesai } from "../../../lib/statusSelesai";
-import { cariMaster } from "../../../lib/warnaLabel";
+import { cariMaster, warnaDariMaster } from "../../../lib/warnaLabel";
+
+export interface CoverageSegment {
+  key: string;
+  label: string;
+  color: string;
+  issues: Task[];
+}
 
 export interface CoverageRow {
   id: string;
   label: string;
   status?: Sprint["status"];
   isUnassigned?: boolean;
-  releaseValues: string[];
   total: number;
   done: number;
   epics: number;
+  segments: CoverageSegment[];
 }
 
 export function summarizeCoverage(
@@ -48,21 +55,41 @@ export function summarizeCoverage(
   };
 
   const group = (id: string, label: string, status?: Sprint["status"]) => ({
-    id, label, status, total: 0, done: 0, epicIds: new Set<string>(), releaseValues: new Set<string>(),
+    id, label, status, total: 0, done: 0, epicIds: new Set<string>(),
+    issues: [] as Task[],
   });
   const add = (row: ReturnType<typeof group>, task: Task) => {
     const epic = nearestEpic(task);
     if (epic) row.epicIds.add(epic);
     if (epicIds.has(task.id)) return;
+    row.issues.push(task);
     row.total += 1;
-    if (statusSelesai(task.status, masterData)) row.done += 1;
+    if (statusSelesai(task.status, masterData)) row.done++;
   };
-  const finish = ({ epicIds, releaseValues, ...row }: ReturnType<typeof group>): CoverageRow => ({
-    ...row,
-    epics: epicIds.size,
-    releaseValues: [...releaseValues],
-    isUnassigned: row.id === "unassigned",
-  });
+  const finish = ({ epicIds, issues, ...row }: ReturnType<typeof group>): CoverageRow => {
+    const segments = new Map<string, CoverageSegment>();
+    const epics = [...epicIds].flatMap((id) => taskById.get(id) ?? []);
+    for (const issue of [...epics, ...issues]) {
+      const key = kunciJenisIsu(masterData, issue.type);
+      const existing = segments.get(key);
+      if (existing) {
+        existing.issues.push(issue);
+      } else {
+        segments.set(key, {
+          key,
+          label: cariMaster(masterData, "issue_type", issue.type)?.label ?? issue.type ?? "",
+          color: warnaDariMaster(masterData, "issue_type", issue.type),
+          issues: [issue],
+        });
+      }
+    }
+    return {
+      ...row,
+      epics: epicIds.size,
+      isUnassigned: row.id === "unassigned",
+      segments: [...segments.values()].sort((a, b) => a.label.localeCompare(b.label)),
+    };
+  };
 
   const sprintRows = new Map(sprints.map((sprint) => [sprint.id, group(sprint.id, sprint.name, sprint.status)]));
   const seenSprintTasks = new Set<string>();
@@ -75,13 +102,11 @@ export function summarizeCoverage(
 
   const releaseRows = new Map<string, ReturnType<typeof group>>();
   for (const task of taskById.values()) {
-    const raw = task.release || "";
-    const release = raw.trim();
+    const release = (task.release || "").trim();
     if (!release && epicIds.has(task.id)) continue;
     const master = cariMaster(masterData, "release", release);
     const id = release ? "release-" + (master?.code || master?.label || release).trim().toLowerCase() : "unassigned";
     const existing = releaseRows.get(id) ?? group(id, master?.label || release);
-    if (release) existing.releaseValues.add(raw);
     add(existing, task);
     releaseRows.set(id, existing);
   }

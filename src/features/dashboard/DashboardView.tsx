@@ -144,6 +144,8 @@ export function DashboardView(props: DashboardViewProps) {
       props.masterData || []
     );
   }, [props.selectedProject?.id, props.tasks, props.sprints, props.masterData, tasksDalamLingkup]);
+  const coverageRows = [...coverage.sprints, ...coverage.releases];
+  const coverageMaximum = coverageRows.reduce((max, row) => Math.max(max, row.total + row.epics), 1);
 
   // 1. KODE REFACTOR AGREGASI DATA (REACT / HELPER FUNCTION)
   const myPersonalMetrics = useMemo(() => {
@@ -952,12 +954,139 @@ export function DashboardView(props: DashboardViewProps) {
           </div>
         )}
 
-        {/* Real-time Dashboard Panels Grid Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start text-left">
-          {/* Main Column: Left Area */}
-          <div className="lg:col-span-8 space-y-6">
-            {/* Sprint Velocity & Progress Chart */}
-            <Card variant="panel" hoverLift className="p-5 shadow-2xs">
+        <div className="space-y-6 text-left">
+          <div className="grid gap-6 md:grid-cols-2">
+            {([["sprint", coverage.sprints], ["release", coverage.releases]] as const).map(([kind, rows]) => (
+              <Card key={kind} variant="panel" className="min-w-0 p-5">
+                <CoverageChart
+                  key={props.selectedProject?.id}
+                  title={t(kind === "sprint" ? "dashboard.coverageSprint" : "dashboard.coverageRelease")}
+                  rows={rows}
+                  maximum={coverageMaximum}
+                  canViewIssues={Boolean(props.canViewCoverageIssues)}
+                />
+              </Card>
+            ))}
+          </div>
+          <div className="grid gap-6 lg:grid-cols-3">
+            {/* Priority Breakdown */}
+            <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
+                <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
+                  <Zap className="w-4 h-4 text-warning-text" />
+                  {t("dashboard.priorityBreakdown")}
+                </h3>
+                <button
+                  onClick={() => props.setCurrentView("board")}
+                  className="text-xs font-medium text-primary hover:underline inline-flex items-center min-h-11 py-2"
+                >
+                  {t("dashboard.filter")}
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {priorityData.map((p, idx) => {
+                  const pct = totalTasks ? Math.round((p.value / totalTasks) * 100) : 0;
+                  const color =
+                    p.name === "Highest" || p.name === "High"
+                      ? "#ef4444"
+                      : p.name === "Medium"
+                        ? "#f59e0b"
+                        : "#3b82f6";
+                  return (
+                    <div key={idx} className="space-y-1">
+                      <div className="flex justify-between text-xs font-medium">
+                        <span className="text-content-body flex items-center gap-1.5">
+                          <span
+                            className="w-2 h-2 rounded-full"
+                            style={{ backgroundColor: color }}
+                          />
+                          {t("rakit.priorityOf", { nama: p.name })}
+                        </span>
+                        <span className="text-content-strong font-medium">
+                          {p.value} ({pct}%)
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
+                          style={{ width: `${pct}%`, backgroundColor: color }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+
+            {/* Blocked & Overdue Watchlist */}
+            <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
+                <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-danger-text" />
+                  {t("dashboard.blockedOverdueTitle")}
+                </h3>
+                <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-2 py-[3px] rounded border border-danger/30">
+                  {t("dashboard.needAction", { count: blockedTasks.length + overdueTasks.length })}
+                </span>
+              </div>
+
+              <div className="space-y-2.5 max-h-[290px] overflow-y-auto custom-scrollbar pr-1">
+                {[...blockedTasks, ...overdueTasks].map((issue, idx) => (
+                  <button
+                    type="button"
+                    key={idx}
+                    onClick={() => {
+                      props.setSelectedTaskForDetail(issue);
+                      props.setIsTaskDetailModalOpen(true);
+                    }}
+                    className="dashboard-task-card w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary p-3 rounded-lg border border-border-divider bg-surface-sunken/50 hover:bg-surface hover:border-primary/30 transition cursor-pointer flex items-center justify-between gap-3 shadow-2xs group"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span className="text-[11px] font-mono font-normal text-content-subtle uppercase">
+                          {issue.key}
+                        </span>
+                        {issue.isBlocked && (
+                          <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-1.5 py-0.5 rounded border border-danger/30">
+                            BLOCKED
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-xs font-medium text-content-strong truncate mt-0.5 group-hover:text-primary transition">
+                        {issue.title}
+                      </span>
+                    </span>
+                    <ArrowUpRight className="w-4 h-4 text-content-subtle group-hover:text-primary transition shrink-0" />
+                  </button>
+                ))}
+                {blockedTasks.length === 0 && overdueTasks.length === 0 && (
+                  <div className="py-4 text-center text-xs text-content-subtle italic">
+                    {t("dashboard.noBlockedOverdue")}
+                  </div>
+                )}
+              </div>
+            </Card>
+
+            {/* Sidebar Widgets Stack for remaining tools */}
+            <SidebarWidgetsStack
+              myActiveTasks={inProgressTasks}
+              blockedTasks={blockedTasks}
+              overdueTasks={overdueTasks}
+              dueSoonTasks={dueSoonTasks}
+              meetings={meetings}
+              documents={documents}
+              activityLogs={props.activityLogs || []}
+              projectMembers={props.projectMembers || []}
+              setSelectedTaskForDetail={props.setSelectedTaskForDetail}
+              setIsTaskDetailModalOpen={props.setIsTaskDetailModalOpen}
+              setCurrentView={props.setCurrentView}
+            />
+          </div>
+          <div className="space-y-6">
+            <details>
+              <summary className="cursor-pointer text-sm font-medium">{t("dashboard.sprintDetails")}</summary>
+              <Card variant="panel" hoverLift className="p-5 shadow-2xs">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
                 <div>
                   <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
@@ -1103,13 +1232,6 @@ export function DashboardView(props: DashboardViewProps) {
               </div>
 
               {/* #342 — Burndown sprint aktif (Ideal vs Remaining) */}
-              <div className="mt-5 border-t border-border-faint pt-4">
-                <CoverageChart
-                  title={t("dashboard.coverageSprint")}
-                  rows={coverage.sprints}
-                  onSelect={props.onSelectCoverageSprint && ((row) => props.onSelectCoverageSprint?.(row.id))}
-                />
-              </div>
 
               {burndownData && burndownData.length > 0 && (
                 <div className="mt-6 pt-5 border-t border-border-faint">
@@ -1183,15 +1305,8 @@ export function DashboardView(props: DashboardViewProps) {
                   </div>
                 </div>
               )}
-            </Card>
-
-            <Card variant="panel" className="p-5 shadow-2xs">
-              <CoverageChart
-                title={t("dashboard.coverageRelease")}
-                rows={coverage.releases}
-                onSelect={props.onSelectCoverageRelease && ((row) => props.onSelectCoverageRelease?.(row.releaseValues))}
-              />
-            </Card>
+              </Card>
+            </details>
 
             {/* Task Breakdown Grid (Jenis Task & Status Breakdown) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1601,122 +1716,6 @@ export function DashboardView(props: DashboardViewProps) {
             </Card>
           </div>
 
-          {/* Right Column: Priority Distribution & Watchlist */}
-          <div className="lg:col-span-4 space-y-6">
-            {/* Priority Breakdown */}
-            <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
-                <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-warning-text" />
-                  {t("dashboard.priorityBreakdown")}
-                </h3>
-                <button
-                  onClick={() => props.setCurrentView("board")}
-                  className="text-xs font-medium text-primary hover:underline inline-flex items-center min-h-11 py-2"
-                >
-                  {t("dashboard.filter")}
-                </button>
-              </div>
-
-              <div className="space-y-3">
-                {priorityData.map((p, idx) => {
-                  const pct = totalTasks ? Math.round((p.value / totalTasks) * 100) : 0;
-                  const color =
-                    p.name === "Highest" || p.name === "High"
-                      ? "#ef4444"
-                      : p.name === "Medium"
-                        ? "#f59e0b"
-                        : "#3b82f6";
-                  return (
-                    <div key={idx} className="space-y-1">
-                      <div className="flex justify-between text-xs font-medium">
-                        <span className="text-content-body flex items-center gap-1.5">
-                          <span
-                            className="w-2 h-2 rounded-full"
-                            style={{ backgroundColor: color }}
-                          />
-                          {t("rakit.priorityOf", { nama: p.name })}
-                        </span>
-                        <span className="text-content-strong font-medium">
-                          {p.value} ({pct}%)
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
-                          style={{ width: `${pct}%`, backgroundColor: color }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-
-            {/* Blocked & Overdue Watchlist */}
-            <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
-                <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-danger-text" />
-                  {t("dashboard.blockedOverdueTitle")}
-                </h3>
-                <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-2 py-[3px] rounded border border-danger/30">
-                  {t("dashboard.needAction", { count: blockedTasks.length + overdueTasks.length })}
-                </span>
-              </div>
-
-              <div className="space-y-2.5 max-h-[290px] overflow-y-auto custom-scrollbar pr-1">
-                {[...blockedTasks, ...overdueTasks].map((issue, idx) => (
-                  <button
-                    type="button"
-                    key={idx}
-                    onClick={() => {
-                      props.setSelectedTaskForDetail(issue);
-                      props.setIsTaskDetailModalOpen(true);
-                    }}
-                    className="dashboard-task-card w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary p-3 rounded-lg border border-border-divider bg-surface-sunken/50 hover:bg-surface hover:border-primary/30 transition cursor-pointer flex items-center justify-between gap-3 shadow-2xs group"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="text-[11px] font-mono font-normal text-content-subtle uppercase">
-                          {issue.key}
-                        </span>
-                        {issue.isBlocked && (
-                          <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-1.5 py-0.5 rounded border border-danger/30">
-                            BLOCKED
-                          </span>
-                        )}
-                      </span>
-                      <span className="block text-xs font-medium text-content-strong truncate mt-0.5 group-hover:text-primary transition">
-                        {issue.title}
-                      </span>
-                    </span>
-                    <ArrowUpRight className="w-4 h-4 text-content-subtle group-hover:text-primary transition shrink-0" />
-                  </button>
-                ))}
-                {blockedTasks.length === 0 && overdueTasks.length === 0 && (
-                  <div className="py-4 text-center text-xs text-content-subtle italic">
-                    {t("dashboard.noBlockedOverdue")}
-                  </div>
-                )}
-              </div>
-            </Card>
-
-            {/* Sidebar Widgets Stack for remaining tools */}
-            <SidebarWidgetsStack
-              myActiveTasks={inProgressTasks}
-              blockedTasks={blockedTasks}
-              overdueTasks={overdueTasks}
-              dueSoonTasks={dueSoonTasks}
-              meetings={meetings}
-              documents={documents}
-              activityLogs={props.activityLogs || []}
-              projectMembers={props.projectMembers || []}
-              setSelectedTaskForDetail={props.setSelectedTaskForDetail}
-              setIsTaskDetailModalOpen={props.setIsTaskDetailModalOpen}
-              setCurrentView={props.setCurrentView}
-            />
-          </div>
         </div>
       </div>
     </div>

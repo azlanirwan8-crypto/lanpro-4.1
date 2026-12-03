@@ -7,8 +7,7 @@ export interface DashboardViewProps {
   activityLogs: ActivityLog[];
   selectedProject: Project | null;
   setCurrentView: (view: any) => void;
-  onSelectCoverageSprint?: (id: string) => void;
-  onSelectCoverageRelease?: (values: string[]) => void;
+  canViewCoverageIssues?: boolean;
   setSelectedTaskForDetail: (task: Task) => void;
   setIsTaskDetailModalOpen: (isOpen: boolean) => void;
   userRole?: string | null;
