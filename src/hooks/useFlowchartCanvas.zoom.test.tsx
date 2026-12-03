@@ -85,6 +85,15 @@ describe("useFlowchartCanvas — zoom papan (#528)", () => {
 
   it("Ctrl+gulir dan cubit trackpad ikut memzoomkan", () => {
     const t = setup();
+    t.gulir(8);
+    t.gulir(72);
+    expect(t.zoom).toBe(0.9);
+    t.gulir(-8, { ctrlKey: true });
+    expect(t.zoom).toBeGreaterThan(0.9);
+  });
+
+  it("Ctrl+wheel memzoomkan pada langkah besar", () => {
+    const t = setup();
     t.gulir(-100, { ctrlKey: true });
     expect(t.zoom).toBeGreaterThan(0.9);
   });

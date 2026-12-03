@@ -313,6 +313,8 @@ export function useFlowchartCanvas() {
   useEffect(() => {
     if (!kanvas) return;
     const container = kanvas;
+    let lastScroll = -Infinity;
+    let panGesture = false;
 
     const handleWheel = (e: WheelEvent) => {
       // Prevent browser default scroll/zoom
@@ -326,7 +328,10 @@ export function useFlowchartCanvas() {
         setPanOffset((prev) => ({ x: prev.x - (e.deltaY || e.deltaX) * 0.8, y: prev.y }));
         return;
       }
-      if (e.deltaX && !e.ctrlKey && !e.metaKey) {
+      if (e.timeStamp - lastScroll > 180) panGesture = false;
+      lastScroll = e.timeStamp;
+      if (e.deltaX || (e.deltaMode === 0 && Math.abs(e.deltaY) < 50)) panGesture = true;
+      if ((panGesture || e.altKey) && !e.ctrlKey && !e.metaKey) {
         // Dua jari trackpad yang bergerak menyamping: geser, bukan zoom.
         setPanOffset((prev) => ({
           x: prev.x - e.deltaX * 0.8,
