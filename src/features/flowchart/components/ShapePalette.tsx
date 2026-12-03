@@ -235,7 +235,7 @@ const ShapePaletteBati: React.FC<ShapePaletteProps> = ({
               </button>
 
               {isExpanded && (
-                <div className="flex flex-col gap-1 mt-1 px-0.5">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(36px,1fr))] gap-1 mt-1 px-0.5 pb-6">
                   {filteredItems.map((item) => (
                     <button
                       key={item.type}
@@ -267,13 +267,13 @@ const ShapePaletteBati: React.FC<ShapePaletteProps> = ({
                           closePalette();
                         }
                       }}
-                      className="flex items-center gap-1.5 p-1.5 bg-surface hover:bg-primary/10 border border-border-faint hover:border-primary/30 text-left rounded-lg transition-all group pointer-events-auto w-full min-w-0"
-                      title={t("flowchart.tambahKeKanvas", { bentuk: item.name })}
+                      className="group/shape relative flex h-9 items-center justify-center rounded hover:bg-primary/10 focus-visible:ring-1 focus-visible:ring-primary"
+                      aria-label={t("flowchart.tambahKeKanvas", { bentuk: item.name })}
                     >
-                      <div className="w-7 h-7 flex items-center justify-center shrink-0 border border-border-faint rounded-md bg-surface-sunken/30 group-hover:bg-primary/10 group-hover:border-primary/30 transition-all">
+                      <div className="flex size-7 items-center justify-center">
                         {renderMiniPreviewIcon(item.type)}
                       </div>
-                      <div className="min-w-0 flex-1">
+                      <div className="pointer-events-none absolute top-full z-10 hidden w-max max-w-36 rounded bg-surface px-2 py-1 text-left shadow-md group-hover/shape:block group-focus-visible/shape:block">
                         <p className="text-[11px] font-medium text-content-body leading-tight group-hover:text-primary transition-colors">
                           {item.name}
                         </p>
