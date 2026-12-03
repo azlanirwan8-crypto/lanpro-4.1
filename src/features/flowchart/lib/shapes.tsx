@@ -180,13 +180,13 @@ export function renderCustomSvgShape(
 export function renderMiniPreviewIcon(type: string) {
   const commonProps = {
     className:
-      "w-8 h-8 text-indigo-500 fill-indigo-50 stroke-indigo-400 transition-colors duration-150",
+      "w-8 h-8 text-content-body fill-none stroke-current",
     viewBox: "0 0 100 100",
   };
   const elementProps = {
-    fill: "rgba(99, 102, 241, 0.08)",
+    fill: "none",
     stroke: "currentColor",
-    strokeWidth: 3,
+    strokeWidth: 1.25,
     vectorEffect: "non-scaling-stroke",
   };
 
@@ -198,7 +198,7 @@ export function renderMiniPreviewIcon(type: string) {
     renderAzurePreviewIcon(type, commonProps, elementProps) ||
     renderBpmnPreviewIcon(type, commonProps, elementProps) ||
     renderEkstraPreviewIcon(type, commonProps, elementProps) || (
-      <div className="w-5 h-5 bg-indigo-500 rounded-sm" />
+      <div className="w-5 h-5 border border-border-panel-divider rounded-sm" />
     )
   );
 }
