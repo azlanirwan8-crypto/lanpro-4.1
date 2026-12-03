@@ -1085,13 +1085,20 @@ export const FlowchartEdges: React.FC<FlowchartEdgesProps> = ({
                       }}
                     >
                       <rect
-                        x={titik.x - 7}
-                        y={titik.y - 7}
-                        width="14"
-                        height="14"
+                        x={titik.x - 12 / zoomLevel}
+                        y={titik.y - 12 / zoomLevel}
+                        width={24 / zoomLevel}
+                        height={24 / zoomLevel}
+                        fill="transparent"
+                      />
+                      <rect
+                        x={titik.x - 5 / zoomLevel}
+                        y={titik.y - 5 / zoomLevel}
+                        width={10 / zoomLevel}
+                        height={10 / zoomLevel}
                         fill="var(--color-surface, #fff)"
                         stroke="currentColor"
-                        strokeWidth="1.5"
+                        strokeWidth={1.5 / zoomLevel}
                         className="text-violet-600"
                       />
                     </g>

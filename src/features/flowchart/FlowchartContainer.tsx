@@ -1971,13 +1971,29 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
   useEffect(() => {
     if (!berinteraksi) return;
 
+    let frame = 0;
+    let latest: MouseEvent | undefined;
+    const flushPan = () => {
+      frame = 0;
+      if (latest) mouseMoveHandlerRef.current?.(latest);
+      latest = undefined;
+    };
     const onGlobalMouseMove = (e: MouseEvent) => {
+      if (isPanning) {
+        latest = e;
+        if (!frame) frame = requestAnimationFrame(flushPan);
+        return;
+      }
       if (mouseMoveHandlerRef.current) {
         mouseMoveHandlerRef.current(e);
       }
     };
 
     const onGlobalMouseUp = () => {
+      if (frame) {
+        cancelAnimationFrame(frame);
+        flushPan();
+      }
       if (mouseUpHandlerRef.current) {
         mouseUpHandlerRef.current();
       }
@@ -1989,9 +2005,10 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
 
     return () => {
       window.removeEventListener("mousemove", onGlobalMouseMove, { capture: true });
+      cancelAnimationFrame(frame);
       window.removeEventListener("mouseup", onGlobalMouseUp, { capture: true });
     };
-  }, [berinteraksi]);
+  }, [berinteraksi, isPanning]);
 
   // Item #519 — peta kanvas yang isinya belum sampai ke basis data.
   //
@@ -3809,14 +3826,7 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
     // dioptimasi, 298 ms sebelum itu). HUD koordinat yang dulu membaca nilai
     // ini sudah disembunyikan ("HIDDEN AS REQUESTED" di blok bawah), jadi tidak
     // ada tampilan yang berubah.
-    if (connectSourceId && canvasContainerRef.current) {
-      const rect = canvasContainerRef.current.getBoundingClientRect();
-      const relativeX = e.clientX - rect.left;
-      const relativeY = e.clientY - rect.top;
-      const boardX = Math.round((relativeX - panOffset.x) / zoomLevel);
-      const boardY = Math.round((relativeY - panOffset.y) / zoomLevel);
-      setHoverCoords({ x: boardX, y: boardY });
-    }
+    // Pratinjau sambungan mengikuti listener per frame di efek seretSambung.
 
     if (marqueeBox) {
       setMarqueeBox((prev) =>
@@ -4156,12 +4166,21 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
 
   /** Bentuk paling atas yang memuat sebuah titik ruang papan; null bila kosong. */
   const bentukDiTitik = (x: number, y: number) => {
+    let nearest: string | null = null;
+    let distance = 8 / zoomLevel;
     for (let i = nodes.length - 1; i >= 0; i--) {
       const n = nodes[i];
       if (x >= n.x && x <= n.x + (n.width || 130) && y >= n.y && y <= n.y + (n.height || 70))
         return n.id;
+      const dx = Math.max(n.x - x, x - n.x - (n.width || 130), 0);
+      const dy = Math.max(n.y - y, y - n.y - (n.height || 70), 0);
+      const gap = Math.hypot(dx, dy);
+      if (gap < distance) {
+        distance = gap;
+        nearest = n.id;
+      }
     }
-    return null;
+    return nearest;
   };
 
   /**
@@ -4423,6 +4442,8 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
   };
 
   const handleDeleteSelected = () => {
+    if (!isWorkspaceEditable) return;
+    if (selectedEdgeId) return handlePutuskanGaris();
     if (selectedNodeId) {
       const updatedNodes = nodes.filter((n) => n.id !== selectedNodeId);
       const updatedEdges = edges.filter(
@@ -4444,12 +4465,6 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
       recordHistory(updatedNodes, updatedEdges);
       setCopiedNodes([]);
       toast.success(t("toast.nodesDeleted", { count: copiedIds.length }));
-    } else if (selectedEdgeId) {
-      const updatedEdges = edges.filter((edge) => edge.id !== selectedEdgeId);
-      setEdges(updatedEdges);
-      recordHistory(nodes, updatedEdges);
-      setSelectedEdgeId(null);
-      toast.success(t("toast.connectionCancelled"));
     } else {
       toast.info(t("toast.pickShapeToDelete"));
     }
