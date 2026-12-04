@@ -546,16 +546,15 @@ describe("FlowchartView", () => {
     // Tombol tengah: menggeser papan, tidak menggambar kotak.
     fireEvent.mouseDown(kanvas, { clientX: 300, clientY: 200, button: 1 });
     fireEvent.mouseMove(window, { clientX: 240, clientY: 150 });
-    expect(kanvas.style.backgroundPosition).toBe("-10px 0px");
+    await waitFor(() => expect(kanvas.style.backgroundPosition).toBe("-10px 0px"));
     expect(kotakSeleksi()).toBeNull();
     fireEvent.mouseUp(window);
 
     // Spasi-tahan: juga menggeser papan, walau tombolnya kiri.
-    const sesudahGeser = kanvas.style.backgroundPosition;
     fireEvent.keyDown(window, { code: "Space", key: " " });
     fireEvent.mouseDown(kanvas, { clientX: 300, clientY: 200, button: 0 });
     fireEvent.mouseMove(window, { clientX: 340, clientY: 240 });
-    expect(kanvas.style.backgroundPosition).not.toBe(sesudahGeser);
+    await waitFor(() => expect(kanvas.style.backgroundPosition).toBe("30px 40px"));
     expect(kotakSeleksi()).toBeNull();
     fireEvent.mouseUp(window);
     fireEvent.keyUp(window, { code: "Space", key: " " });
