@@ -10,8 +10,18 @@ const row: CoverageRow = {
   done: 1,
   epics: 1,
   segments: [
-    { key: "epic", label: "Epic", color: "#653cad", issues: [{ id: "e", title: "Checkout" } as Task] },
-    { key: "task", label: "Task", color: "#275390", issues: [{ id: "t", title: "Update form" } as Task] },
+    {
+      key: "epic",
+      label: "Epic",
+      color: "#653cad",
+      issues: [{ id: "e", title: "Checkout" } as Task],
+    },
+    {
+      key: "task",
+      label: "Task",
+      color: "#275390",
+      issues: [{ id: "t", title: "Update form" } as Task],
+    },
   ],
 };
 
@@ -28,5 +38,15 @@ it("opens the matching issue list from a segment in the Release chart", () => {
 it("keeps the chart visible without giving users without issue access a drilldown", () => {
   render(<CoverageChart title="Cakupan Release" rows={[row]} maximum={4} canViewIssues={false} />);
   expect(screen.getByRole("img", { name: "Release One · Epic · 1" })).toBeInTheDocument();
+  expect(screen.queryByRole("button")).not.toBeInTheDocument();
+});
+
+it("labels the numeric scale and keeps empty groups on the horizontal axis", () => {
+  const empty = { ...row, id: "empty", label: "Sprint without issues", segments: [] };
+  render(<CoverageChart title="Cakupan Sprint" rows={[empty]} maximum={6} canViewIssues />);
+  expect(screen.getByText("0")).toHaveStyle({ top: "100%" });
+  expect(screen.getByText("4")).toHaveStyle({ top: "50%" });
+  expect(screen.getByText("8")).toHaveStyle({ top: "0%" });
+  expect(screen.getByText("Sprint without issues")).toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });
