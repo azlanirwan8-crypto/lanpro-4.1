@@ -17,13 +17,7 @@ export const ISSUE_FILTER_FIELDS = [
 
 export type IssueFilterField = (typeof ISSUE_FILTER_FIELDS)[number];
 
-export const ISSUE_DATE_FIELDS = [
-  "startDate",
-  "endDate",
-  "dueDate",
-  "updated",
-  "created",
-] as const;
+const ISSUE_DATE_FIELDS = ["startDate", "endDate", "dueDate", "updated", "created"] as const;
 
 export type IssueDateField = (typeof ISSUE_DATE_FIELDS)[number];
 

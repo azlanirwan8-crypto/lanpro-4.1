@@ -83,7 +83,9 @@ export const IssueColumnFilter: React.FC<IssueColumnFilterProps> = ({
         if (response?.status !== "success" || !Array.isArray(response.data)) {
           throw new Error(response?.message || "Filter options could not be loaded");
         }
-        setOptions(response.data.filter((value: unknown): value is string => typeof value === "string"));
+        setOptions(
+          response.data.filter((value: unknown): value is string => typeof value === "string")
+        );
       })
       .catch((cause) => {
         if (requestId !== requestIdRef.current) return;
@@ -197,7 +199,7 @@ export const IssueColumnFilter: React.FC<IssueColumnFilterProps> = ({
             ref={menuRef}
             role="dialog"
             aria-label={t("filters.columnFilter", { name: label })}
-            className="fixed z-[100] flex max-h-[min(25rem,calc(100dvh-1rem))] flex-col overflow-hidden rounded-md border border-border-panel-divider bg-surface shadow-lg"
+            className="fixed z-[44] flex max-h-[min(25rem,calc(100dvh-1rem))] flex-col overflow-hidden rounded-md border border-border-panel-divider bg-surface shadow-lg"
             style={{ top: position.top, left: position.left, width: position.width }}
           >
             {field ? (
@@ -237,7 +239,9 @@ export const IssueColumnFilter: React.FC<IssueColumnFilterProps> = ({
                       </label>
                     ))
                   ) : (
-                    <p className="p-2 text-xs text-content-subtle">{t("filters.noFilterOptions")}</p>
+                    <p className="p-2 text-xs text-content-subtle">
+                      {t("filters.noFilterOptions")}
+                    </p>
                   )}
                 </div>
                 <div className="flex justify-between gap-2 border-t border-border-faint p-2">
