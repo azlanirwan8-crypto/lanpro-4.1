@@ -58,7 +58,7 @@ export function CoverageChart({ title, rows, maximum, canViewIssues }: Props) {
                       key={value}
                       className={
                         value === 0
-                          ? "absolute inset-x-0 border-t border-border-subtle"
+                          ? "absolute inset-x-0 border-t border-border-divider"
                           : "absolute inset-x-0 border-t border-dashed border-border-faint"
                       }
                       style={{ top: tickPosition(value) }}
@@ -137,7 +137,7 @@ export function CoverageChart({ title, rows, maximum, canViewIssues }: Props) {
           title={`${rowName(selectedRow)} · ${titleFor(selectedSegment.label)} · ${selectedSegment.issues.length}`}
           bodyClassName="max-h-[60vh] overflow-y-auto"
         >
-          <ul className="divide-y divide-border-subtle">
+          <ul className="divide-y divide-border-divider">
             {selectedSegment.issues.map((issue) => (
               <li key={issue.id} className="break-words py-3 text-sm text-content-strong">
                 {issue.title}
