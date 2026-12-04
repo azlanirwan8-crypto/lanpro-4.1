@@ -9,7 +9,6 @@ import {
   Activity,
   Zap,
   PackageOpen,
-  Clock,
   LayoutGrid,
   PieChartIcon,
   Users,
@@ -118,8 +117,6 @@ export function DashboardView(props: DashboardViewProps) {
     burndownData,
     last7DaysData,
     buildRangeActivity,
-    estimationAccuracyData,
-    estimationStats,
   } = useDashboard({
     ...props,
     tasks: tasksTersaring,
@@ -619,19 +616,6 @@ export function DashboardView(props: DashboardViewProps) {
     });
   }, [tasks]);
 
-  const timeTrackingStats = useMemo(() => {
-    let totalEst = 0;
-    let totalLog = 0;
-    tasks.forEach((t) => {
-      totalEst += Number(t.estimatedHours) || Number(t.storyPoints) || 0;
-      totalLog += Number(t.loggedHours) || 0;
-    });
-    const diff = totalEst - totalLog;
-    const accuracy =
-      totalEst === 0 ? 100 : Math.min(100, Math.round((totalLog / (totalEst || 1)) * 100));
-    return { totalEst, totalLog, diff, accuracy };
-  }, [tasks]);
-
   const getGreeting = () => {
     const hour = new Date().getHours();
     if (hour < 12) return t("dashboard.greetingMorning");
@@ -936,10 +920,10 @@ export function DashboardView(props: DashboardViewProps) {
               </Card>
             ))}
           </div>
-          <div className="grid items-start gap-6 md:grid-cols-2">
+          <div className="grid gap-6 lg:grid-cols-3">
             {/* Priority Breakdown */}
             <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
+              <div className="flex flex-col sm:min-h-16 sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
                 <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
                   <Zap className="w-4 h-4 text-warning-text" />
                   {t("dashboard.priorityBreakdown")}
@@ -986,571 +970,520 @@ export function DashboardView(props: DashboardViewProps) {
                 })}
               </div>
             </Card>
-
-            {/* Blocked & Overdue Watchlist */}
+            {/* {t("dashboard.breakdownByType")} (Epic, Story, Task, Bug, Subtask) */}
             <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
+              <div className="flex flex-col sm:min-h-16 sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
                 <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-danger-text" />
-                  {t("dashboard.blockedOverdueTitle")}
+                  <LayoutGrid className="w-4 h-4 text-primary" />
+                  {t("dashboard.breakdownByType")}
                 </h3>
-                <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-2 py-[3px] rounded border border-danger/30">
-                  {t("dashboard.needAction", { count: issuesNeedingAction.length })}
+                {/* #112 — judul WAJIB menjumlahkan isi yang ditampilkan.
+                    Sebelumnya ia memakai `totalTasks` sementara isinya
+                    dihitung dari `filteredTasks`, jadi "3 Total" berdiri di
+                    atas daftar yang berjumlah 12. Itu bukan ambigu, itu
+                    salah. */}
+                <span className="text-[11px] font-medium text-content-subtle">
+                  {t("rakit.totalCount", {
+                    count: taskTypeBreakdown.reduce((a: number, x) => a + x.value, 0),
+                  })}
                 </span>
-              </div>
-
-              <div className="space-y-2.5 max-h-[290px] overflow-y-auto custom-scrollbar pr-1">
-                {issuesNeedingAction.map((issue) => (
-                  <button
-                    type="button"
-                    key={issue.id}
-                    onClick={() => {
-                      props.setSelectedTaskForDetail(issue);
-                      props.setIsTaskDetailModalOpen(true);
-                    }}
-                    className="dashboard-task-card w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary p-3 rounded-lg border border-border-divider bg-surface-sunken/50 hover:bg-surface hover:border-primary/30 transition cursor-pointer flex items-center justify-between gap-3 shadow-2xs group"
-                  >
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2">
-                        <span className="text-[11px] font-mono font-normal text-content-subtle uppercase">
-                          {issue.key}
-                        </span>
-                        {issue.isBlocked && (
-                          <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-1.5 py-0.5 rounded border border-danger/30">
-                            {t("dashboard.blockedTag")}
-                          </span>
-                        )}
-                        {issue.isOverdue && (
-                          <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-1.5 py-0.5 rounded border border-danger/30">
-                            {t("dashboard.overdue")}
-                          </span>
-                        )}
-                      </span>
-                      <span className="block text-xs font-medium text-content-strong truncate mt-0.5 group-hover:text-primary transition">
-                        {issue.title}
-                      </span>
-                    </span>
-                    <ArrowUpRight className="w-4 h-4 text-content-subtle group-hover:text-primary transition shrink-0" />
-                  </button>
-                ))}
-                {issuesNeedingAction.length === 0 && (
-                  <div className="py-4 text-center text-xs text-content-subtle italic">
-                    {t("dashboard.noBlockedOverdue")}
-                  </div>
-                )}
-              </div>
-            </Card>
-          </div>
-          <SidebarWidgetsStack
-            myActiveTasks={inProgressTasks}
-            dueSoonTasks={dueSoonTasks}
-            meetings={meetings}
-            documents={documents}
-            activityLogs={props.activityLogs || []}
-            projectMembers={props.projectMembers || []}
-            setSelectedTaskForDetail={props.setSelectedTaskForDetail}
-            setIsTaskDetailModalOpen={props.setIsTaskDetailModalOpen}
-            setCurrentView={props.setCurrentView}
-          />
-          <div className="space-y-6">
-            {activeSprint && sprintAcuan?.id === activeSprint.id && burndownData.length > 0 && (
-              <Card variant="panel" className="p-5 shadow-2xs">
-                <details>
-                  <summary className="cursor-pointer text-sm font-normal text-content-strong">
-                    {t("dashboard.activeSprintBurndown")}
-                  </summary>
-                  <div className="mt-3">
-                    <p className="text-[11px] text-content-muted mb-3">
-                      {t("dashboard.burndownHint")}
-                    </p>
-                    <div className="h-[260px] w-full">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <LineChart
-                          data={burndownData}
-                          margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                        >
-                          <CartesianGrid
-                            strokeDasharray="var(--dashboard-grid-dash, 3 3)"
-                            vertical={false}
-                            stroke="var(--color-border-faint)"
-                          />
-                          <XAxis
-                            dataKey="date"
-                            tick={{ fontSize: 10, fill: "#64748b" }}
-                            axisLine={false}
-                            tickLine={false}
-                          />
-                          <YAxis
-                            allowDecimals={false}
-                            tick={{ fontSize: 10, fill: "#64748b" }}
-                            axisLine={false}
-                            tickLine={false}
-                          />
-                          <Tooltip
-                            contentStyle={{
-                              borderRadius: "0.5rem",
-                              border: "none",
-                              background: "#1e293b",
-                              color: "#fff",
-                              fontSize: "11px",
-                            }}
-                          />
-                          <Legend
-                            wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }}
-                            formatter={(value: string) => (
-                              <span className="text-content-body">{value}</span>
-                            )}
-                          />
-                          <Line
-                            type="monotone"
-                            dataKey="Ideal"
-                            name={t("dashboard.burndownIdeal")}
-                            stroke="#94a3b8"
-                            strokeDasharray="4 4"
-                            dot={false}
-                            strokeWidth={2}
-                            isAnimationActive={!reduceChartMotion}
-                          />
-                          <Line
-                            type="monotone"
-                            dataKey="Actual"
-                            name={t("dashboard.burndownActual")}
-                            stroke="#6366f1"
-                            connectNulls={false}
-                            dot={false}
-                            strokeWidth={2}
-                            isAnimationActive={!reduceChartMotion}
-                          />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </div>
-                  </div>
-                </details>
-              </Card>
-            )}
-
-            {/* Task Breakdown Grid (Jenis Task & Status Breakdown) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* {t("dashboard.breakdownByType")} (Epic, Story, Task, Bug, Subtask) */}
-              <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
-                  <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
-                    <LayoutGrid className="w-4 h-4 text-primary" />
-                    {t("dashboard.breakdownByType")}
-                  </h3>
-                  {/* #112 — judul WAJIB menjumlahkan isi yang ditampilkan.
-                      Sebelumnya ia memakai `totalTasks` sementara isinya
-                      dihitung dari `filteredTasks`, jadi "3 Total" berdiri di
-                      atas daftar yang berjumlah 12. Itu bukan ambigu, itu
-                      salah. */}
-                  <span className="text-[11px] font-medium text-content-subtle">
-                    {t("rakit.totalCount", {
-                      count: taskTypeBreakdown.reduce((a: number, x) => a + x.value, 0),
-                    })}
-                  </span>
-                </div>
-
-                <div className="space-y-3">
-                  {taskTypeBreakdown.map((t, idx) => (
-                    <div key={idx} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2 font-medium text-content-body ">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full"
-                            style={{ backgroundColor: t.color }}
-                          />
-                          <span>{t.name}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-content-strong ">{t.value}</span>
-                          <span className="text-[11px] text-content-subtle">({t.pct}%)</span>
-                        </div>
-                      </div>
-                      <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
-                          style={{ width: `${t.pct}%`, backgroundColor: t.color }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-
-              {/* {t("dashboard.breakdownByStatus")} (To Do, In Progress, Review, Done, Blocked) */}
-              <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
-                  <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
-                    <PieChartIcon className="w-4 h-4 text-success-text" />
-                    {t("dashboard.breakdownByStatus")}
-                  </h3>
-                  {/* #112 — idem, dijumlahkan dari isinya sendiri. */}
-                  <span className="text-[11px] font-medium text-content-subtle">
-                    {t("rakit.totalCount", {
-                      count: statusBreakdown.reduce((a: number, x) => a + x.value, 0),
-                    })}
-                  </span>
-                </div>
-
-                <div className="space-y-3">
-                  {statusBreakdown.map((s, idx) => (
-                    <div key={idx} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2 font-medium text-content-body ">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full"
-                            style={{ backgroundColor: s.color }}
-                          />
-                          <span>{s.name}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium text-content-strong ">{s.value}</span>
-                          <span className="text-[11px] text-content-subtle">({s.pct}%)</span>
-                        </div>
-                      </div>
-                      <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
-                          style={{ width: `${s.pct}%`, backgroundColor: s.color }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </Card>
-            </div>
-
-            {/* Task Allocation per Team Member (Workload per User) */}
-            <Card variant="panel" hoverLift className="p-5 shadow-2xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 border-b border-border-faint pb-3 gap-2">
-                <div>
-                  <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
-                    <Users className="w-4 h-4 text-primary" />
-                    {t("dashboard.workloadTitle")}
-                  </h3>
-                  <p className="text-[11px] text-content-subtle mt-0.5 font-medium">
-                    {t("dashboard.workloadSubtitle")}
-                  </p>
-                </div>
-                <button
-                  onClick={() => props.setCurrentView("team")}
-                  className="text-xs font-medium text-primary hover:underline cursor-pointer inline-flex items-center min-h-11 py-2"
-                >
-                  {t("dashboard.manageTeam")}
-                </button>
-              </div>
-
-              <div className="overflow-x-auto">
-                <ResponsiveTable className="w-full text-left border-collapse" scroll={false}>
-                  <thead>
-                    <tr className="border-b border-border-faint text-[11px] font-semibold uppercase text-content-subtle">
-                      <th>{t("dashboard.thMember")}</th>
-                      <th>{t("dashboard.thRunning")}</th>
-                      <th>{t("dashboard.thDone")}</th>
-                      <th>{t("dashboard.thAllocated")}</th>
-                      <th>{t("dashboard.thLoadStatus")}</th>
-                      <th className="text-right">{t("dashboard.thProgress")}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border-faint text-content-body">
-                    {workloadData.length > 0 ? (
-                      workloadData.map((user, idx) => {
-                        const totalUserTasks = user.Done + user.Active;
-                        const pct = totalUserTasks
-                          ? Math.round((user.Done / totalUserTasks) * 100)
-                          : 0;
-
-                        let capacityBadge = null;
-                        if (user.Active >= 5) {
-                          capacityBadge = (
-                            <span className="inline-flex items-center gap-1 px-2 py-[3px] rounded-full text-[10px] leading-none font-semibold bg-danger/10 text-danger-text border border-danger/30">
-                              <AlertTriangle className="w-3 h-3" /> Overload ({user.Active})
-                            </span>
-                          );
-                        } else if (user.Active >= 3) {
-                          capacityBadge = (
-                            <span className="inline-flex items-center gap-1 px-2 py-[3px] rounded-full text-[10px] leading-none font-medium bg-warning/15 text-warning-text border border-warning/30">
-                              <Zap className="w-3 h-3" /> Heavy ({user.Active})
-                            </span>
-                          );
-                        } else if (user.Active >= 1) {
-                          capacityBadge = (
-                            <span className="inline-flex items-center gap-1 px-2 py-[3px] rounded-full text-[10px] leading-none font-medium bg-success/10 text-success-text border border-success/30">
-                              <CheckCircle2 className="w-3 h-3" /> Balanced ({user.Active})
-                            </span>
-                          );
-                        } else {
-                          capacityBadge = (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-muted text-content-secondary border border-border-panel-divider">
-                              <Minus className="w-3 h-3" /> {t("dashboard.available")}
-                            </span>
-                          );
-                        }
-
-                        return (
-                          <tr key={idx} className="hover:bg-surface-sunken transition">
-                            <td>
-                              <div className="flex items-center gap-2.5">
-                                {/* #776 — lingkaran ini dibuat sendiri (`slice(0,2)`
-                                    + palet keras), jadi inisialnya "MO" untuk
-                                    "Mohamad Rifky" dan ronanya tidak ikut #770. */}
-                                <UserAvatar name={user.name} className="w-7 h-7" />
-                                <span className="font-medium text-content-strong ">
-                                  {user.name}
-                                </span>
-                              </div>
-                            </td>
-                            <td className="font-medium text-info-text">{user.Active}</td>
-                            <td className="font-medium text-success-text">{user.Done}</td>
-                            <td className="font-medium text-content-strong ">{totalUserTasks}</td>
-                            <td>{capacityBadge}</td>
-                            <td className="text-right">
-                              <div className="flex items-center justify-end gap-2">
-                                <span className="font-medium text-content-muted w-9">{pct}%</span>
-                                <div className="w-24 h-2 bg-surface-muted rounded-full overflow-hidden">
-                                  <div
-                                    className="h-full bg-success rounded-full transition-all duration-500 motion-reduce:transition-none"
-                                    style={{ width: `${pct}%` }}
-                                  />
-                                </div>
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    ) : (
-                      <tr>
-                        <td colSpan={6} className="py-6 text-center text-content-subtle italic">
-                          {t("dashboard.noTasksAllocatedToTeam")}
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </ResponsiveTable>
-              </div>
-            </Card>
-
-            {/* Widget 4: Epic & Roadmap Delivery Status (Waterfall & Agile Milestone Tracker) */}
-            <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
-                <div>
-                  <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
-                    <Target className="w-4 h-4 text-primary" />
-                    {t("dashboard.epicTitle")}
-                  </h3>
-                  <p className="text-[11px] text-content-subtle mt-0.5 font-medium">
-                    {t("dashboard.epicSubtitle")}
-                  </p>
-                </div>
-                <button
-                  onClick={() => props.setCurrentView("timeline")}
-                  className="text-xs font-medium text-primary hover:underline inline-flex items-center min-h-11 py-2"
-                >
-                  {t("dashboard.viewRoadmap")}
-                </button>
               </div>
 
               <div className="space-y-3">
-                {epicsList.length > 0 ? (
-                  epicsList.slice(0, 4).map((epic, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 bg-surface-sunken/70 rounded-lg border border-border-divider/60 space-y-2"
-                    >
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="text-[10px] leading-none font-mono font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded border border-primary/30">
-                            {epic.key || "EPIC"}
-                          </span>
-                          <span className="font-medium text-content-strong truncate">
-                            {epic.title}
-                          </span>
-                        </div>
-                        <span className="text-[11px] font-medium text-content-muted shrink-0">
-                          {epic.childCompleted}/{epic.childTotal} {t("dashboard.childTasks")} (
-                          {epic.progress}%)
-                        </span>
-                      </div>
-                      <div className="w-full h-2 bg-surface-strong/80 rounded-full overflow-hidden">
-                        <div
-                          className={cn(
-                            "h-full rounded-full transition-all duration-500 motion-reduce:transition-none",
-                            epic.progress === 100 ? "bg-success" : "bg-primary"
-                          )}
-                          style={{ width: `${epic.progress}%` }}
+                {taskTypeBreakdown.map((t, idx) => (
+                  <div key={idx} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-2 font-medium text-content-body ">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full"
+                          style={{ backgroundColor: t.color }}
                         />
+                        <span>{t.name}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-content-strong ">{t.value}</span>
+                        <span className="text-[11px] text-content-subtle">({t.pct}%)</span>
                       </div>
                     </div>
-                  ))
-                ) : (
-                  <div className="p-4 text-center bg-surface-sunken/50 rounded-lg border border-dashed border-border-divider text-xs text-content-subtle">
-                    {t("dashboard.noEpicsConfiguredYetCreate")}
+                    <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
+                        style={{ width: `${t.pct}%`, backgroundColor: t.color }}
+                      />
+                    </div>
                   </div>
-                )}
+                ))}
               </div>
             </Card>
 
-            {/* Widget 5: Sprint Time Tracking & Estimation Accuracy */}
+            {/* {t("dashboard.breakdownByStatus")} (To Do, In Progress, Review, Done, Blocked) */}
             <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
-                <div>
-                  <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
-                    <Clock className="w-4 h-4 text-info-text" />
-                    {t("dashboard.timeTitle")}
-                  </h3>
-                  <p className="text-[11px] text-content-subtle mt-0.5 font-medium">
-                    {t("dashboard.timeSubtitle")}
-                  </p>
-                </div>
-                <span className="text-[10px] leading-none font-medium text-primary bg-primary/10 px-2 py-[3px] rounded border border-primary/30">
-                  {t("dashboard.accuracy", { percent: timeTrackingStats.accuracy })}
+              <div className="flex flex-col sm:min-h-16 sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
+                <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
+                  <PieChartIcon className="w-4 h-4 text-success-text" />
+                  {t("dashboard.breakdownByStatus")}
+                </h3>
+                {/* #112 — idem, dijumlahkan dari isinya sendiri. */}
+                <span className="text-[11px] font-medium text-content-subtle">
+                  {t("rakit.totalCount", {
+                    count: statusBreakdown.reduce((a: number, x) => a + x.value, 0),
+                  })}
                 </span>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-3 bg-surface-sunken rounded-lg border border-border-divider/60 ">
-                  <span className="text-[11px] font-normal text-content-subtle uppercase">
-                    {t("dashboard.estimatedHours")}
-                  </span>
-                  <p className="text-lg font-medium text-content-strong mt-0.5">
-                    {timeTrackingStats.totalEst} {t("dashboard.hours")}
-                  </p>
-                </div>
-                <div className="p-3 bg-surface-sunken rounded-lg border border-border-divider/60 ">
-                  <span className="text-[11px] font-normal text-content-subtle uppercase">
-                    {t("dashboard.loggedHours")}
-                  </span>
-                  <p className="text-lg font-medium text-primary mt-0.5">
-                    {timeTrackingStats.totalLog} {t("dashboard.hours")}
-                  </p>
-                </div>
-                <div className="p-3 bg-surface-sunken rounded-lg border border-border-divider/60 ">
-                  <span className="text-[11px] font-normal text-content-subtle uppercase">
-                    {t("dashboard.remainingDiff")}
-                  </span>
-                  <p className="text-lg font-medium text-success-text mt-0.5">
-                    {timeTrackingStats.diff >= 0
-                      ? `${timeTrackingStats.diff} ${t("dashboard.hoursLeftLabel")}`
-                      : `${Math.abs(timeTrackingStats.diff)} Hours Over`}
-                  </p>
-                </div>
+              <div className="space-y-3">
+                {statusBreakdown.map((s, idx) => (
+                  <div key={idx} className="space-y-1">
+                    <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center gap-2 font-medium text-content-body ">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full"
+                          style={{ backgroundColor: s.color }}
+                        />
+                        <span>{s.name}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-medium text-content-strong ">{s.value}</span>
+                        <span className="text-[11px] text-content-subtle">({s.pct}%)</span>
+                      </div>
+                    </div>
+                    <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
+                        style={{ width: `${s.pct}%`, backgroundColor: s.color }}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
             </Card>
+          </div>
+          {/* Blocked & Overdue Watchlist */}
+          <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
+              <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 text-danger-text" />
+                {t("dashboard.blockedOverdueTitle")}
+              </h3>
+              <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-2 py-[3px] rounded border border-danger/30">
+                {t("dashboard.needAction", { count: issuesNeedingAction.length })}
+              </span>
+            </div>
 
-            {/* Widget 6: 7-Day Activity Trend & Task Creation Rate */}
-            <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
-                <div>
-                  <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
-                    <Activity className="w-4 h-4 text-success-text" />
-                    {t("dashboard.trendTitle")}
-                  </h3>
-                  <p className="text-[11px] text-content-subtle mt-0.5 font-medium">
-                    {t("dashboard.trendSubtitle")}
-                  </p>
-                </div>
-                <div className="flex items-center gap-1 bg-surface-muted p-1 rounded-md">
-                  {(["ALL", "1M", "6M", "1Y"] as const).map((filter) => (
-                    <button
-                      key={filter}
-                      onClick={() => setFilterRentang(filter)}
-                      className={cn(
-                        "px-3 py-2.5 min-h-11 min-w-11 inline-flex items-center justify-center rounded text-[11px] font-medium transition cursor-pointer",
-                        filterRentang === filter
-                          ? "bg-primary-surface text-content-inverse shadow-2xs"
-                          : "text-content-secondary hover:text-content"
+            <div className="space-y-2.5 max-h-[290px] overflow-y-auto custom-scrollbar pr-1">
+              {issuesNeedingAction.map((issue) => (
+                <button
+                  type="button"
+                  key={issue.id}
+                  onClick={() => {
+                    props.setSelectedTaskForDetail(issue);
+                    props.setIsTaskDetailModalOpen(true);
+                  }}
+                  className="dashboard-task-card w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary p-3 rounded-lg border border-border-divider bg-surface-sunken/50 hover:bg-surface hover:border-primary/30 transition cursor-pointer flex items-center justify-between gap-3 shadow-2xs group"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="text-[11px] font-mono font-normal text-content-subtle uppercase">
+                        {issue.key}
+                      </span>
+                      {issue.isBlocked && (
+                        <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-1.5 py-0.5 rounded border border-danger/30">
+                          {t("dashboard.blockedTag")}
+                        </span>
                       )}
-                    >
-                      {filter === "ALL" ? t("dashboard.rangeAll") : filter}
-                    </button>
-                  ))}
+                      {issue.isOverdue && (
+                        <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-1.5 py-0.5 rounded border border-danger/30">
+                          {t("dashboard.overdue")}
+                        </span>
+                      )}
+                    </span>
+                    <span className="block text-xs font-medium text-content-strong truncate mt-0.5 group-hover:text-primary transition">
+                      {issue.title}
+                    </span>
+                  </span>
+                  <ArrowUpRight className="w-4 h-4 text-content-subtle group-hover:text-primary transition shrink-0" />
+                </button>
+              ))}
+              {issuesNeedingAction.length === 0 && (
+                <div className="py-4 text-center text-xs text-content-subtle italic">
+                  {t("dashboard.noBlockedOverdue")}
                 </div>
-              </div>
-
-              <div className="h-[260px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={
-                      rangedTrendData && rangedTrendData.length > 0
-                        ? rangedTrendData
-                        : [
-                            { name: t("dashboard.mon"), Activity: 4, Completed: 3 },
-                            { name: t("dashboard.tue"), Activity: 6, Completed: 5 },
-                            { name: t("dashboard.wed"), Activity: 8, Completed: 7 },
-                            { name: t("dashboard.thu"), Activity: 5, Completed: 6 },
-                            { name: t("dashboard.fri"), Activity: 9, Completed: 8 },
-                            { name: t("dashboard.sat"), Activity: 2, Completed: 4 },
-                            { name: t("dashboard.sun"), Activity: 1, Completed: 2 },
-                          ]
-                    }
-                    margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+              )}
+            </div>
+          </Card>
+          {activeSprint && sprintAcuan?.id === activeSprint.id && burndownData.length > 0 && (
+            <Card variant="panel" className="p-5 shadow-2xs">
+              <details>
+                <summary className="cursor-pointer text-sm font-normal text-content-strong">
+                  {t("dashboard.activeSprintBurndown")}
+                </summary>
+                <div className="mt-3">
+                  <p className="text-[11px] text-content-muted mb-3">
+                    {t("dashboard.burndownHint")}
+                  </p>
+                  <div className="h-[260px] w-full">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart
+                        data={burndownData}
+                        margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                      >
+                        <CartesianGrid
+                          strokeDasharray="var(--dashboard-grid-dash, 3 3)"
+                          vertical={false}
+                          stroke="var(--color-border-faint)"
+                        />
+                        <XAxis
+                          dataKey="date"
+                          tick={{ fontSize: 10, fill: "#64748b" }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          allowDecimals={false}
+                          tick={{ fontSize: 10, fill: "#64748b" }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <Tooltip
+                          contentStyle={{
+                            borderRadius: "0.5rem",
+                            border: "none",
+                            background: "#1e293b",
+                            color: "#fff",
+                            fontSize: "11px",
+                          }}
+                        />
+                        <Legend
+                          wrapperStyle={{ fontSize: "11px", paddingTop: "8px" }}
+                          formatter={(value: string) => (
+                            <span className="text-content-body">{value}</span>
+                          )}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="Ideal"
+                          name={t("dashboard.burndownIdeal")}
+                          stroke="#94a3b8"
+                          strokeDasharray="4 4"
+                          dot={false}
+                          strokeWidth={2}
+                          isAnimationActive={!reduceChartMotion}
+                        />
+                        <Line
+                          type="monotone"
+                          dataKey="Actual"
+                          name={t("dashboard.burndownActual")}
+                          stroke="#6366f1"
+                          connectNulls={false}
+                          dot={false}
+                          strokeWidth={2}
+                          isAnimationActive={!reduceChartMotion}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </details>
+            </Card>
+          )}
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+            <SidebarWidgetsStack
+              myActiveTasks={inProgressTasks}
+              dueSoonTasks={dueSoonTasks}
+              meetings={meetings}
+              documents={documents}
+              activityLogs={props.activityLogs || []}
+              projectMembers={props.projectMembers || []}
+              setSelectedTaskForDetail={props.setSelectedTaskForDetail}
+              setIsTaskDetailModalOpen={props.setIsTaskDetailModalOpen}
+              setCurrentView={props.setCurrentView}
+            />
+            <div className="min-w-0 space-y-6">
+              {/* Task Allocation per Team Member (Workload per User) */}
+              <Card variant="panel" hoverLift className="p-5 shadow-2xs">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 border-b border-border-faint pb-3 gap-2">
+                  <div>
+                    <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
+                      <Users className="w-4 h-4 text-primary" />
+                      {t("dashboard.workloadTitle")}
+                    </h3>
+                    <p className="text-[11px] text-content-subtle mt-0.5 font-medium">
+                      {t("dashboard.workloadSubtitle")}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => props.setCurrentView("team")}
+                    className="text-xs font-medium text-primary hover:underline cursor-pointer inline-flex items-center min-h-11 py-2"
                   >
-                    <CartesianGrid
-                      strokeDasharray="var(--dashboard-grid-dash, 3 3)"
-                      vertical={false}
-                      stroke="var(--color-border-faint)"
-                    />
-                    <XAxis
-                      dataKey="name"
-                      tick={{ fontSize: 10, fill: "#64748b" }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    {/* #117 — cacat yang SAMA. Belum tampak karena data
-                        contohnya kebetulan mencapai 9, tetapi Activity dan
-                        Completed juga cacahan dan akan pecah begitu angkanya
-                        mengecil. */}
-                    <YAxis
-                      allowDecimals={false}
-                      tick={{ fontSize: 10, fill: "#64748b" }}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: "0.5rem",
-                        border: "none",
-                        background: "#1e293b",
-                        color: "#fff",
-                        fontSize: "11px",
-                      }}
-                    />
-                    {/* #126 — Recharts mewarnai TEKS legenda sama dengan warna
-                        serinya lewat inline style, jadi labelnya terbaca 2,54 di
-                        KEDUA mode. Yang diperbaiki hanya teksnya; KOTAK penanda
-                        tetap memakai warna seri apa adanya, karena §22.5
-                        menyatakan palet chart adalah warna DATA, bukan tema.
-                        `content-body` lolos jauh: 10,4 terang · 11,7 gelap. */}
-                    <Legend
-                      wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }}
-                      formatter={(value: string) => (
-                        <span className="text-content-body">{value}</span>
+                    {t("dashboard.manageTeam")}
+                  </button>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <ResponsiveTable className="w-full text-left border-collapse" scroll={false}>
+                    <thead>
+                      <tr className="border-b border-border-faint text-[11px] font-semibold uppercase text-content-subtle">
+                        <th>{t("dashboard.thMember")}</th>
+                        <th>{t("dashboard.thRunning")}</th>
+                        <th>{t("dashboard.thDone")}</th>
+                        <th>{t("dashboard.thAllocated")}</th>
+                        <th>{t("dashboard.thLoadStatus")}</th>
+                        <th className="text-right">{t("dashboard.thProgress")}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border-faint text-content-body">
+                      {workloadData.length > 0 ? (
+                        workloadData.map((user, idx) => {
+                          const totalUserTasks = user.Done + user.Active;
+                          const pct = totalUserTasks
+                            ? Math.round((user.Done / totalUserTasks) * 100)
+                            : 0;
+
+                          let capacityBadge = null;
+                          if (user.Active >= 5) {
+                            capacityBadge = (
+                              <span className="inline-flex items-center gap-1 px-2 py-[3px] rounded-full text-[10px] leading-none font-semibold bg-danger/10 text-danger-text border border-danger/30">
+                                <AlertTriangle className="w-3 h-3" /> Overload ({user.Active})
+                              </span>
+                            );
+                          } else if (user.Active >= 3) {
+                            capacityBadge = (
+                              <span className="inline-flex items-center gap-1 px-2 py-[3px] rounded-full text-[10px] leading-none font-medium bg-warning/15 text-warning-text border border-warning/30">
+                                <Zap className="w-3 h-3" /> Heavy ({user.Active})
+                              </span>
+                            );
+                          } else if (user.Active >= 1) {
+                            capacityBadge = (
+                              <span className="inline-flex items-center gap-1 px-2 py-[3px] rounded-full text-[10px] leading-none font-medium bg-success/10 text-success-text border border-success/30">
+                                <CheckCircle2 className="w-3 h-3" /> Balanced ({user.Active})
+                              </span>
+                            );
+                          } else {
+                            capacityBadge = (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-surface-muted text-content-secondary border border-border-panel-divider">
+                                <Minus className="w-3 h-3" /> {t("dashboard.available")}
+                              </span>
+                            );
+                          }
+
+                          return (
+                            <tr key={idx} className="hover:bg-surface-sunken transition">
+                              <td>
+                                <div className="flex items-center gap-2.5">
+                                  {/* #776 — lingkaran ini dibuat sendiri (`slice(0,2)`
+                                      + palet keras), jadi inisialnya "MO" untuk
+                                      "Mohamad Rifky" dan ronanya tidak ikut #770. */}
+                                  <UserAvatar name={user.name} className="w-7 h-7" />
+                                  <span className="font-medium text-content-strong ">
+                                    {user.name}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="font-medium text-info-text">{user.Active}</td>
+                              <td className="font-medium text-success-text">{user.Done}</td>
+                              <td className="font-medium text-content-strong ">{totalUserTasks}</td>
+                              <td>{capacityBadge}</td>
+                              <td className="text-right">
+                                <div className="flex items-center justify-end gap-2">
+                                  <span className="font-medium text-content-muted w-9">{pct}%</span>
+                                  <div className="w-24 h-2 bg-surface-muted rounded-full overflow-hidden">
+                                    <div
+                                      className="h-full bg-success rounded-full transition-all duration-500 motion-reduce:transition-none"
+                                      style={{ width: `${pct}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={6} className="py-6 text-center text-content-subtle italic">
+                            {t("dashboard.noTasksAllocatedToTeam")}
+                          </td>
+                        </tr>
                       )}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="Completed"
-                      name={t("dashboard.tasksCompleted")}
-                      stroke="#10b981"
-                      fill="#10b981"
-                      fillOpacity={0.15}
-                      strokeWidth={2}
-                      isAnimationActive={!reduceChartMotion}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="Activity"
-                      name={t("dashboard.tasksCreated")}
-                      stroke="#6366f1"
-                      fill="#6366f1"
-                      fillOpacity={0.15}
-                      strokeWidth={2}
-                      isAnimationActive={!reduceChartMotion}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </Card>
+                    </tbody>
+                  </ResponsiveTable>
+                </div>
+              </Card>
+
+              {/* Widget 4: Epic & Roadmap Delivery Status (Waterfall & Agile Milestone Tracker) */}
+              <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
+                  <div>
+                    <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
+                      <Target className="w-4 h-4 text-primary" />
+                      {t("dashboard.epicTitle")}
+                    </h3>
+                    <p className="text-[11px] text-content-subtle mt-0.5 font-medium">
+                      {t("dashboard.epicSubtitle")}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => props.setCurrentView("timeline")}
+                    className="text-xs font-medium text-primary hover:underline inline-flex items-center min-h-11 py-2"
+                  >
+                    {t("dashboard.viewRoadmap")}
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  {epicsList.length > 0 ? (
+                    epicsList.slice(0, 4).map((epic, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3 bg-surface-sunken/70 rounded-lg border border-border-divider/60 space-y-2"
+                      >
+                        <div className="flex items-center justify-between text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-[10px] leading-none font-mono font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded border border-primary/30">
+                              {epic.key || "EPIC"}
+                            </span>
+                            <span className="font-medium text-content-strong truncate">
+                              {epic.title}
+                            </span>
+                          </div>
+                          <span className="text-[11px] font-medium text-content-muted shrink-0">
+                            {epic.childCompleted}/{epic.childTotal} {t("dashboard.childTasks")} (
+                            {epic.progress}%)
+                          </span>
+                        </div>
+                        <div className="w-full h-2 bg-surface-strong/80 rounded-full overflow-hidden">
+                          <div
+                            className={cn(
+                              "h-full rounded-full transition-all duration-500 motion-reduce:transition-none",
+                              epic.progress === 100 ? "bg-success" : "bg-primary"
+                            )}
+                            style={{ width: `${epic.progress}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="p-4 text-center bg-surface-sunken/50 rounded-lg border border-dashed border-border-divider text-xs text-content-subtle">
+                      {t("dashboard.noEpicsConfiguredYetCreate")}
+                    </div>
+                  )}
+                </div>
+              </Card>
+
+              {/* Widget 6: 7-Day Activity Trend & Task Creation Rate */}
+              <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
+                  <div>
+                    <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
+                      <Activity className="w-4 h-4 text-success-text" />
+                      {t("dashboard.trendTitle")}
+                    </h3>
+                    <p className="text-[11px] text-content-subtle mt-0.5 font-medium">
+                      {t("dashboard.trendSubtitle")}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1 bg-surface-muted p-1 rounded-md">
+                    {(["ALL", "1M", "6M", "1Y"] as const).map((filter) => (
+                      <button
+                        key={filter}
+                        onClick={() => setFilterRentang(filter)}
+                        className={cn(
+                          "px-3 py-2.5 min-h-11 min-w-11 inline-flex items-center justify-center rounded text-[11px] font-medium transition cursor-pointer",
+                          filterRentang === filter
+                            ? "bg-primary-surface text-content-inverse shadow-2xs"
+                            : "text-content-secondary hover:text-content"
+                        )}
+                      >
+                        {filter === "ALL" ? t("dashboard.rangeAll") : filter}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="h-[260px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart
+                      data={
+                        rangedTrendData && rangedTrendData.length > 0
+                          ? rangedTrendData
+                          : [
+                              { name: t("dashboard.mon"), Activity: 4, Completed: 3 },
+                              { name: t("dashboard.tue"), Activity: 6, Completed: 5 },
+                              { name: t("dashboard.wed"), Activity: 8, Completed: 7 },
+                              { name: t("dashboard.thu"), Activity: 5, Completed: 6 },
+                              { name: t("dashboard.fri"), Activity: 9, Completed: 8 },
+                              { name: t("dashboard.sat"), Activity: 2, Completed: 4 },
+                              { name: t("dashboard.sun"), Activity: 1, Completed: 2 },
+                            ]
+                      }
+                      margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                    >
+                      <CartesianGrid
+                        strokeDasharray="var(--dashboard-grid-dash, 3 3)"
+                        vertical={false}
+                        stroke="var(--color-border-faint)"
+                      />
+                      <XAxis
+                        dataKey="name"
+                        tick={{ fontSize: 10, fill: "#64748b" }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      {/* #117 — cacat yang SAMA. Belum tampak karena data
+                          contohnya kebetulan mencapai 9, tetapi Activity dan
+                          Completed juga cacahan dan akan pecah begitu angkanya
+                          mengecil. */}
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fontSize: 10, fill: "#64748b" }}
+                        axisLine={false}
+                        tickLine={false}
+                      />
+                      <Tooltip
+                        contentStyle={{
+                          borderRadius: "0.5rem",
+                          border: "none",
+                          background: "#1e293b",
+                          color: "#fff",
+                          fontSize: "11px",
+                        }}
+                      />
+                      {/* #126 — Recharts mewarnai TEKS legenda sama dengan warna
+                          serinya lewat inline style, jadi labelnya terbaca 2,54 di
+                          KEDUA mode. Yang diperbaiki hanya teksnya; KOTAK penanda
+                          tetap memakai warna seri apa adanya, karena §22.5
+                          menyatakan palet chart adalah warna DATA, bukan tema.
+                          `content-body` lolos jauh: 10,4 terang · 11,7 gelap. */}
+                      <Legend
+                        wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }}
+                        formatter={(value: string) => (
+                          <span className="text-content-body">{value}</span>
+                        )}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="Completed"
+                        name={t("dashboard.tasksCompleted")}
+                        stroke="#10b981"
+                        fill="#10b981"
+                        fillOpacity={0.15}
+                        strokeWidth={2}
+                        isAnimationActive={!reduceChartMotion}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="Activity"
+                        name={t("dashboard.tasksCreated")}
+                        stroke="#6366f1"
+                        fill="#6366f1"
+                        fillOpacity={0.15}
+                        strokeWidth={2}
+                        isAnimationActive={!reduceChartMotion}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </div>
+              </Card>
+            </div>
           </div>
         </div>
       </div>

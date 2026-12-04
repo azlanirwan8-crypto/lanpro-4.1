@@ -56,7 +56,7 @@ export const SidebarWidgetsStack: React.FC<SidebarWidgetsStackProps> = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <div className="grid min-w-0 items-start gap-6 select-none md:grid-cols-2 xl:grid-cols-3">
+    <div className="min-w-0 space-y-6 select-none">
       {/* My Active Tasks — #413 Card hoverLift */}
       <Card variant="panel" hoverLift className="p-5 rounded-xl">
         <div className="flex items-center justify-between mb-3">
