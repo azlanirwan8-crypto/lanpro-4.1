@@ -10,7 +10,6 @@ import {
   Zap,
   PackageOpen,
   Clock,
-  TrendingUp,
   LayoutGrid,
   PieChartIcon,
   Users,
@@ -28,8 +27,6 @@ import {
   YAxis,
   Tooltip,
   Legend,
-  BarChart,
-  Bar,
   AreaChart,
   Area,
   LineChart,
@@ -61,6 +58,7 @@ import { useProjectStore } from "../../store/stores";
 import { keadaanDashboard } from "./lib/keadaanDashboard";
 import { CoverageChart } from "./components/CoverageChart";
 import { summarizeCoverage } from "./lib/summarizeCoverage";
+import { gabungkanIsuPerluTindakan } from "./lib/gabungkanIsuPerluTindakan";
 
 export function DashboardView(props: DashboardViewProps) {
   const { t } = useTranslation();
@@ -109,9 +107,6 @@ export function DashboardView(props: DashboardViewProps) {
     completionPercentage,
     activeSprint,
     sprintAcuan,
-    sprintProgress,
-    sprintTotalTasks,
-    sprintCompletedTasks,
     sprintDaysLeft,
     blockedTasks,
     priorityData,
@@ -122,9 +117,7 @@ export function DashboardView(props: DashboardViewProps) {
     sprintWorkloadData,
     burndownData,
     last7DaysData,
-    weeklyVelocity,
     buildRangeActivity,
-    velocityData,
     estimationAccuracyData,
     estimationStats,
   } = useDashboard({
@@ -144,6 +137,7 @@ export function DashboardView(props: DashboardViewProps) {
       props.masterData || []
     );
   }, [props.selectedProject?.id, props.tasks, props.sprints, props.masterData, tasksDalamLingkup]);
+  const issuesNeedingAction = gabungkanIsuPerluTindakan(blockedTasks, overdueTasks);
   const coverageRows = [...coverage.sprints, ...coverage.releases];
   const coverageMaximum = coverageRows.reduce(
     (max, row) => Math.max(max, row.total + row.epics),
@@ -645,38 +639,6 @@ export function DashboardView(props: DashboardViewProps) {
     return t("dashboard.greetingNight");
   };
 
-  const realVelocityChartData = useMemo(() => {
-    if (velocityData && velocityData.length > 0) return velocityData;
-    // #694 (A') — `sprintTotalTasks`/`sprintCompletedTasks` sudah mengikuti
-    // sprint yang DITUNJUK, jadi nama di batang cadangan ini harus sumber yang
-    // sama; memakai `activeSprint` di sini mencetak nama sprint aktif di atas
-    // angka sprint yang sedang dipilih.
-    if (sprintAcuan) {
-      return [
-        {
-          name: sprintAcuan.name,
-          Planned: sprintTotalTasks,
-          Completed: sprintCompletedTasks,
-        },
-      ];
-    }
-    return [
-      {
-        name: t("dashboard.allTasks"),
-        Planned: totalTasks,
-        Completed: completedTasks.length,
-      },
-    ];
-  }, [
-    velocityData,
-    sprintAcuan,
-    sprintTotalTasks,
-    sprintCompletedTasks,
-    totalTasks,
-    completedTasks,
-  ]);
-
-  // #693 — satu keadaan untuk empat sebab layar ini kosong atau basi.
   const keadaan = keadaanDashboard({ muat: muatTugasGlobal, totalTugas: totalTasks });
 
   return (
@@ -919,12 +881,10 @@ export function DashboardView(props: DashboardViewProps) {
                     mencapai 3,84 di mode gelap. */}
                   <h3
                     className={`text-2xl font-semibold mt-1 ${
-                      blockedTasks.length + overdueTasks.length > 0
-                        ? "text-danger-text"
-                        : "text-content-strong"
+                      issuesNeedingAction.length > 0 ? "text-danger-text" : "text-content-strong"
                     }`}
                   >
-                    {blockedTasks.length + overdueTasks.length}
+                    {issuesNeedingAction.length}
                   </h3>
                 </div>
                 {/* Ikon menandai IDENTITAS kartu, bukan nilainya, jadi ia tetap
@@ -936,9 +896,7 @@ export function DashboardView(props: DashboardViewProps) {
               <div className="mt-4 flex items-center justify-between text-xs border-t border-border-faint pt-3">
                 <span
                   className={`font-medium ${
-                    blockedTasks.length + overdueTasks.length > 0
-                      ? "text-danger-text"
-                      : "text-content-muted"
+                    issuesNeedingAction.length > 0 ? "text-danger-text" : "text-content-muted"
                   }`}
                 >
                   {t("dashboard.blockedOverdueChip", {
@@ -978,7 +936,7 @@ export function DashboardView(props: DashboardViewProps) {
               </Card>
             ))}
           </div>
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid items-start gap-6 md:grid-cols-2">
             {/* Priority Breakdown */}
             <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
@@ -1037,15 +995,15 @@ export function DashboardView(props: DashboardViewProps) {
                   {t("dashboard.blockedOverdueTitle")}
                 </h3>
                 <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-2 py-[3px] rounded border border-danger/30">
-                  {t("dashboard.needAction", { count: blockedTasks.length + overdueTasks.length })}
+                  {t("dashboard.needAction", { count: issuesNeedingAction.length })}
                 </span>
               </div>
 
               <div className="space-y-2.5 max-h-[290px] overflow-y-auto custom-scrollbar pr-1">
-                {[...blockedTasks, ...overdueTasks].map((issue, idx) => (
+                {issuesNeedingAction.map((issue) => (
                   <button
                     type="button"
-                    key={idx}
+                    key={issue.id}
                     onClick={() => {
                       props.setSelectedTaskForDetail(issue);
                       props.setIsTaskDetailModalOpen(true);
@@ -1059,7 +1017,12 @@ export function DashboardView(props: DashboardViewProps) {
                         </span>
                         {issue.isBlocked && (
                           <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-1.5 py-0.5 rounded border border-danger/30">
-                            BLOCKED
+                            {t("dashboard.blockedTag")}
+                          </span>
+                        )}
+                        {issue.isOverdue && (
+                          <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-1.5 py-0.5 rounded border border-danger/30">
+                            {t("dashboard.overdue")}
                           </span>
                         )}
                       </span>
@@ -1070,189 +1033,33 @@ export function DashboardView(props: DashboardViewProps) {
                     <ArrowUpRight className="w-4 h-4 text-content-subtle group-hover:text-primary transition shrink-0" />
                   </button>
                 ))}
-                {blockedTasks.length === 0 && overdueTasks.length === 0 && (
+                {issuesNeedingAction.length === 0 && (
                   <div className="py-4 text-center text-xs text-content-subtle italic">
                     {t("dashboard.noBlockedOverdue")}
                   </div>
                 )}
               </div>
             </Card>
-
-            {/* Sidebar Widgets Stack for remaining tools */}
-            <SidebarWidgetsStack
-              myActiveTasks={inProgressTasks}
-              blockedTasks={blockedTasks}
-              overdueTasks={overdueTasks}
-              dueSoonTasks={dueSoonTasks}
-              meetings={meetings}
-              documents={documents}
-              activityLogs={props.activityLogs || []}
-              projectMembers={props.projectMembers || []}
-              setSelectedTaskForDetail={props.setSelectedTaskForDetail}
-              setIsTaskDetailModalOpen={props.setIsTaskDetailModalOpen}
-              setCurrentView={props.setCurrentView}
-            />
           </div>
+          <SidebarWidgetsStack
+            myActiveTasks={inProgressTasks}
+            dueSoonTasks={dueSoonTasks}
+            meetings={meetings}
+            documents={documents}
+            activityLogs={props.activityLogs || []}
+            projectMembers={props.projectMembers || []}
+            setSelectedTaskForDetail={props.setSelectedTaskForDetail}
+            setIsTaskDetailModalOpen={props.setIsTaskDetailModalOpen}
+            setCurrentView={props.setCurrentView}
+          />
           <div className="space-y-6">
-            <details>
-              <summary className="cursor-pointer text-sm font-normal">
-                {t("dashboard.sprintDetails")}
-              </summary>
-              <Card variant="panel" hoverLift className="p-5 shadow-2xs">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
-                  <div>
-                    <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
-                      <TrendingUp className="w-4 h-4 text-primary" />
-                      {t("dashboard.sprintOverview")}
-                    </h3>
-                    {/* #694 (A') — batang velocity memang lintas sprint. Tanpa
-                      baris ini, memilih satu sprint tampak seperti grafiknya
-                      rusak karena ia satu-satunya yang tidak ikut berubah. */}
-                    <p className="text-[11px] font-normal text-content-subtle mt-1">
-                      {t("dashboard.velocityHistory")}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1 bg-surface-muted p-1 rounded-md">
-                    {(["ALL", "1M", "6M", "1Y"] as const).map((filter) => (
-                      <button
-                        key={filter}
-                        onClick={() => setFilterRentang(filter)}
-                        className={cn(
-                          "px-3 py-2.5 min-h-11 min-w-11 inline-flex items-center justify-center rounded text-[11px] font-medium transition cursor-pointer",
-                          filterRentang === filter
-                            ? "bg-primary-surface text-content-inverse shadow-2xs"
-                            : "text-content-secondary hover:text-content"
-                        )}
-                      >
-                        {filter === "ALL" ? t("dashboard.rangeAll") : filter}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Sprint Sub-metrics Bar — #694 (A'): angka di bawah ini milik
-                  sprint yang DITUNJUK (pilihan header, atau sprint aktif bila
-                  header di "All Sprints"), jadi labelnya tidak boleh menyebut
-                  "aktif" ketika yang dipilih sprint lain. */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5 p-4 bg-surface-sunken rounded-lg border border-border-divider/60 ">
-                  <div>
-                    <span className="text-[11px] font-normal text-content-subtle uppercase">
-                      {t("dashboard.sprintDitampilkan")}
-                    </span>
-                    <p className="text-sm font-normal text-content-strong mt-0.5 truncate">
-                      {sprintAcuan?.name || t("dashboard.noActiveSprint")}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-normal text-content-subtle uppercase">
-                      {t("dashboard.sprintProgress")}
-                    </span>
-                    <p className="text-sm font-normal text-success-text mt-0.5">
-                      {t("dashboard.sprintProgressValue", {
-                        percent: sprintProgress,
-                        done: sprintCompletedTasks,
-                        total: sprintTotalTasks,
-                      })}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-normal text-content-subtle uppercase">
-                      {t("dashboard.weeklyVelocity")}
-                    </span>
-                    <p className="text-sm font-normal text-primary mt-0.5">
-                      {t("rakit.pointsPerSprint", {
-                        nilai: weeklyVelocity ? weeklyVelocity : "0.0",
-                      })}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-[11px] font-normal text-content-subtle uppercase">
-                      {t("dashboard.daysLeft")}
-                    </span>
-                    <p className="text-sm font-medium text-content-strong mt-0.5">
-                      {t("rakit.daysLeft", { count: sprintDaysLeft })}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Sprint Velocity Chart */}
-                <div className="h-[260px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={realVelocityChartData}
-                      margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                    >
-                      <CartesianGrid
-                        strokeDasharray="var(--dashboard-grid-dash, 3 3)"
-                        vertical={false}
-                        stroke="var(--color-border-faint)"
-                      />
-                      <XAxis
-                        dataKey="name"
-                        tick={{ fontSize: 11, fill: "#64748b" }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      {/* #117 — satuannya task dan story point, keduanya cacahan.
-                        Tanpa `allowDecimals={false}` Recharts membagi rentang
-                        jadi empat, sehingga sumbu berbunyi 0,25 / 0,5 / 0,75
-                        setiap kali nilai maksimumnya kecil. 0,75 task tidak
-                        ada wujudnya. */}
-                      <YAxis
-                        allowDecimals={false}
-                        tick={{ fontSize: 11, fill: "#64748b" }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        contentStyle={{
-                          borderRadius: "0.5rem",
-                          border: "none",
-                          background: "#1e293b",
-                          color: "#fff",
-                          fontSize: "11px",
-                        }}
-                      />
-                      {/* #126 — Recharts mewarnai TEKS legenda sama dengan warna
-                        serinya lewat inline style, jadi labelnya terbaca 2,54 di
-                        KEDUA mode. Yang diperbaiki hanya teksnya; KOTAK penanda
-                        tetap memakai warna seri apa adanya, karena §22.5
-                        menyatakan palet chart adalah warna DATA, bukan tema.
-                        `content-body` lolos jauh: 10,4 terang · 11,7 gelap. */}
-                      <Legend
-                        wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }}
-                        formatter={(value: string) => (
-                          <span className="text-content-body">{value}</span>
-                        )}
-                      />
-                      <Bar
-                        dataKey="Completed"
-                        name={t("dashboard.seriesCompleted")}
-                        fill="#10b981"
-                        radius={[4, 4, 0, 0]}
-                        maxBarSize={24}
-                        isAnimationActive={!reduceChartMotion}
-                      />
-                      <Bar
-                        dataKey="Planned"
-                        name={t("dashboard.seriesPlanned")}
-                        fill="#6366f1"
-                        radius={[4, 4, 0, 0]}
-                        maxBarSize={24}
-                        isAnimationActive={!reduceChartMotion}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-
-                {/* #342 — Burndown sprint aktif (Ideal vs Remaining) */}
-
-                {burndownData && burndownData.length > 0 && (
-                  <div className="mt-6 pt-5 border-t border-border-faint">
-                    <h4 className="text-xs font-normal text-content-strong uppercase tracking-normal mb-3 flex items-center gap-2">
-                      <Target className="w-3.5 h-3.5 text-primary" />
-                      {t("dashboard.burndownTitle")}
-                    </h4>
+            {activeSprint && sprintAcuan?.id === activeSprint.id && burndownData.length > 0 && (
+              <Card variant="panel" className="p-5 shadow-2xs">
+                <details>
+                  <summary className="cursor-pointer text-sm font-normal text-content-strong">
+                    {t("dashboard.activeSprintBurndown")}
+                  </summary>
+                  <div className="mt-3">
                     <p className="text-[11px] text-content-muted mb-3">
                       {t("dashboard.burndownHint")}
                     </p>
@@ -1318,9 +1125,9 @@ export function DashboardView(props: DashboardViewProps) {
                       </ResponsiveContainer>
                     </div>
                   </div>
-                )}
+                </details>
               </Card>
-            </details>
+            )}
 
             {/* Task Breakdown Grid (Jenis Task & Status Breakdown) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1641,6 +1448,22 @@ export function DashboardView(props: DashboardViewProps) {
                   <p className="text-[11px] text-content-subtle mt-0.5 font-medium">
                     {t("dashboard.trendSubtitle")}
                   </p>
+                </div>
+                <div className="flex items-center gap-1 bg-surface-muted p-1 rounded-md">
+                  {(["ALL", "1M", "6M", "1Y"] as const).map((filter) => (
+                    <button
+                      key={filter}
+                      onClick={() => setFilterRentang(filter)}
+                      className={cn(
+                        "px-3 py-2.5 min-h-11 min-w-11 inline-flex items-center justify-center rounded text-[11px] font-medium transition cursor-pointer",
+                        filterRentang === filter
+                          ? "bg-primary-surface text-content-inverse shadow-2xs"
+                          : "text-content-secondary hover:text-content"
+                      )}
+                    >
+                      {filter === "ALL" ? t("dashboard.rangeAll") : filter}
+                    </button>
+                  ))}
                 </div>
               </div>
 

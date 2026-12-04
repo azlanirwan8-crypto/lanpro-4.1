@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import React from "react";
 import { format, formatDistanceToNow } from "date-fns";
-import { Zap, AlertCircle, Clock, FileText, ArrowRight, Video, Globe } from "lucide-react";
+import { Zap, Clock, FileText, ArrowRight, Video, Globe } from "lucide-react";
 import { ensureDate, humanizeActivityAction } from "../../../lib/utils";
 import { cn } from "../../../lib/utils";
 import { Card } from "../../../components/ui/CoreUI";
@@ -33,8 +33,6 @@ const getRemainingHours = (endDate?: string | Date | null) => {
 
 interface SidebarWidgetsStackProps {
   myActiveTasks: any[];
-  blockedTasks: any[];
-  overdueTasks: any[];
   dueSoonTasks: any[];
   meetings: any[];
   documents: any[];
@@ -47,8 +45,6 @@ interface SidebarWidgetsStackProps {
 
 export const SidebarWidgetsStack: React.FC<SidebarWidgetsStackProps> = ({
   myActiveTasks,
-  blockedTasks,
-  overdueTasks,
   dueSoonTasks,
   meetings,
   documents,
@@ -60,7 +56,7 @@ export const SidebarWidgetsStack: React.FC<SidebarWidgetsStackProps> = ({
 }) => {
   const { t } = useTranslation();
   return (
-    <div className="flex-1 overflow-y-auto no-scrollbar space-y-6 h-auto p-1 select-none">
+    <div className="grid min-w-0 items-start gap-6 select-none md:grid-cols-2 xl:grid-cols-3">
       {/* My Active Tasks — #413 Card hoverLift */}
       <Card variant="panel" hoverLift className="p-5 rounded-xl">
         <div className="flex items-center justify-between mb-3">
@@ -105,97 +101,6 @@ export const SidebarWidgetsStack: React.FC<SidebarWidgetsStackProps> = ({
                   </span>
                   <span className="block text-[11px] font-normal text-content-muted uppercase tracking-normal">
                     {task.priority}
-                  </span>
-                </span>
-                <span className="block text-xs font-medium text-content-strong leading-snug line-clamp-2">
-                  {task.title}
-                </span>
-              </button>
-            ))
-          )}
-        </div>
-      </Card>
-
-      {/* Blocked / Stoppers */}
-      <Card variant="panel" hoverLift className="p-5 rounded-xl border-danger-border/40">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-[11px] font-normal uppercase tracking-normal text-danger flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-danger animate-bounce" />{" "}
-            {t("widgets.stoppersBlocked")} ({blockedTasks.length})
-          </h3>
-          {blockedTasks.some((task) => isDueSoon24h(task.endDate)) && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-normal uppercase tracking-normal bg-warning text-content-inverse animate-pulse shrink-0">
-              {t("dashboard.urgent24h")}
-            </span>
-          )}
-        </div>
-        <div className="space-y-2.5 max-h-[290px] overflow-y-auto custom-scrollbar pr-1">
-          {blockedTasks.length === 0 ? (
-            <div className="text-xs text-content-muted font-medium italic p-3 text-center">
-              {t("widgets.noBlockedTasks")}
-            </div>
-          ) : (
-            blockedTasks.map((task) => (
-              <button
-                type="button"
-                key={task.id}
-                className={cn(
-                  "dashboard-task-card block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary group p-3 rounded-xl border transition-all cursor-pointer bg-surface",
-                  isDueSoon24h(task.endDate)
-                    ? "border-warning bg-warning-surface/10 shadow-[0_0_12px_rgba(245,158,11,0.15)] hover:border-warning hover:bg-warning-surface/20"
-                    : "border-danger-border/30 hover:border-danger/60 hover:shadow-2xs"
-                )}
-                onClick={() => {
-                  setSelectedTaskForDetail(task);
-                  setIsTaskDetailModalOpen(true);
-                }}
-              >
-                <span className="flex justify-between items-center mb-1">
-                  <span className="flex items-center gap-1.5">
-                    {isDueSoon24h(task.endDate) && (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-normal uppercase tracking-normal bg-warning text-content-inverse animate-pulse">
-                        ⏰ {getRemainingHours(task.endDate)}
-                      </span>
-                    )}
-                  </span>
-                  <span className="block text-[11px] font-normal text-danger uppercase tracking-normal">
-                    Blocked
-                  </span>
-                </span>
-                <span className="block text-xs font-medium text-content-strong leading-snug line-clamp-2">
-                  {task.title}
-                </span>
-              </button>
-            ))
-          )}
-        </div>
-      </Card>
-
-      {/* Needs Attention / Overdue */}
-      <Card variant="panel" hoverLift className="p-5 rounded-xl border-danger-border/30">
-        <h3 className="text-[11px] font-normal uppercase tracking-normal text-content-strong flex items-center gap-2 mb-3">
-          <AlertCircle className="w-4 h-4 text-danger animate-pulse" />{" "}
-          {t("widgets.needsAttention")} ({overdueTasks.length})
-        </h3>
-        <div className="space-y-2.5 max-h-[290px] overflow-y-auto custom-scrollbar pr-1">
-          {overdueTasks.length === 0 ? (
-            <div className="text-xs text-content-muted font-medium italic p-3 text-center">
-              {t("widgets.noOverdueTasks")}
-            </div>
-          ) : (
-            overdueTasks.map((task) => (
-              <button
-                type="button"
-                key={task.id}
-                className="dashboard-task-card block w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary group p-3 rounded-xl border border-border-divider hover:border-danger/60 hover:shadow-2xs transition-all cursor-pointer bg-surface"
-                onClick={() => {
-                  setSelectedTaskForDetail(task);
-                  setIsTaskDetailModalOpen(true);
-                }}
-              >
-                <span className="flex justify-between items-start mb-1">
-                  <span className="block text-[11px] font-normal text-danger uppercase tracking-normal">
-                    {t("dashboard.overdue")}
                   </span>
                 </span>
                 <span className="block text-xs font-medium text-content-strong leading-snug line-clamp-2">
