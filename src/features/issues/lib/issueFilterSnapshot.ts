@@ -22,10 +22,10 @@ export type IssueFilterSnapshot = {
 export function hasIssueColumnFilters(snapshot: IssueFilterSnapshot): boolean {
   return Boolean(
     Object.values(snapshot.filters).some((values) => values?.length) ||
-      Object.values(snapshot.dateRanges).some((range) => range.from || range.to) ||
-      snapshot.legacyDateRange?.from ||
-      snapshot.legacyDateRange?.to ||
-      snapshot.overdue
+    Object.values(snapshot.dateRanges).some((range) => range.from || range.to) ||
+    snapshot.legacyDateRange?.from ||
+    snapshot.legacyDateRange?.to ||
+    snapshot.overdue
   );
 }
 
@@ -43,7 +43,7 @@ export const DEFAULT_ISSUE_FILTER_SNAPSHOT: IssueFilterSnapshot = {
   overdue: false,
 };
 
-export const STATUS_TERMINAL_FALLBACK = new Set([
+const STATUS_TERMINAL_FALLBACK = new Set([
   "done",
   "selesai",
   "completed",
@@ -127,10 +127,7 @@ function asSnapshot(raw: unknown): IssueFilterSnapshot | null {
     storyPoints: "storyPoints",
     progress: "progress",
   };
-  for (const [field, alias] of Object.entries(fieldAliases) as [
-    IssueFilterField,
-    string,
-  ][]) {
+  for (const [field, alias] of Object.entries(fieldAliases) as [IssueFilterField, string][]) {
     const value = rawFilters[field] ?? rawFilters[alias];
     if (Array.isArray(value)) {
       filters[field] = value.filter((item): item is string => typeof item === "string");

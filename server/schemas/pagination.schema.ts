@@ -17,7 +17,7 @@ const issueDateRangeSchema = z.object({
 
 const issueFilterValuesSchema = z.array(z.string().max(255)).max(100).optional();
 
-export const issueListFilterSchema = z.object({
+const issueListFilterSchema = z.object({
   filters: z
     .object({
       status: issueFilterValuesSchema,
@@ -66,7 +66,10 @@ const issueListFilterQuerySchema = z
     } catch {
       // The validation response below reports malformed JSON without leaking parser details.
     }
-    context.addIssue({ code: z.ZodIssueCode.custom, message: "Format filter Issue List tidak valid" });
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Format filter Issue List tidak valid",
+    });
     return z.NEVER;
   });
 
