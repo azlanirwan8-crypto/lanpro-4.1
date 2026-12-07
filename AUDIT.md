@@ -623,7 +623,7 @@ bercampur membuat pertanyaan paling sering — _apa yang belum?_ — hanya bisa
 dijawab dengan membaca seluruhnya. Urutan bagiannya disengaja: **yang belum
 dikerjakan lebih dulu**, sebab itu yang dicari saat membuka dokumen ini.
 
-### 1.1 BELUM SELESAI — 198 item
+### 1.1 BELUM SELESAI — 199 item
 
 Catatan #617: area genggam ujung garis tetap 24 piksel layar, toleransi sasaran 8 piksel, Delete memprioritaskan garis terpilih, dan gerak pan digabung per frame. Enam suite terkait lulus (44 tes). Perbandingan interaksi langsung dengan draw.io pada perangkat fisik belum terverifikasi.
 
@@ -2167,6 +2167,7 @@ Tindak lanjut permintaan pemilik proyek 12 Nov 2026: "review di menu flowchart s
 | 895 | 🟡 | Kecil | `BELUM` | Palet bentuk ringkas. | Grid ikon dengan keterangan hover dan fokus. | Periksa pencarian dan drag. | Verifikasi visual. | F3 | Tidak |
 | 894 | 🟠 | Sedang | `BELUM` — tes pan tombol tengah dan spasi kini menunggu frame dan menguji koordinat pasti. 16 tes render Flowchart lulus. | Gesture pan dan zoom kanvas native. | Geser dua jari konsisten di kedua sumbu. | Uji pinch dan wheel. | Verifikasi perangkat fisik. | F3 | Tidak |
 | 896 | 🟠 | Kecil | `BELUM` — disetujui pemilik | Pulihkan gerbang pre-commit yang gagal pada basis main dan menahan #893. | Jadikan tiga deklarasi internal privat. Tempatkan portal filter kolom pada lapisan menu 44, di bawah scrim 45 dan modal 50. Catat dua penggunaan yang diperiksa pada baseline z: portal filter dan tooltip ShapePalette z-10 di dalam panel z-50. | Audit logika, z, dan papan serta 31 tes filter, paginasi, dan palet lulus. | Verifikasi aplikasi penuh setelah login masih tertahan oleh konfigurasi lingkungan. | F3 | Tidak |
+| 897 | 🟠 | Sedang | `BELUM` — perbaikan disetujui pemilik 07 Des 2026. | Pulihkan kanvas native sebagai tampilan awal ketika membuka atau membuat Flowchart. | Regresi berasal dari c96921412. Diagram baru disimpan sebagai model native. Papan lama yang memakai draw.io sebagai editor utama membaca XML untuk memulihkan bentuk dan garis. | XML asli dipertahankan untuk ekspor dan editor draw.io tetap dapat dibuka secara eksplisit. | Chrome profil bersih dengan data sintetis memverifikasi bentuk dan panah diagram lama, pembuatan diagram, toolbar kiri, dan penambahan bentuk. 518 suite dan 3.655 tes lulus, 1 dilewati. Doctor, lint, build, dan gerbang audit lulus. Produksi belum terverifikasi. | F3 | Tidak |
 
 ### 1.2 SUDAH SELESAI — 691 item
 

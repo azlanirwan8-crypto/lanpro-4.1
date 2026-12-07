@@ -133,7 +133,26 @@ describe("FlowchartView", () => {
     expect(screen.getByPlaceholderText(/Cari diagram alur berdasarkan judul/i)).toBeInTheDocument();
   });
 
-  it("#685 membuka diagram bersumber kanonik langsung dengan renderer draw.io", async () => {
+  it("#897 membuka kanvas native segera setelah membuat diagram", async () => {
+    (createFlowchart as jest.Mock).mockResolvedValue("fw-baru");
+    renderView();
+
+    fireEvent.click(await screen.findByTitle("Tambah Diagram Alur"));
+    fireEvent.change(screen.getByPlaceholderText("Contoh: Penetration Testing Requirements"), {
+      target: { value: "Alur native baru" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Buat Flowchart" }));
+
+    expect(await screen.findByTestId("dock-kanvas")).toBeInTheDocument();
+    expect(screen.queryByTestId("drawio-embed-iframe")).toBeNull();
+    expect(createFlowchart).toHaveBeenCalledWith(
+      "p1",
+      expect.objectContaining({ name: "Alur native baru", nodes: [], edges: [] })
+    );
+    expect((createFlowchart as jest.Mock).mock.calls[0][1].sumberDrawio).toBeUndefined();
+  });
+
+  it("#897 membuka diagram draw.io lama di kanvas native", async () => {
     (fetchFlowcharts as jest.Mock).mockResolvedValue([
       {
         id: "fw-drawio",
@@ -141,17 +160,19 @@ describe("FlowchartView", () => {
         createdBy: "u1",
         nodes: [],
         edges: [],
-        sumberDrawio: SUMBER_DRAWIO_KOSONG,
+        sumberDrawio: SUMBER_DRAWIO_KOSONG.replace(
+          "</root>",
+          '<mxCell id="shape" value="Langkah lama" vertex="1" parent="1"><mxGeometry x="10" y="20" width="100" height="50" as="geometry"/></mxCell></root>'
+        ),
         editorDrawioUtama: true,
       },
     ]);
     renderView();
 
     fireEvent.click((await screen.findAllByText("Diagram draw.io uji"))[0]);
-    expect(screen.getByTestId("drawio-embed-iframe")).toHaveAttribute(
-      "src",
-      expect.stringContaining("chrome=0")
-    );
+    expect(await screen.findByText("Langkah lama")).toBeInTheDocument();
+    expect(screen.getByTestId("dock-kanvas")).toBeInTheDocument();
+    expect(screen.queryByTestId("drawio-embed-iframe")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Edit di draw.io" }));
     expect(screen.getByTestId("drawio-embed-iframe")).toHaveAttribute(
       "src",
@@ -189,15 +210,6 @@ describe("FlowchartView", () => {
     // Sebelumnya lolos getByText hanya karena yang satu Inggris ("Document
     // List") dan yang lain Indonesia — inkonsistensi yang justru diperbaiki.
     expect(screen.getAllByText(/Daftar Dokumen/i).length).toBeGreaterThan(0);
-
-    // Editor terbuka pada mode dokumen. Kanvasnya — bagian terbesar dari JSX
-    // yang dibelah pada fase ini — baru ter-render setelah beralih ke
-    // "Diagram Alur" (dulu "Flow Diagram", diterjemahkan di #149), jadi
-    // peralihan itu ikut dijalankan di sini.
-    // Pemilihnya harus PERSIS: setelah "Flow Diagram" diterjemahkan menjadi
-    // "Diagram Alur" (#149), teks itu juga cocok dengan judul halaman
-    // "Editor Diagram Alur".
-    fireEvent.click(screen.getByText("Diagram Alur", { selector: "button" }));
 
     await waitFor(() => expect(screen.getByTitle(/Snap to Grid|Snapping/i)).toBeInTheDocument());
 

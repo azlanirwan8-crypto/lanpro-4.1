@@ -18,7 +18,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Check, FileDown, Loader2, RefreshCw, Save, SquarePen } from "lucide-react";
+import { AlertTriangle, Check, FileDown, Loader2, RefreshCw, Save } from "lucide-react";
 import { Modal } from "../../../components/ui/Modal";
 import { cn } from "../../../lib/utils";
 
@@ -382,46 +382,5 @@ export const DrawioEmbed: React.FC<DrawioEmbedProps> = ({
     >
       {panel}
     </Modal>
-  );
-};
-
-export const DrawioPreviewPanel = ({
-  xml,
-  judul,
-  editorTerbuka,
-  onEdit,
-  onExport,
-}: {
-  xml: string;
-  judul: string;
-  editorTerbuka: boolean;
-  onEdit?: () => void;
-  onExport: () => void;
-}) => {
-  const { t } = useTranslation();
-  return (
-    <div className="flex flex-1 flex-col min-h-[600px]">
-      <div className="flex flex-wrap items-center justify-end gap-2 border-b border-border-panel-divider px-4 py-2">
-        <button
-          type="button"
-          onClick={onExport}
-          className="inline-flex items-center gap-2 rounded-md bg-surface-muted px-3 py-2 text-xs font-medium text-content-body hover:bg-surface-strong"
-        >
-          <FileDown className="w-4 h-4" /> {t("flowchart.exportDrawio")}
-        </button>
-        {onEdit && (
-          <button
-            type="button"
-            onClick={onEdit}
-            className="inline-flex items-center gap-2 rounded-md bg-primary-surface px-3 py-2 text-xs font-medium text-content-inverse hover:bg-primary-surface-hover"
-          >
-            <SquarePen className="w-4 h-4" /> {t("flowchart.drawioBukaEditor")}
-          </button>
-        )}
-      </div>
-      <div className="relative flex-1 min-h-0">
-        <DrawioEmbed isOpen={!editorTerbuka} pratinjau xml={xml} judul={judul} />
-      </div>
-    </div>
   );
 };

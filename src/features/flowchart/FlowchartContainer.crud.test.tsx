@@ -101,12 +101,7 @@ async function bukaPapan(sumberDrawio?: string) {
     />
   );
   fireEvent.click((await screen.findAllByText("Alur CRUD"))[0]);
-  if (sumberDrawio) {
-    await screen.findByTestId("drawio-embed-iframe");
-  } else {
-    fireEvent.click(await screen.findByText("Diagram Alur", { selector: "button" }));
-    await screen.findByTitle(/Snap to Grid|Snapping/i);
-  }
+  await screen.findByTitle(/Snap to Grid|Snapping/i);
   return hasil.container;
 }
 
@@ -175,7 +170,7 @@ describe("FlowchartView — simpan metadata tanpa merusak papan (#587)", () => {
         expect.objectContaining({
           name: "Judul Baru",
           sumberDrawio: SUMBER_DRAWIO_KOSONG,
-          editorDrawioUtama: true,
+          editorDrawioUtama: false,
         })
       )
     );

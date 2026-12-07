@@ -1814,6 +1814,7 @@ export const en = {
     straightenLine: "Straighten line",
     reverseEdge: "Reverse direction",
     // #685 — pinned draw.io editor bridge.
+    nativeSourceLoadFailed: "Could not load the draw.io source on the canvas. Export the source to open the original diagram.",
     drawioBukaEditor: "Edit in draw.io",
     drawioJudulEditor: "draw.io editor",
     drawioPayloadTerlaluBesar: "The diagram and its data exceed the storage limit.",

@@ -1829,6 +1829,7 @@ export const id = {
     straightenLine: "Luruskan Garis",
     reverseEdge: "Balik Arah",
     // #685 — jembatan editor draw.io patok.
+    nativeSourceLoadFailed: "Sumber draw.io gagal dimuat ke kanvas. Ekspor sumber untuk membuka diagram asli.",
     drawioBukaEditor: "Edit di draw.io",
     drawioJudulEditor: "Editor draw.io",
     drawioPayloadTerlaluBesar: "Diagram dan data terkait melebihi batas penyimpanan.",

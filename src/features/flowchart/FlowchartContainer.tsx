@@ -58,7 +58,7 @@ import { CanvasDockMenu } from "./components/CanvasDockMenu";
 import { CanvasToolRail } from "./components/CanvasToolRail";
 import { FlowchartDocumentModal } from "./components/FlowchartDocumentModal";
 import { ImportDiagramModal } from "./components/ImportDiagramModal";
-import { DrawioEmbed, DrawioPreviewPanel } from "./components/DrawioEmbed";
+import { DrawioEmbed } from "./components/DrawioEmbed";
 import { CanvasToolbar } from "./components/CanvasToolbar";
 import { FlowchartNode } from "./components/FlowchartNode";
 import { FlowchartEdges, pecahanPort } from "./components/FlowchartEdges";
@@ -586,7 +586,7 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
     // #567 — isi yang tidak terbaca tampil sebagai papan kosong. Kalau jalur
     // tulis tetap boleh jalan, satu muat yang cukup rusak menghapus diagram
     // yang benar lewat autosave.
-    if (currentFlowMetadata.muatGagal) return false;
+    if (currentFlowMetadata.muatGagal || currentFlowMetadata.editorDrawioUtama) return false;
     // #568 — tab yang memegang versi basi tidak boleh menulis lagi.
     if (papanKonflik === selectedFlowId) return false;
     return canModifyFlowchart(currentFlowMetadata);
@@ -2164,7 +2164,7 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
       // #534 — papan yang isinya jauh dari titik asal dulu "direset" menjadi
       // layar kosong. Yang benar adalah menunjukkannya, bukan memindahkan angka.
       pasKeLayar(batasSeluruhBentuk(loadedNodes));
-      setRightViewMode(found.editorDrawioUtama ? "canvas" : "embed");
+      setRightViewMode("canvas");
     }
   };
 
@@ -2518,9 +2518,10 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
    * setiap autosave — mengganti nodes/edges di tengah sesi draw.io akan
    * membuang seleksi dan riwayat berulang kali.
    */
-  const segarkanModelDariSumber = async (xmlSumber: string) => {
+  const segarkanModelDariSumber = async (xmlSumber: string, masihAktif = () => true) => {
     try {
       const keputusan = await putuskanImporDiagram(xmlSumber, "editor.drawio");
+      if (!masihAktif()) return null;
       // Sumber sudah tersimpan. Bila konversi native menolak atau gagal dijeraf,
       // jangan ganti papan dengan hasil kosong — papan lama lebih baik daripada
       // kanvas kosong yang terlihat seperti pekerjaan hilang.
@@ -2529,10 +2530,10 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
           "Sumber draw.io tersimpan, tetapi model native tidak dapat dijeraf:",
           keputusan.pesan
         );
-        return;
+        return null;
       }
       const baru = keputusan.hasil;
-      if (!baru || !Array.isArray(baru.nodes) || !Array.isArray(baru.edges)) return;
+      if (!baru || !Array.isArray(baru.nodes) || !Array.isArray(baru.edges)) return null;
       setNodes(baru.nodes);
       setEdges(baru.edges);
       setHistoryStack([
@@ -2545,13 +2546,41 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
       setSelectedNodeId(null);
       setSelectedEdgeId(null);
       pasKeLayar(batasSeluruhBentuk(baru.nodes));
+      return baru;
     } catch (galat) {
       // Sumber sudah tersimpan di server; kegagalan menggambar ulang tidak boleh
       // menyamar sebagai kegagalan menyimpan. Papan akan memakai versi server
       // pada muat berikutnya.
       console.warn("Sumber draw.io tersimpan, tetapi model native gagal disegarkan:", galat);
+      return null;
     }
   };
+
+  // #897: papan dari era editor draw.io memuat XML sebelum menerima suntingan native.
+  useEffect(() => {
+    if (!isEditorActive || !selectedFlowId || !editorDrawioUtama || !sumberDrawioAktif) return;
+    let aktif = true;
+    const muatModel = async () => {
+      const model =
+        sumberDrawioAktif === SUMBER_DRAWIO_KOSONG
+          ? { nodes: [], edges: [] }
+          : await segarkanModelDariSumber(sumberDrawioAktif, () => aktif);
+      if (!aktif) return;
+      if (!model) {
+        toast.error(t("flowchart.nativeSourceLoadFailed"));
+        return;
+      }
+      updateFlowchart(selectedFlowId, {
+        nodes: model.nodes,
+        edges: model.edges,
+        editorDrawioUtama: false,
+      });
+    };
+    void muatModel();
+    return () => {
+      aktif = false;
+    };
+  }, [isEditorActive, selectedFlowId, editorDrawioUtama, sumberDrawioAktif]);
 
   const bukaEditorDrawio = () => {
     sumberSaatBukaDrawio.current = sumberDrawioAktif;
@@ -2793,9 +2822,6 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
         konteks: flowKonteks,
         nodes: [],
         edges: [],
-        sumberDrawio: SUMBER_DRAWIO_KOSONG,
-        formatSumber: FORMAT_SUMBER,
-        editorDrawioUtama: true,
         theme: "miro",
         createdAt: new Date().toLocaleDateString("id-ID"),
         // Item #268 — baris optimistik ini dibuat SEBELUM server menjawab, dan
@@ -2813,29 +2839,30 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
       const updated = [newFlow, ...flowcharts];
       setFlowcharts(updated);
       safeLocalStorage.setItem(listKey, JSON.stringify(updated));
-      setSelectedFlowId(null);
-      setNodes([]);
-      setEdges([]);
-      setIsEditorActive(false);
       setCurrentPage(1);
       setSearchQuery("");
       setIsModalOpen(false);
       toast.success(t("toast.flowCreated", { nama: flowName }));
 
+      let daftarAkhir = updated;
+      let idAkhir = newId;
       // Async sync with backend API — ganti id lokal dengan UUID server (#317).
       if (selectedProject?.id) {
         try {
           const serverId = await createFlowchartApi(selectedProject.id, newFlow);
           if (serverId) {
-            const reconciled = updated.map((f) => (f.id === newId ? { ...f, id: serverId } : f));
-            setFlowcharts(reconciled);
-            safeLocalStorage.setItem(listKey, JSON.stringify(reconciled));
+            idAkhir = serverId;
+            daftarAkhir = updated.map((f) => (f.id === newId ? { ...f, id: serverId } : f));
+            setFlowcharts(daftarAkhir);
+            safeLocalStorage.setItem(listKey, JSON.stringify(daftarAkhir));
           }
         } catch (apiErr) {
           console.warn("API sync error (saved locally):", apiErr);
           toast.error(t("toast.syncFailed") + (apiErr instanceof Error ? apiErr.message : ""));
         }
       }
+      handleSelectFlowchart(idAkhir, daftarAkhir);
+      setIsEditorActive(true);
     } else {
       // Edit
       const updated = flowcharts.map((f) => {
@@ -5100,19 +5127,6 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
                         </div>
                       </div>
                     </div>
-                  ) : editorDrawioUtama && sumberDrawioAktif ? (
-                    <DrawioPreviewPanel
-                      key={selectedFlowId}
-                      xml={sumberDrawioAktif}
-                      judul={currentFlowMetadata?.name ?? flowName}
-                      editorTerbuka={editorDrawioTerbuka}
-                      onEdit={
-                        isWorkspaceEditable && papanPunyaBarisServer()
-                          ? bukaEditorDrawio
-                          : undefined
-                      }
-                      onExport={handleExportDrawIo}
-                    />
                   ) : (
                     /* 2. HIGH-FIDELITY MIRO CANVAS WORKSPACE (DIAGRAM ALUR) */
                     <div
