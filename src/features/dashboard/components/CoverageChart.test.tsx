@@ -29,6 +29,12 @@ it("opens the matching issue list from a segment in the Release chart", () => {
   render(<CoverageChart title="Cakupan Release" rows={[row]} maximum={4} canViewIssues />);
   const epic = screen.getByRole("button", { name: "Release One · Epic · 1" });
   expect(epic).toHaveStyle({ height: "25%", backgroundColor: "#653cad" });
+  const task = screen.getByRole("button", { name: "Release One · Task · 1" });
+  expect(task).toHaveStyle({ height: "25%", backgroundColor: "#275390" });
+  expect(epic.parentElement).toBe(task.parentElement);
+  expect(epic.parentElement).toHaveClass("items-end", "gap-1");
+  expect(epic).toHaveClass("w-3");
+  expect(task).toHaveClass("w-3");
   fireEvent.click(epic);
   const dialog = screen.getByRole("dialog", { name: "Release One · Epic · 1" });
   expect(within(dialog).getByText("Checkout")).toBeInTheDocument();
@@ -39,6 +45,42 @@ it("keeps the chart visible without giving users without issue access a drilldow
   render(<CoverageChart title="Cakupan Release" rows={[row]} maximum={4} canViewIssues={false} />);
   expect(screen.getByRole("img", { name: "Release One · Epic · 1" })).toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+});
+
+it("shows the bar total and previews only three issue names and PICs before opening the full table", () => {
+  const issues = ["Checkout", "Payment", "Receipt", "Reconciliation"].map((title, i) => ({
+    id: String(i),
+    title,
+    assigneeId: "u1",
+  })) as Task[];
+  const projectMembers = [{ id: "u1", uid: "u1", displayName: "Dewi" }] as UserProfile[];
+  const rows = [{ ...row, segments: [{ ...row.segments[0], issues }, row.segments[1]] }];
+  render(
+    <CoverageChart
+      title="Cakupan Release"
+      rows={rows}
+      maximum={8}
+      canViewIssues
+      projectMembers={projectMembers}
+    />
+  );
+  expect(screen.getByText(/5 (isu|issues)/i)).toBeInTheDocument();
+
+  const segment = screen.getByRole("button", { name: "Release One · Epic · 4" });
+  fireEvent.pointerOver(segment, { pointerType: "mouse" });
+  const tooltip = within(screen.getByRole("tooltip"));
+  expect(tooltip.getByText("PIC")).toBeInTheDocument();
+  expect(tooltip.getAllByText("Dewi")).toHaveLength(3);
+  expect(tooltip.getByText(/\+1 (lainnya|more)/)).toBeInTheDocument();
+  expect(tooltip.queryByText("Reconciliation")).not.toBeInTheDocument();
+  fireEvent.pointerOut(segment);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  fireEvent.focus(segment);
+  expect(screen.getByRole("tooltip")).toBeInTheDocument();
+  fireEvent.click(segment);
+  expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  expect(within(screen.getByRole("dialog")).getByText("Reconciliation")).toBeInTheDocument();
 });
 
 it.each(["Cakupan Sprint", "Cakupan Release"])(
@@ -98,5 +140,6 @@ it("labels the numeric scale and keeps empty groups on the horizontal axis", () 
   expect(screen.getByText("4")).toHaveStyle({ top: "50%" });
   expect(screen.getByText("8")).toHaveStyle({ top: "0%" });
   expect(screen.getByText("Sprint without issues")).toBeInTheDocument();
+  expect(screen.getByText(/0 (isu|issues)/i)).toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });

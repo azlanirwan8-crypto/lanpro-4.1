@@ -2,8 +2,8 @@ import { format, isValid, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { ResponsiveTable } from "../../../components/ResponsiveTable";
 import { LabelChip } from "../../../components/ui/CommonComponents";
-import { kunciAssigneeOrang } from "../../../lib/tugasSaya";
 import type { MasterData, Task, UserProfile } from "../../../types";
+import { coverageAssigneeLabel } from "../lib/coverageAssigneeLabel";
 
 const empty = "—";
 
@@ -25,12 +25,7 @@ interface Props {
 
 export function CoverageIssueTable({ issues, masterData, projectMembers = [] }: Props) {
   const { t } = useTranslation();
-  const membersByKey = new Map<string, UserProfile>();
-  for (const member of projectMembers) {
-    const { id, email } = kunciAssigneeOrang(member);
-    for (const key of id) membersByKey.set(key, member);
-    if (email) membersByKey.set(email, member);
-  }
+  const assigneeLabel = coverageAssigneeLabel(projectMembers);
 
   return (
     <div className="min-w-[48rem]">
@@ -47,24 +42,6 @@ export function CoverageIssueTable({ issues, masterData, projectMembers = [] }: 
         </thead>
         <tbody className="divide-y divide-border-divider">
           {issues.map((issue) => {
-            const keys = [
-              issue.assigneeId,
-              ...(Array.isArray(issue.assignees) ? issue.assignees : []),
-              issue.assigneeEmail,
-            ];
-            const members = new Set<UserProfile>();
-            for (const key of keys) {
-              if (typeof key !== "string") continue;
-              const value = key.trim();
-              const member =
-                membersByKey.get(value) ??
-                (value.includes("@") ? membersByKey.get(value.toLowerCase()) : undefined);
-              if (member) members.add(member);
-            }
-            const names = [...members]
-              .map((member) => member.displayName || member.name || member.username)
-              .filter(Boolean);
-
             return (
               <tr key={issue.id}>
                 <th scope="row" className="max-w-72 break-words">
@@ -88,7 +65,7 @@ export function CoverageIssueTable({ issues, masterData, projectMembers = [] }: 
                 </td>
                 <td className="whitespace-nowrap tabular-nums">{formatDate(issue.startDate)}</td>
                 <td className="whitespace-nowrap tabular-nums">{formatDate(issue.endDate)}</td>
-                <td className="max-w-56 break-words">{names.join(", ") || empty}</td>
+                <td className="max-w-56 break-words">{assigneeLabel(issue)}</td>
               </tr>
             );
           })}

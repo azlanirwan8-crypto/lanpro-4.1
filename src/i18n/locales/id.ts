@@ -873,6 +873,11 @@ export const id = {
   dashboard: {
     coverageUnknownType: "Tanpa tipe",
     coverageIssueName: "Nama isu",
+    coverageIssueTotal: "{{count}} isu",
+    coverageIssueTotal_one: "{{count}} isu",
+    coverageIssueTotal_other: "{{count}} isu",
+    coveragePic: "PIC",
+    coverageMoreIssues: "+{{count}} lainnya",
     coverageEmpty: "Belum ada data",
     coverageUnassigned: "Tanpa release",
     coverageCounts: "{{done}} / {{total}} task selesai · {{percent}}% · {{epics}} Epic",
