@@ -1,16 +1,27 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../../../components/ui/Modal";
+import type { MasterData, UserProfile } from "../../../types";
 import type { CoverageRow } from "../lib/summarizeCoverage";
+import { CoverageIssueTable } from "./CoverageIssueTable";
 
 interface Props {
   title: string;
   rows: CoverageRow[];
   maximum: number;
   canViewIssues: boolean;
+  masterData?: MasterData[];
+  projectMembers?: UserProfile[];
 }
 
-export function CoverageChart({ title, rows, maximum, canViewIssues }: Props) {
+export function CoverageChart({
+  title,
+  rows,
+  maximum,
+  canViewIssues,
+  masterData,
+  projectMembers,
+}: Props) {
   const { t } = useTranslation();
   const [selection, setSelection] = useState<{ rowId: string; type: string } | null>(null);
   const rowName = (row: CoverageRow) =>
@@ -135,15 +146,14 @@ export function CoverageChart({ title, rows, maximum, canViewIssues }: Props) {
           isOpen
           onClose={() => setSelection(null)}
           title={`${rowName(selectedRow)} · ${titleFor(selectedSegment.label)} · ${selectedSegment.issues.length}`}
-          bodyClassName="max-h-[60vh] overflow-y-auto"
+          maxWidth="max-w-5xl"
+          bodyClassName="max-h-[65vh] overflow-auto"
         >
-          <ul className="divide-y divide-border-divider">
-            {selectedSegment.issues.map((issue) => (
-              <li key={issue.id} className="break-words py-3 text-sm text-content-strong">
-                {issue.title}
-              </li>
-            ))}
-          </ul>
+          <CoverageIssueTable
+            issues={selectedSegment.issues}
+            masterData={masterData}
+            projectMembers={projectMembers}
+          />
         </Modal>
       )}
     </section>

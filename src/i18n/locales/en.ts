@@ -858,6 +858,7 @@ export const en = {
   },
   dashboard: {
     coverageUnknownType: "No issue type",
+    coverageIssueName: "Issue name",
     coverageEmpty: "No data available",
     coverageUnassigned: "No release",
     coverageCounts: "{{done}} / {{total}} tasks done · {{percent}}% · {{epics}} Epics",

@@ -916,6 +916,8 @@ export function DashboardView(props: DashboardViewProps) {
                   rows={rows}
                   maximum={coverageMaximum}
                   canViewIssues={Boolean(props.canViewCoverageIssues)}
+                  masterData={props.masterData}
+                  projectMembers={props.projectMembers}
                 />
               </Card>
             ))}

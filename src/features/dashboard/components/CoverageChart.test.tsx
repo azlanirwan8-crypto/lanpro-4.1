@@ -1,5 +1,5 @@
 ﻿import { fireEvent, render, screen, within } from "@testing-library/react";
-import type { Task } from "../../../types";
+import type { MasterData, Task, UserProfile } from "../../../types";
 import { CoverageChart } from "./CoverageChart";
 import type { CoverageRow } from "../lib/summarizeCoverage";
 
@@ -40,6 +40,56 @@ it("keeps the chart visible without giving users without issue access a drilldow
   expect(screen.getByRole("img", { name: "Release One · Epic · 1" })).toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });
+
+it.each(["Cakupan Sprint", "Cakupan Release"])(
+  "%s shows a table with Master Data colors, dates, and unique assignees",
+  (title) => {
+    const issue = {
+      id: "one",
+      title: "Checkout",
+      status: "verify",
+      priority: "critical",
+      startDate: "2026-12-03",
+      endDate: "invalid",
+      assigneeId: "user-1",
+      assignees: ["profile-1", "user-2"],
+      assigneeEmail: "FIRST@example.test",
+    } as Task;
+    const masterData = [
+      { id: "s", type: "status", code: "verify", label: "Verification", color: "#4070ab" },
+      { id: "p", type: "priority", code: "critical", label: "Critical", color: "#bf4242" },
+    ] as MasterData[];
+    const projectMembers = [
+      { id: "profile-1", uid: "user-1", email: "first@example.test", displayName: "Dewi" },
+      { id: "profile-2", uid: "user-2", displayName: "Andi" },
+    ] as UserProfile[];
+    const rows = [{ ...row, segments: [{ ...row.segments[0], issues: [issue] }] }];
+    render(
+      <CoverageChart
+        title={title}
+        rows={rows}
+        maximum={4}
+        canViewIssues
+        masterData={masterData}
+        projectMembers={projectMembers}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Release One · Epic · 1" }));
+    const table = within(screen.getByRole("dialog")).getByRole("table");
+    const cells = within(table);
+    expect(cells.getAllByRole("columnheader")).toHaveLength(6);
+    expect(cells.getByText("Verification")).toHaveClass("label-chip");
+    expect((cells.getByText("Verification") as HTMLElement).style.getPropertyValue("--lbr")).toBe(
+      "#4070ab"
+    );
+    expect((cells.getByText("Critical") as HTMLElement).style.getPropertyValue("--lbr")).toBe(
+      "#bf4242"
+    );
+    expect(cells.getByText("03/12/2026")).toBeInTheDocument();
+    expect(cells.getByText("—")).toBeInTheDocument();
+    expect(cells.getByText("Dewi, Andi")).toBeInTheDocument();
+  }
+);
 
 it("labels the numeric scale and keeps empty groups on the horizontal axis", () => {
   const empty = { ...row, id: "empty", label: "Sprint without issues", segments: [] };
