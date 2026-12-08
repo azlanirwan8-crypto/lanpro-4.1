@@ -29,7 +29,7 @@ import {
 } from "./types";
 import type { IssueListFilterPayload } from "./types/issueListFilters";
 import { hasPermission, resolveProjectRole } from "./lib/permissions";
-import { canDeleteIssue } from "./features/issues/issuePermissions";
+import { canDeleteIssue, isUserAssignee, isUserReporter } from "./features/issues/issuePermissions";
 import { adalahWaterfall } from "./lib/methodology";
 import { kunciJenisIsu } from "./lib/jenisIsu";
 import { validateFileClient } from "./lib/fileSecurity";
@@ -3125,7 +3125,15 @@ function AppContainer() {
     const taskToUpdate = tasks.find((t) => t.id === taskId);
     if (!taskToUpdate) return;
 
-    const isOwner = taskToUpdate.assigneeId === user?.uid || taskToUpdate.reporterId === user?.uid;
+    const permissionContext = {
+      userRole: userRoleForProject,
+      currentUserProfile,
+      user,
+      hasPermission,
+    };
+    const isOwner =
+      isUserAssignee(taskToUpdate, permissionContext) ||
+      isUserReporter(taskToUpdate, permissionContext);
     if (
       !hasPermission(
         userRoleForProject,

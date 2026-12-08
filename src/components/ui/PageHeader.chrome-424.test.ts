@@ -10,7 +10,7 @@ const akar = path.join(__dirname, "../..");
 describe("chrome list #424/#445", () => {
   it("topbar AppContainer punya garis bawah (#445 Velzon, token pemisah sejak #862)", () => {
     const isi = fs.readFileSync(path.join(akar, "AppContainer.tsx"), "utf8");
-    const header = isi.match(/<header className="([^"]+)"/);
+    const header = isi.match(/<header\b[\s\S]*?\bclassName="([^"]+)"/);
     expect(header).not.toBeNull();
     expect(header![1]).toContain("bg-surface-raised");
     expect(header![1]).toMatch(/border-b/);

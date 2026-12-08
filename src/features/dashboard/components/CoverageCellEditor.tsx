@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { format, isValid, parseISO } from "date-fns";
 import type { MasterData, Task, UserProfile } from "../../../types";
@@ -35,7 +35,21 @@ export function CoverageCellEditor({
   const { t } = useTranslation();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [title, setTitle] = useState(issue.title);
+  const [dates, setDates] = useState({
+    startDate: dateInput(issue.startDate),
+    endDate: dateInput(issue.endDate),
+  });
   const busy = useRef(false);
+  const titleSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeAfterSave = useRef(false);
+  useEffect(
+    () => () => {
+      if (titleSaveTimer.current) clearTimeout(titleSaveTimer.current);
+    },
+    []
+  );
   const canonicalAssignee = (() => {
     if (field !== "assigneeId") return "";
     const keys = [
@@ -78,20 +92,46 @@ export function CoverageCellEditor({
     field === "status" || field === "priority" ? cariMaster(masterData, field, current) : undefined;
   const initial =
     selected?.code || selected?.label || (field === "assigneeId" ? canonicalAssignee : current);
+  const [selectedValue, setSelectedValue] = useState(initial ?? "");
 
-  const persist = async (value: CoverageEditValue) => {
-    if (busy.current) return;
+  const persist = async (value: CoverageEditValue, closeOnSuccess = true) => {
+    if (busy.current) return false;
     busy.current = true;
     setPending(true);
     setFailed(false);
+    setSaved(false);
     try {
-      if (await save(issue.id, field, value)) onClose();
-      else setFailed(true);
+      if (await save(issue.id, field, value)) {
+        setSaved(true);
+        if (closeOnSuccess || closeAfterSave.current) {
+          closeAfterSave.current = false;
+          onClose();
+        }
+        return true;
+      }
+      setFailed(true);
+      return false;
     } catch {
       setFailed(true);
+      return false;
     } finally {
       busy.current = false;
       setPending(false);
+    }
+  };
+  const retry = () => {
+    if (field === "dates") {
+      void persist(
+        {
+          startDate: dates.startDate || null,
+          endDate: dates.endDate || null,
+        },
+        false
+      );
+    } else if (field === "title") {
+      void persist(title.trim());
+    } else {
+      void persist(selectedValue);
     }
   };
 
@@ -101,20 +141,23 @@ export function CoverageCellEditor({
       onKeyDown={(event) => {
         if (event.key === "Escape") {
           event.stopPropagation();
+          if (titleSaveTimer.current) {
+            clearTimeout(titleSaveTimer.current);
+            titleSaveTimer.current = null;
+          }
           if (!busy.current) onClose();
         }
       }}
       onSubmit={(event) => {
         event.preventDefault();
-        const form = new FormData(event.currentTarget);
-        if (field === "dates") {
-          void persist({
-            startDate: String(form.get("startDate") || "") || null,
-            endDate: String(form.get("endDate") || "") || null,
-          });
-        } else {
-          const value = String(form.get("value") || "").trim();
-          if (value || field === "assigneeId") void persist(value);
+        if (field === "title") {
+          if (titleSaveTimer.current) {
+            clearTimeout(titleSaveTimer.current);
+            titleSaveTimer.current = null;
+          }
+          const value = title.trim();
+          if (value && value !== issue.title) void persist(value);
+          else if (!busy.current) onClose();
         }
       }}
     >
@@ -127,8 +170,19 @@ export function CoverageCellEditor({
               className={inputClass}
               type="date"
               name="startDate"
-              defaultValue={dateInput(issue.startDate)}
+              value={dates.startDate}
               disabled={pending}
+              onChange={(event) => {
+                const next = { ...dates, startDate: event.target.value };
+                setDates(next);
+                void persist(
+                  {
+                    startDate: next.startDate || null,
+                    endDate: next.endDate || null,
+                  },
+                  false
+                );
+              }}
             />
           </label>
           <label className="flex flex-col gap-1">
@@ -137,8 +191,19 @@ export function CoverageCellEditor({
               className={inputClass}
               type="date"
               name="endDate"
-              defaultValue={dateInput(issue.endDate)}
+              value={dates.endDate}
               disabled={pending}
+              onChange={(event) => {
+                const next = { ...dates, endDate: event.target.value };
+                setDates(next);
+                void persist(
+                  {
+                    startDate: next.startDate || null,
+                    endDate: next.endDate || null,
+                  },
+                  false
+                );
+              }}
             />
           </label>
         </div>
@@ -148,9 +213,33 @@ export function CoverageCellEditor({
           className={inputClass}
           aria-label={label}
           name="value"
-          defaultValue={issue.title}
+          value={title}
           required
           disabled={pending}
+          onFocus={() => {
+            closeAfterSave.current = false;
+          }}
+          onChange={(event) => {
+            const nextTitle = event.target.value;
+            setTitle(nextTitle);
+            if (titleSaveTimer.current) clearTimeout(titleSaveTimer.current);
+            titleSaveTimer.current = setTimeout(() => {
+              titleSaveTimer.current = null;
+              const value = nextTitle.trim();
+              if (value && value !== issue.title) void persist(value, false);
+            }, 500);
+          }}
+          onBlur={() => {
+            if (titleSaveTimer.current) {
+              clearTimeout(titleSaveTimer.current);
+              titleSaveTimer.current = null;
+            }
+            const value = title.trim();
+            if (value && value !== issue.title) {
+              if (busy.current) closeAfterSave.current = true;
+              else void persist(value);
+            } else if (!busy.current) onClose();
+          }}
         />
       ) : (
         <select
@@ -158,8 +247,12 @@ export function CoverageCellEditor({
           className={inputClass}
           aria-label={label}
           name="value"
-          defaultValue={initial}
+          value={selectedValue}
           disabled={pending}
+          onChange={(event) => {
+            setSelectedValue(event.target.value);
+            void persist(event.target.value);
+          }}
         >
           {!choices.some((option) => option.value === initial) && (
             <option value={initial} disabled>
@@ -173,23 +266,30 @@ export function CoverageCellEditor({
           ))}
         </select>
       )}
-      <div className="flex items-center gap-3">
-        <button type="submit" className="min-h-8 font-medium text-primary" disabled={pending}>
-          {pending ? t("dashboard.coverageSaving") : t("dashboard.coverageSave")}
-        </button>
-        <button
-          type="button"
-          className="min-h-8 text-content-muted"
-          onClick={onClose}
-          disabled={pending}
-        >
-          {t("dashboard.coverageCancel")}
-        </button>
-      </div>
-      {failed && (
-        <p role="alert" className="text-danger-text">
-          {t("dashboard.coverageSaveFailed")}
+      {pending && (
+        <p role="status" className="text-content-muted">
+          {t("dashboard.coverageSaving")}
         </p>
+      )}
+      {saved && !pending && field === "dates" && (
+        <p role="status" className="text-success-text">
+          {t("dashboard.coverageSaved")}
+        </p>
+      )}
+      {failed && (
+        <div>
+          <p role="alert" className="text-danger-text">
+            {t("dashboard.coverageSaveFailed")}
+          </p>
+          <button
+            type="button"
+            className="text-primary underline"
+            onClick={retry}
+            disabled={pending}
+          >
+            {t("dashboard.coverageRetry")}
+          </button>
+        </div>
       )}
     </form>
   );

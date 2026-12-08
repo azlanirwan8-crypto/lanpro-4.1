@@ -23,7 +23,7 @@ const nilaiZ = (kelas: string): number => {
   return polos ? +polos[1] : NaN;
 };
 
-const header = sumberApp.match(/<header className="([^"]+)"/);
+const header = sumberApp.match(/<header\b[\s\S]*?\bclassName="([^"]+)"/);
 const scrim = sumberApp.match(/bg-overlay\/50 fixed inset-0 (z-\[\d+\]|z-\d+)/);
 const kepalaTabel = nilaiZ(styles.tableHeader);
 

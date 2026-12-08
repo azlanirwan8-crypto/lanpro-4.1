@@ -143,3 +143,18 @@ it("labels the numeric scale and keeps empty groups on the horizontal axis", () 
   expect(screen.queryByText(/0 (isu|issues)/i)).not.toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });
+
+it("labels the sprint analysis backlog without showing issue totals below the bars", () => {
+  const analysis: CoverageRow = {
+    id: "sprint-analysis",
+    label: "",
+    isUnassigned: true,
+    total: 1,
+    done: 0,
+    epics: 0,
+    segments: [{ key: "task", label: "Task", color: "#275390", issues: [{ id: "t" } as Task] }],
+  };
+  render(<CoverageChart title="Cakupan Sprint" rows={[analysis]} maximum={1} canViewIssues />);
+  expect(screen.getByText("Belum masuk Sprint")).toBeInTheDocument();
+  expect(screen.queryByText(/1 task|1 isu|1 issue/i)).not.toBeInTheDocument();
+});

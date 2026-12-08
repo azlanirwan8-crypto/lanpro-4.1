@@ -55,7 +55,12 @@ export function summarizeCoverage(
   };
 
   const group = (id: string, label: string, status?: Sprint["status"]) => ({
-    id, label, status, total: 0, done: 0, epicIds: new Set<string>(),
+    id,
+    label,
+    status,
+    total: 0,
+    done: 0,
+    epicIds: new Set<string>(),
     issues: [] as Task[],
   });
   const add = (row: ReturnType<typeof group>, task: Task) => {
@@ -86,36 +91,50 @@ export function summarizeCoverage(
     return {
       ...row,
       epics: epicIds.size,
-      isUnassigned: row.id === "unassigned",
+      isUnassigned: row.id === "unassigned" || row.id === "sprint-analysis",
       segments: [...segments.values()].sort((a, b) => a.label.localeCompare(b.label)),
     };
   };
 
-  const sprintRows = new Map(sprints.map((sprint) => [sprint.id, group(sprint.id, sprint.name, sprint.status)]));
+  const sprintRows = new Map(
+    sprints.map((sprint) => [sprint.id, group(sprint.id, sprint.name, sprint.status)])
+  );
+  const sprintAnalysisRow = group("sprint-analysis", "");
   const seenSprintTasks = new Set<string>();
   for (const task of sprintTasks) {
     if (seenSprintTasks.has(task.id)) continue;
     seenSprintTasks.add(task.id);
     const row = task.sprintId ? sprintRows.get(task.sprintId) : undefined;
-    if (row) add(row, task);
+    if (row) {
+      add(row, task);
+    } else if (!epicIds.has(task.id)) {
+      add(sprintAnalysisRow, task);
+    }
   }
+  const sprintCoverage = [...sprintRows.values()].map(finish);
+  if (sprintAnalysisRow.total > 0) sprintCoverage.push(finish(sprintAnalysisRow));
 
   const releaseRows = new Map<string, ReturnType<typeof group>>();
   for (const task of taskById.values()) {
     const release = (task.release || "").trim();
     if (!release && epicIds.has(task.id)) continue;
     const master = cariMaster(masterData, "release", release);
-    const id = release ? "release-" + (master?.code || master?.label || release).trim().toLowerCase() : "unassigned";
+    const id = release
+      ? "release-" + (master?.code || master?.label || release).trim().toLowerCase()
+      : "unassigned";
     const existing = releaseRows.get(id) ?? group(id, master?.label || release);
     add(existing, task);
     releaseRows.set(id, existing);
   }
 
   return {
-    sprints: [...sprintRows.values()].map(finish),
-    releases: [...releaseRows.values()].map(finish).sort((a, b) =>
-      Number(a.isUnassigned) - Number(b.isUnassigned) || a.label.localeCompare(b.label, undefined, { numeric: true })
-    ),
+    sprints: sprintCoverage,
+    releases: [...releaseRows.values()]
+      .map(finish)
+      .sort(
+        (a, b) =>
+          Number(a.isUnassigned) - Number(b.isUnassigned) ||
+          a.label.localeCompare(b.label, undefined, { numeric: true })
+      ),
   };
 }
-

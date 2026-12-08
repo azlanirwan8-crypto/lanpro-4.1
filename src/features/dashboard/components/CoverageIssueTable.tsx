@@ -66,7 +66,7 @@ export function CoverageIssueTable({
         {value}
         <Pencil
           aria-hidden="true"
-          className="size-3 shrink-0 text-content-muted opacity-0 group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100"
+          className="size-3 shrink-0 text-content-muted group-hover/cell:text-primary"
         />
       </button>
     );

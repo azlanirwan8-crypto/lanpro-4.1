@@ -34,7 +34,11 @@ export function CoverageChart({
   } | null>(null);
   const tooltipId = useId();
   const rowName = (row: CoverageRow) =>
-    row.isUnassigned ? t("dashboard.coverageUnassigned") : row.label;
+    row.id === "sprint-analysis"
+      ? t("dashboard.coverageSprintAnalysis")
+      : row.isUnassigned
+        ? t("dashboard.coverageUnassigned")
+        : row.label;
   const selectedRow = rows.find((row) => row.id === selection?.rowId);
   const selectedSegment = selectedRow?.segments.find((segment) => segment.key === selection?.type);
   const previewSegment = canViewIssues
