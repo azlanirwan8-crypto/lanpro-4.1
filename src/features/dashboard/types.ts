@@ -1,5 +1,14 @@
 import { Task, Sprint, UserProfile, ActivityLog, Project, MasterData } from "../../types";
 
+export type CoverageEditField = "title" | "status" | "priority" | "assigneeId" | "dates";
+export type CoverageEditValue = string | { startDate: string | null; endDate: string | null };
+export type CanEditCoverageIssue = (issue: Task, field: CoverageEditField) => boolean;
+export type SaveCoverageIssue = (
+  id: string,
+  field: CoverageEditField,
+  value: CoverageEditValue
+) => Promise<boolean>;
+
 export interface DashboardViewProps {
   tasks: Task[];
   sprints: Sprint[];
@@ -8,6 +17,8 @@ export interface DashboardViewProps {
   selectedProject: Project | null;
   setCurrentView: (view: any) => void;
   canViewCoverageIssues?: boolean;
+  canEditCoverageIssue?: CanEditCoverageIssue;
+  saveCoverageIssue?: SaveCoverageIssue;
   setSelectedTaskForDetail: (task: Task) => void;
   setIsTaskDetailModalOpen: (isOpen: boolean) => void;
   userRole?: string | null;

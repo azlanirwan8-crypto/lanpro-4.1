@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../../../components/ui/Modal";
-import type { MasterData, UserProfile } from "../../../types";
+import type { MasterData, Task, UserProfile } from "../../../types";
 import type { CoverageRow } from "../lib/summarizeCoverage";
 import { IssueBarPreview } from "./IssueBarPreview";
 import { CoverageIssueTable } from "./CoverageIssueTable";
@@ -11,6 +11,7 @@ interface Props {
   rows: CoverageRow[];
   maximum: number;
   canViewIssues: boolean;
+  onOpenIssues?: (title: string, issues: Task[]) => void;
   masterData?: MasterData[];
   projectMembers?: UserProfile[];
 }
@@ -20,6 +21,7 @@ export function CoverageChart({
   rows,
   maximum,
   canViewIssues,
+  onOpenIssues,
   masterData,
   projectMembers,
 }: Props) {
@@ -136,7 +138,8 @@ export function CoverageChart({
                               }}
                               onClick={() => {
                                 setPreview(null);
-                                setSelection({ rowId: row.id, type: segment.key });
+                                if (onOpenIssues) onOpenIssues(label, segment.issues);
+                                else setSelection({ rowId: row.id, type: segment.key });
                               }}
                             />
                           ) : (
@@ -160,14 +163,6 @@ export function CoverageChart({
                         })}
                       >
                         {rowName(row)}
-                      </p>
-                      <p className="mt-0.5 text-xs tabular-nums text-content-muted">
-                        {t("dashboard.coverageIssueTotal", {
-                          count: row.segments.reduce<number>(
-                            (total, segment) => total + segment.issues.length,
-                            0
-                          ),
-                        })}
                       </p>
                     </li>
                   ))}

@@ -873,9 +873,11 @@ export const id = {
   dashboard: {
     coverageUnknownType: "Tanpa tipe",
     coverageIssueName: "Nama isu",
-    coverageIssueTotal: "{{count}} isu",
-    coverageIssueTotal_one: "{{count}} isu",
-    coverageIssueTotal_other: "{{count}} isu",
+    coverageEditField: "Ubah {{field}} — {{issue}}",
+    coverageSave: "Simpan",
+    coverageCancel: "Batal",
+    coverageSaving: "Menyimpan…",
+    coverageSaveFailed: "Perubahan belum tersimpan. Periksa pesan dan coba lagi.",
     coveragePic: "PIC",
     coverageMoreIssues: "+{{count}} lainnya",
     coverageEmpty: "Belum ada data",
@@ -1829,7 +1831,8 @@ export const id = {
     straightenLine: "Luruskan Garis",
     reverseEdge: "Balik Arah",
     // #685 — jembatan editor draw.io patok.
-    nativeSourceLoadFailed: "Sumber draw.io gagal dimuat ke kanvas. Ekspor sumber untuk membuka diagram asli.",
+    nativeSourceLoadFailed:
+      "Sumber draw.io gagal dimuat ke kanvas. Ekspor sumber untuk membuka diagram asli.",
     drawioBukaEditor: "Edit di draw.io",
     drawioJudulEditor: "Editor draw.io",
     drawioPayloadTerlaluBesar: "Diagram dan data terkait melebihi batas penyimpanan.",

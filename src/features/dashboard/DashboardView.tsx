@@ -37,7 +37,7 @@ import { useDashboard, COLORS } from "./hooks";
 import { styles } from "./styles";
 import { ensureDate } from "../../lib/utils";
 import { cn } from "../../lib/utils";
-import { warnaDariMaster } from "../../lib/warnaLabel";
+import { cariMaster, warnaDariMaster } from "../../lib/warnaLabel";
 import { kunciJenisIsu } from "../../lib/jenisIsu";
 import {
   loadProjectMeetings,
@@ -57,12 +57,26 @@ import { adalahTugasMilikSaya } from "../../lib/tugasSaya";
 import { useProjectStore } from "../../store/stores";
 import { keadaanDashboard } from "./lib/keadaanDashboard";
 import { BreakdownIssueBar } from "./components/BreakdownIssueBar";
+import { Modal } from "../../components/ui/Modal";
+import { CoverageIssueTable } from "./components/CoverageIssueTable";
 import { CoverageChart } from "./components/CoverageChart";
 import { summarizeCoverage } from "./lib/summarizeCoverage";
 import { gabungkanIsuPerluTindakan } from "./lib/gabungkanIsuPerluTindakan";
 
 export function DashboardView(props: DashboardViewProps) {
   const { t } = useTranslation();
+  const [issueDialog, setIssueDialog] = useState<{
+    title: string;
+    ids: string[];
+    projectId?: string;
+  } | null>(null);
+  const openIssues = (title: string, issues: Task[]) => {
+    setIssueDialog({
+      title,
+      ids: issues.map((issue) => issue.id),
+      projectId: props.selectedProject?.id,
+    });
+  };
   // #691 — MotionConfig reducedMotion="user" (main.tsx:149, #641) hanya memerintah
   // komponen motion/react. recharts menganimasikan lewat mesinnya sendiri, jadi
   // preferensi gerakan harus dibaca di sini supaya chart ikut diam.
@@ -557,21 +571,22 @@ export function DashboardView(props: DashboardViewProps) {
 
   const statusBreakdown = useMemo(() => {
     const scopeTasks = tasks;
-    const statusMap: Record<string, Task[]> = {
-      "To Do": [],
-      "In Progress": [],
-      "In Review": [],
-      Done: [],
-      Blocked: [],
-    };
-    scopeTasks.forEach((t) => {
-      const s = t.status || "To Do";
-      (statusMap[s] ??= []).push(t);
-    });
+    const master = props.masterData ?? [];
+    const statusMap = new Map<string, Task[]>();
+    for (const item of master) {
+      if (item.type === "status") statusMap.set(item.label, []);
+    }
+    for (const issue of scopeTasks) {
+      const value = issue.status || "To Do";
+      const label = cariMaster(master, "status", value)?.label ?? value;
+      const issues = statusMap.get(label) ?? [];
+      issues.push(issue);
+      statusMap.set(label, issues);
+    }
 
     const totalScopeCount = scopeTasks.length;
 
-    return Object.entries(statusMap).map(([name, issues]) => ({
+    return Array.from(statusMap, ([name, issues]) => ({
       name,
       issues,
       value: issues.length,
@@ -922,6 +937,7 @@ export function DashboardView(props: DashboardViewProps) {
                   rows={rows}
                   maximum={coverageMaximum}
                   canViewIssues={Boolean(props.canViewCoverageIssues)}
+                  onOpenIssues={openIssues}
                   masterData={props.masterData}
                   projectMembers={props.projectMembers}
                 />
@@ -973,6 +989,7 @@ export function DashboardView(props: DashboardViewProps) {
                         pct={pct}
                         color={color}
                         canViewIssues={Boolean(props.canViewCoverageIssues)}
+                        onOpenIssues={openIssues}
                         projectMembers={projectMembers}
                         masterData={props.masterData}
                       />
@@ -1022,6 +1039,7 @@ export function DashboardView(props: DashboardViewProps) {
                       pct={t.pct}
                       color={t.color}
                       canViewIssues={Boolean(props.canViewCoverageIssues)}
+                      onOpenIssues={openIssues}
                       projectMembers={projectMembers}
                       masterData={props.masterData}
                     />
@@ -1067,6 +1085,7 @@ export function DashboardView(props: DashboardViewProps) {
                       pct={s.pct}
                       color={s.color}
                       canViewIssues={Boolean(props.canViewCoverageIssues)}
+                      onOpenIssues={openIssues}
                       projectMembers={projectMembers}
                       masterData={props.masterData}
                     />
@@ -1504,6 +1523,28 @@ export function DashboardView(props: DashboardViewProps) {
           </div>
         </div>
       </div>
+      {props.canViewCoverageIssues &&
+        issueDialog &&
+        issueDialog.projectId === props.selectedProject?.id && (
+          <Modal
+            isOpen
+            onClose={() => setIssueDialog(null)}
+            title={issueDialog.title}
+            maxWidth="max-w-6xl"
+            bodyClassName="flex min-h-0 flex-col overflow-hidden"
+          >
+            <CoverageIssueTable
+              issues={issueDialog.ids.flatMap((id) => {
+                const issue = props.tasks.find((task) => task.id === id);
+                return issue ? [issue] : [];
+              })}
+              masterData={props.masterData}
+              projectMembers={projectMembers}
+              canEditIssue={props.canEditCoverageIssue}
+              saveIssue={props.saveCoverageIssue}
+            />
+          </Modal>
+        )}
     </div>
   );
 }

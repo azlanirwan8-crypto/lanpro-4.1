@@ -3112,7 +3112,12 @@ function AppContainer() {
     return targetStatus;
   };
 
-  const updateTaskField = async (taskId: string, field: string, value: any) => {
+  const updateTaskField = async (
+    taskId: string,
+    field: string,
+    value: any,
+    waitForServer = false
+  ) => {
     if (!selectedProject) return;
     const previousTasks = tasks;
 
@@ -3270,6 +3275,7 @@ function AppContainer() {
       }
     }
 
+    let committed = false;
     try {
       let updateData: any = {};
       if (field === "dates") {
@@ -3302,16 +3308,23 @@ function AppContainer() {
       const previousTasks = tasks;
       // Optimistic UI update
       suppressTaskDataRefresh(8000);
-      setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, ...updateData } : t)));
+      if (!waitForServer) {
+        setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, ...updateData } : t)));
+      }
 
       setIsUpdatingTask((prev) => ({ ...prev, [taskId]: true }));
       let data;
       try {
         data = await updateTask(selectedProject.id, taskId, updateData);
         if (data.status !== "success") throw new Error(data.message);
-        if (field === "status" && data.data) {
+        committed = true;
+        if ((waitForServer || field === "status") && data.data) {
           updateData = { ...updateData, ...data.data };
-          setTasks((prev) => prev.map((task) => (task.id === taskId ? { ...task, ...updateData } : task)));
+        }
+        if (waitForServer || (field === "status" && data.data)) {
+          setTasks((prev) =>
+            prev.map((task) => (task.id === taskId ? { ...task, ...updateData } : task))
+          );
         }
       } finally {
         setIsUpdatingTask((prev) => ({ ...prev, [taskId]: false }));
@@ -3349,15 +3362,17 @@ function AppContainer() {
       if (selectedTaskForDetail?.id === taskId) {
         setSelectedTaskForDetail((prev) => (prev ? { ...prev, ...updateData } : null));
       }
+      return true;
     } catch (e: any) {
       console.error(e);
-      if (field === "status") {
+      if (waitForServer && committed) return true;
+      if (!waitForServer && field === "status") {
         setTasks((current) =>
           current.map((task) =>
             task.id === taskId ? { ...task, status: taskToUpdate.status } : task
           )
         );
-      } else {
+      } else if (!waitForServer) {
         setTasks(previousTasks || tasks);
       }
       const errMessage = e?.message || "";
@@ -3594,7 +3609,9 @@ function AppContainer() {
         throw new Error(data.message);
       }
       if (data.data) {
-        setTasks((prev) => prev.map((task) => (task.id === taskId ? { ...task, ...data.data } : task)));
+        setTasks((prev) =>
+          prev.map((task) => (task.id === taskId ? { ...task, ...data.data } : task))
+        );
       }
     } catch (e: any) {
       console.error(e);
@@ -4052,7 +4069,10 @@ function AppContainer() {
               topbar (profil, notifikasi, web apps, More) #672 dirender lewat
               portal ke document.body di z-[44]: di atas bar dan sticky konten,
               di bawah scrim (z-[45]) dan modal (z-50). */}
-          <header className="flex items-center justify-between w-full px-4 md:px-5 py-2 bg-surface-raised border-b border-border-divider shrink-0 pl-14 md:pl-5 text-content-strong transition-all z-40" data-shell-divider>
+          <header
+            className="flex items-center justify-between w-full px-4 md:px-5 py-2 bg-surface-raised border-b border-border-divider shrink-0 pl-14 md:pl-5 text-content-strong transition-all z-40"
+            data-shell-divider
+          >
             <div className="flex items-center gap-3 min-w-0">
               {selectedProject &&
               ![
@@ -4074,7 +4094,10 @@ function AppContainer() {
                   >
                     {selectedProject.name}
                   </h2>
-                  <div data-shell-divider className="h-3.5 w-px border-l border-border-divider mx-1 shrink-0" />
+                  <div
+                    data-shell-divider
+                    className="h-3.5 w-px border-l border-border-divider mx-1 shrink-0"
+                  />
                   <HeaderAvatarGroup
                     allUsers={allUsers}
                     currentUserUid={currentUser?.uid || currentUser?.id}

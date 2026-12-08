@@ -1,3 +1,5 @@
+import { canEditIssue, canManageIssue } from "../features/issues/issuePermissions";
+import { adalahTugasMilikSaya } from "../lib/tugasSaya";
 import { useTranslation } from "react-i18next";
 import React, { Suspense } from "react";
 import { ShieldAlert, FolderKanban } from "lucide-react";
@@ -125,7 +127,7 @@ export interface AppRoutesProps {
     isOwner?: boolean,
     permissions?: any
   ) => boolean;
-  updateTaskField?: (id: string, field: string, value: any) => any;
+  updateTaskField?: (id: string, field: string, value: any, waitForServer?: boolean) => any;
   updateTaskStatus?: (id: string, status: string) => void;
   handleQuickCreate?: (title: string, type?: string) => void | Promise<void>;
   setSelectedTaskForDetail?: (task: Task | null) => void;
@@ -271,6 +273,38 @@ const TampilanTerpilih: React.FC<AppRoutesProps> = (props) => {
             projectMembers={projectMembers || []}
             activityLogs={activityLogs || []}
             selectedProject={selectedProject}
+            canEditCoverageIssue={(issue, field) => {
+              const context = {
+                userRole: effectiveRole,
+                currentUserProfile,
+                user: currentUser,
+                hasPermission,
+              };
+              const ownsIssue =
+                adalahTugasMilikSaya(issue, currentUser) ||
+                issue.reporterId === currentUser?.uid ||
+                issue.reporterId === currentUser?.id ||
+                issue.reporterId === currentUser?.email;
+              if (
+                !hasPermission(
+                  effectiveRole,
+                  "issueList",
+                  "update",
+                  ownsIssue,
+                  currentUserProfile?.permissions
+                )
+              )
+                return false;
+              return field === "assigneeId"
+                ? canManageIssue(issue, context)
+                : canEditIssue(issue, context);
+            }}
+            saveCoverageIssue={
+              props.updateTaskField
+                ? async (id, field, value) =>
+                    (await updateTaskField(id, field, value, true)) === true
+                : undefined
+            }
             canViewCoverageIssues={
               Boolean(selectedProject) &&
               hasPermission(effectiveRole, "list", "read", false, currentUserProfile?.permissions)

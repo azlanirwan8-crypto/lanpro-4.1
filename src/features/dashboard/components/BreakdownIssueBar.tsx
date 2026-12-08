@@ -10,6 +10,7 @@ interface Props {
   pct: number;
   color: string;
   canViewIssues: boolean;
+  onOpenIssues?: (title: string, issues: Task[]) => void;
   masterData?: MasterData[];
   projectMembers?: UserProfile[];
 }
@@ -20,6 +21,7 @@ export function BreakdownIssueBar({
   pct,
   color,
   canViewIssues,
+  onOpenIssues,
   masterData,
   projectMembers,
 }: Props) {
@@ -56,7 +58,8 @@ export function BreakdownIssueBar({
         }}
         onClick={() => {
           dismiss();
-          setOpen(true);
+          if (onOpenIssues) onOpenIssues(title, issues);
+          else setOpen(true);
         }}
       >
         {track}

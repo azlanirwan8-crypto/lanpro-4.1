@@ -1,3 +1,4 @@
+import { cariMaster } from "../../lib/warnaLabel";
 import { format, differenceInDays, addDays, isSameDay } from "date-fns";
 import { DashboardViewProps } from "./types";
 import { ensureDate } from "../../lib/utils";
@@ -103,7 +104,8 @@ export const useDashboard = (props: DashboardViewProps) => {
   // Priority Distribution
   const priorityGroups = nonEpicTasks.reduce(
     (acc, t) => {
-      const p = t.priority || "Unassigned";
+      const value = t.priority || "Unassigned";
+      const p = cariMaster(masterData, "priority", value)?.label ?? value;
       (acc[p] ??= []).push(t);
       return acc;
     },

@@ -48,7 +48,7 @@ it("keeps the chart visible without giving users without issue access a drilldow
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
 });
 
-it("shows the bar total and previews only three issue names and PICs before opening the full table", () => {
+it("previews only three issue names and PICs before opening the full table", () => {
   const issues = ["Checkout", "Payment", "Receipt", "Reconciliation"].map((title, i) => ({
     id: String(i),
     title,
@@ -65,7 +65,7 @@ it("shows the bar total and previews only three issue names and PICs before open
       projectMembers={projectMembers}
     />
   );
-  expect(screen.getByText(/5 (isu|issues)/i)).toBeInTheDocument();
+  expect(screen.queryByText(/5 (isu|issues)/i)).not.toBeInTheDocument();
 
   const segment = screen.getByRole("button", { name: "Release One · Epic · 4" });
   fireEvent.pointerOver(segment, { pointerType: "mouse" });
@@ -140,6 +140,6 @@ it("labels the numeric scale and keeps empty groups on the horizontal axis", () 
   expect(screen.getByText("4")).toHaveStyle({ top: "50%" });
   expect(screen.getByText("8")).toHaveStyle({ top: "0%" });
   expect(screen.getByText("Sprint without issues")).toBeInTheDocument();
-  expect(screen.getByText(/0 (isu|issues)/i)).toBeInTheDocument();
+  expect(screen.queryByText(/0 (isu|issues)/i)).not.toBeInTheDocument();
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });

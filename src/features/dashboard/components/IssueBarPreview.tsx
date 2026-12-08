@@ -45,17 +45,15 @@ export function IssueBarPreview({ id, anchor, issues, projectMembers, onDismiss 
       id={id}
       role="tooltip"
       popover="manual"
-      className="pointer-events-none fixed inset-auto m-0 w-96 max-w-[calc(100vw-1rem)] rounded-lg border border-border-divider bg-surface p-3 text-xs text-content-body shadow-lg"
+      className="pointer-events-none fixed inset-auto m-0 w-max min-w-0 max-w-[calc(100vw-1rem)] rounded-lg border border-border-divider bg-surface p-3 text-xs text-content-body shadow-lg"
     >
-      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-3 gap-y-2">
+      <div className="grid grid-cols-[minmax(0,18rem)_max-content] gap-x-3 gap-y-2">
         <span className="text-content-muted">{t("dashboard.coverageIssueName")}</span>
         <span className="text-content-muted">{t("dashboard.coveragePic")}</span>
         {issues.slice(0, 3).map((issue) => (
           <div className="col-span-2 grid grid-cols-subgrid" key={issue.id}>
             <span className="whitespace-normal [overflow-wrap:anywhere]">{issue.title}</span>
-            <span className="whitespace-normal [overflow-wrap:anywhere]">
-              {assigneeLabel(issue)}
-            </span>
+            <span className="whitespace-nowrap">{assigneeLabel(issue)}</span>
           </div>
         ))}
       </div>

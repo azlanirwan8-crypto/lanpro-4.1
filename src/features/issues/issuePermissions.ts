@@ -31,19 +31,21 @@ export interface IssuePermissionContext {
 }
 
 function currentUserIdentifiersOf(ctx: IssuePermissionContext): Set<string> {
+  const identifiers = [
+    ctx.currentUserProfile?.uid,
+    ctx.currentUserProfile?.id,
+    ctx.currentUserProfile?.username,
+    ctx.currentUserProfile?.email,
+    ctx.user?.uid,
+    ctx.user?.id,
+    ctx.user?.username,
+    ctx.user?.email,
+  ].filter((identifier) => identifier !== undefined && identifier !== null && identifier !== "");
   return new Set(
-    [
-      ctx.currentUserProfile?.uid,
-      ctx.currentUserProfile?.id,
-      ctx.currentUserProfile?.username,
-      ctx.currentUserProfile?.email,
-      ctx.user?.uid,
-      ctx.user?.id,
-      ctx.user?.username,
-      ctx.user?.email,
-    ]
-      .filter((identifier) => identifier !== undefined && identifier !== null && identifier !== "")
-      .map(String)
+    identifiers.flatMap((identifier) => {
+      const value = String(identifier).trim();
+      return value.includes("@") ? [value, value.toLowerCase()] : [value];
+    })
   );
 }
 
@@ -70,10 +72,12 @@ export function isUserAssignee(
   const additionalAssignees = Array.isArray((issue as any).assignees)
     ? (issue as any).assignees
     : [];
-  const assigneeIds = [issue.assigneeId, ...additionalAssignees];
-  return assigneeIds.some(
-    (identifier) => identifier != null && identifiers.has(String(identifier))
-  );
+  const assigneeIds = [issue.assigneeId, issue.assigneeEmail, ...additionalAssignees];
+  return assigneeIds.some((identifier) => {
+    if (identifier == null) return false;
+    const value = String(identifier).trim();
+    return identifiers.has(value) || (value.includes("@") && identifiers.has(value.toLowerCase()));
+  });
 }
 
 function isSystemAdmin(ctx: IssuePermissionContext): boolean {

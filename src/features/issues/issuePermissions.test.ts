@@ -63,6 +63,21 @@ describe("issuePermissions", () => {
       expect(isUserReporter(issue, reporter)).toBe(true);
       expect(isUserAssignee(issue, assignee)).toBe(true);
     });
+
+    it("mengenali assignee lewat assigneeEmail lama", () => {
+      const issue = buatIssue({
+        assigneeId: undefined,
+        assigneeEmail: "legacy@example.test",
+      });
+      const assignee = ctx("legacy-id", "user");
+      assignee.currentUserProfile = {
+        ...assignee.currentUserProfile!,
+        email: "legacy@example.test",
+      } as any;
+
+      expect(isUserAssignee(issue, assignee)).toBe(true);
+      expect(canEditIssue(issue, assignee)).toBe(true);
+    });
   });
 
   describe("canManageIssue (gerbang Delete + Assignee)", () => {

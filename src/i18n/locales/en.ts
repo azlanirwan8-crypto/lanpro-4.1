@@ -859,9 +859,11 @@ export const en = {
   dashboard: {
     coverageUnknownType: "No issue type",
     coverageIssueName: "Issue name",
-    coverageIssueTotal: "{{count}} issues",
-    coverageIssueTotal_one: "{{count}} issue",
-    coverageIssueTotal_other: "{{count}} issues",
+    coverageEditField: "Edit {{field}} — {{issue}}",
+    coverageSave: "Save",
+    coverageCancel: "Cancel",
+    coverageSaving: "Saving…",
+    coverageSaveFailed: "The change was not saved. Check the message and try again.",
     coveragePic: "PIC",
     coverageMoreIssues: "+{{count}} more",
     coverageEmpty: "No data available",
@@ -1814,7 +1816,8 @@ export const en = {
     straightenLine: "Straighten line",
     reverseEdge: "Reverse direction",
     // #685 — pinned draw.io editor bridge.
-    nativeSourceLoadFailed: "Could not load the draw.io source on the canvas. Export the source to open the original diagram.",
+    nativeSourceLoadFailed:
+      "Could not load the draw.io source on the canvas. Export the source to open the original diagram.",
     drawioBukaEditor: "Edit in draw.io",
     drawioJudulEditor: "draw.io editor",
     drawioPayloadTerlaluBesar: "The diagram and its data exceed the storage limit.",
