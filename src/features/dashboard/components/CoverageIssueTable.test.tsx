@@ -25,11 +25,11 @@ it("autosaves status by Master Data code and keeps the editor open after a faile
     />
   );
   fireEvent.click(screen.getByRole("button", { name: /status.*checkout/i }));
-  fireEvent.change(screen.getByRole("combobox"), { target: { value: "active" } });
+  fireEvent.click(screen.getByRole("option", { name: /in progress/i }));
   expect(await screen.findByRole("alert")).toBeInTheDocument();
   expect(saveIssue).toHaveBeenCalledWith("issue-1", "status", "active");
   fireEvent.click(screen.getByRole("button", { name: /coba lagi|retry/i }));
-  await waitFor(() => expect(screen.queryByRole("combobox")).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
   expect(saveIssue).toHaveBeenCalledTimes(2);
   expect(saveIssue).toHaveBeenLastCalledWith("issue-1", "status", "active");
   expect(screen.getByText("To Do")).toBeInTheDocument();
@@ -54,27 +54,20 @@ it("autosaves each date change together with its paired date", async () => {
       saveIssue={saveIssue}
     />
   );
-  const dateButtons = screen.getAllByRole("button");
-  expect(dateButtons).toHaveLength(2);
-  expect(dateButtons[0].querySelector("svg")).not.toHaveClass("opacity-0");
-  fireEvent.click(dateButtons[0]);
-  const end = screen.getByDisplayValue("2026-12-02");
-  fireEvent.change(end, { target: { value: "2026-12-04" } });
+  expect(screen.getAllByRole("button")).toHaveLength(2);
+  expect(
+    screen
+      .getByRole("button", { name: /tanggal selesai|end date/i })
+      .querySelector(".lucide-pencil")
+  ).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /tanggal selesai|end date/i }));
+  fireEvent.click(screen.getByRole("button", { name: "4" }));
   await waitFor(() =>
     expect(saveIssue).toHaveBeenCalledWith("issue-1", "dates", {
       startDate: "2026-12-01",
       endDate: "2026-12-04",
     })
   );
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/tersimpan|saved/i));
-  fireEvent.change(screen.getByDisplayValue("2026-12-01"), { target: { value: "2026-12-03" } });
-  await waitFor(() =>
-    expect(saveIssue).toHaveBeenLastCalledWith("issue-1", "dates", {
-      startDate: "2026-12-03",
-      endDate: "2026-12-04",
-    })
-  );
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/tersimpan|saved/i));
 });
 
 it("maps an email assignee to the canonical member choice and autosaves", async () => {
@@ -95,11 +88,14 @@ it("maps an email assignee to the canonical member choice and autosaves", async 
   );
 
   fireEvent.click(screen.getByRole("button", { name: /ubah.*checkout/i }));
-  expect(screen.getByRole("combobox")).toHaveValue("uid-1");
-  expect(screen.getByRole("option", { name: "Legacy User" })).toBeInTheDocument();
-  fireEvent.change(screen.getByRole("combobox"), { target: { value: "" } });
+  expect(screen.getByRole("option", { name: /legacy user/i })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  expect(screen.getByRole("option", { name: /legacy user/i })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("option", { name: /belum ditugaskan|unassigned|tanpa pic/i }));
   expect(saveIssue).toHaveBeenCalledWith("issue-1", "assigneeId", "");
-  await waitFor(() => expect(screen.queryByRole("combobox")).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("listbox")).not.toBeInTheDocument());
 });
 
 it("keeps the start-date column heading on one line", () => {

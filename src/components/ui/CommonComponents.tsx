@@ -346,6 +346,8 @@ export const StyledDropdown = ({
   polos,
   tampilanForm,
   alignEnd = false,
+  ariaLabel,
+  displayLabel,
 }: {
   value: string;
   onChange: (val: string) => void;
@@ -373,6 +375,8 @@ export const StyledDropdown = ({
   /** Form menyediakan sendiri kelas kontrol melalui buttonClassName. */
   tampilanForm?: boolean;
   alignEnd?: boolean;
+  ariaLabel?: string;
+  displayLabel?: string;
 }) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -590,6 +594,7 @@ export const StyledDropdown = ({
           type="button"
           ref={buttonRef as any}
           aria-expanded={isOpen}
+          aria-label={ariaLabel}
           aria-haspopup="listbox"
           onClick={(e) => {
             e.stopPropagation();
@@ -609,7 +614,7 @@ export const StyledDropdown = ({
           /* Pemicu boleh tetap memotong kalau wadangnya sempit (itu keputusan
              tata letak pemanggil), tapi nilai utuhnya harus tinggal satu
              kibasan kursor — dan muncul penuh begitu daftarnya dibuka. */
-          title={selected?.label || value || undefined}
+          title={displayLabel || selected?.label || value || undefined}
           className={cn(
             "flex items-center gap-1.5 group/dd transition-all cursor-pointer w-full justify-between focus:ring-1 focus:ring-primary/20",
             !tampilanForm && kulit,
@@ -672,7 +677,7 @@ export const StyledDropdown = ({
                       : "font-normal text-[12px] text-content-body"
               )}
             >
-              {selected?.label || value || "Select..."}
+              {displayLabel || selected?.label || value || "Select..."}
             </span>
           </div>
           {!disabled && (

@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react";
-import { Pencil } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { CoveragePickerCell } from "./CoveragePickerCell";
 import { CoverageCellEditor } from "./CoverageCellEditor";
 import type { CoverageEditField, CanEditCoverageIssue, SaveCoverageIssue } from "../types";
 import { format, isValid, parseISO } from "date-fns";
@@ -40,17 +40,50 @@ export function CoverageIssueTable({
   const assigneeLabel = coverageAssigneeLabel(projectMembers);
   const [active, setActive] = useState<{ id: string; label: string } | null>(null);
 
-  const cell = (issue: Task, field: CoverageEditField, label: string, value: ReactNode) => {
+  const saving = useRef(false);
+  const [pending, setPending] = useState(false);
+  const save: SaveCoverageIssue = async (id, field, value) => {
+    if (!saveIssue || saving.current) return false;
+    saving.current = true;
+    setPending(true);
+    try {
+      return await saveIssue(id, field, value);
+    } finally {
+      saving.current = false;
+      setPending(false);
+    }
+  };
+
+  const cell = (
+    issue: Task,
+    field: CoverageEditField,
+    label: string,
+    value: ReactNode,
+    dateField?: "startDate" | "endDate"
+  ) => {
     if (!saveIssue || !canEditIssue?.(issue, field)) return value;
+    const picker =
+      dateField ??
+      (field === "status" || field === "priority" || field === "assigneeId" ? field : null);
+    if (picker) {
+      return (
+        <CoveragePickerCell
+          issue={issue}
+          field={picker}
+          label={label}
+          masterData={masterData}
+          projectMembers={projectMembers}
+          save={save}
+          disabled={pending || Boolean(active)}
+        />
+      );
+    }
     if (active?.id === issue.id && active.label === label) {
       return (
         <CoverageCellEditor
           issue={issue}
-          field={field}
           label={label}
-          masterData={masterData}
-          projectMembers={projectMembers}
-          save={saveIssue}
+          save={save}
           onClose={() => setActive(null)}
         />
       );
@@ -58,16 +91,12 @@ export function CoverageIssueTable({
     return (
       <button
         type="button"
-        className="group/cell inline-flex items-center gap-2 text-left"
+        className="rounded text-left hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
         aria-label={t("dashboard.coverageEditField", { field: label, issue: issue.title })}
-        disabled={Boolean(active)}
+        disabled={pending || Boolean(active)}
         onClick={() => setActive({ id: issue.id, label })}
       >
         {value}
-        <Pencil
-          aria-hidden="true"
-          className="size-3 shrink-0 text-content-muted group-hover/cell:text-primary"
-        />
       </button>
     );
   };
@@ -134,10 +163,22 @@ export function CoverageIssueTable({
                   )}
                 </td>
                 <td className="whitespace-nowrap tabular-nums">
-                  {cell(issue, "dates", t("issueColumns.startDate"), formatDate(issue.startDate))}
+                  {cell(
+                    issue,
+                    "dates",
+                    t("issueColumns.startDate"),
+                    formatDate(issue.startDate),
+                    "startDate"
+                  )}
                 </td>
                 <td className="whitespace-nowrap tabular-nums">
-                  {cell(issue, "dates", t("issueColumns.endDate"), formatDate(issue.endDate))}
+                  {cell(
+                    issue,
+                    "dates",
+                    t("issueColumns.endDate"),
+                    formatDate(issue.endDate),
+                    "endDate"
+                  )}
                 </td>
                 <td className="whitespace-nowrap">
                   {cell(issue, "assigneeId", t("issueColumns.assignee"), assigneeLabel(issue))}

@@ -70,7 +70,7 @@ it("keeps the chart drill-down table editable and autosaves through its callback
 
   fireEvent.click(screen.getByRole("button", { name: "Release One · Task · 1" }));
   fireEvent.click(screen.getByRole("button", { name: /status.*update form/i }));
-  fireEvent.change(screen.getByRole("combobox"), { target: { value: "active" } });
+  fireEvent.click(screen.getByRole("option", { name: /in progress/i }));
 
   await waitFor(() => expect(saveIssue).toHaveBeenCalledWith("t", "status", "active"));
 });

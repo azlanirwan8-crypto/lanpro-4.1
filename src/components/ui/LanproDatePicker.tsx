@@ -8,6 +8,7 @@ interface LanproDatePickerProps {
   value: string; // "YYYY-MM-DD" or ""
   onChange: (val: string) => void;
   placeholder?: string;
+  ariaLabel?: string;
   disabled?: boolean;
   className?: string;
   buttonClassName?: string;
@@ -19,6 +20,7 @@ export const LanproDatePicker: React.FC<LanproDatePickerProps> = ({
   value,
   onChange,
   placeholder,
+  ariaLabel,
   disabled = false,
   className = "",
   buttonClassName = "",
@@ -222,6 +224,8 @@ export const LanproDatePicker: React.FC<LanproDatePickerProps> = ({
     <div className={cn("relative w-full", className)}>
       <button
         ref={buttonRef}
+        aria-label={ariaLabel}
+        aria-expanded={isOpen}
         type="button"
         disabled={disabled}
         onClick={(e) => {
