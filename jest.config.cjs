@@ -16,6 +16,8 @@
  */
 const shared = {
   rootDir: '.',
+  // Folder sumber eksplisit agar worktree tersembunyi tetap menemukan tes.
+  roots: ['<rootDir>/src', '<rootDir>/server'],
   transform: {
     '^.+\\.tsx?$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }],
   },
@@ -45,13 +47,13 @@ module.exports = {
       ...shared,
       displayName: 'node',
       testEnvironment: 'node',
-      testMatch: ['<rootDir>/src/**/*.test.ts', '<rootDir>/server/**/*.test.ts'],
+      testRegex: '\\.test\\.ts$',
     },
     {
       ...shared,
       displayName: 'jsdom',
       testEnvironment: 'jsdom',
-      testMatch: ['<rootDir>/src/**/*.test.tsx', '<rootDir>/server/**/*.test.tsx'],
+      testRegex: '\\.test\\.tsx$',
       setupFilesAfterEnv: ['<rootDir>/src/test/setup.jsdom.ts'],
     },
   ],

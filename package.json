@@ -7,6 +7,7 @@
     "predev": "node scripts/ambil-drawio.cjs",
     "dev": "tsx watch --clear-screen=false server.ts",
     "drawio:ambil": "node scripts/ambil-drawio.cjs",
+    "devops:preflight": "node scripts/devops-preflight.cjs",
     "doctor": "node scripts/doctor.cjs",
     "db:migrate": "tsx scripts/db/migrate.ts",
     "fix:warna": "node scripts/fix/warna-ke-token.cjs",

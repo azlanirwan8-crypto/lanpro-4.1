@@ -152,6 +152,11 @@ Proyek ini **hanya memakai PostgreSQL**. Tidak ada MySQL di mana pun.
 
 ## 6. GIT
 
+Perintah pemilik **push ke main** adalah otorisasi untuk mengirim perubahan item
+yang sudah disetujui. Lanjutkan sampai SHA remote terverifikasi. Gunakan
+[panduan handoff DevOps](docs/DEVOPS-HANDOFF.md) dan `npm run devops:preflight`
+di awal sesi, termasuk saat berpindah agen atau membuat worktree baru.
+
 - **Satu branch per item.** Merge ke `main` setelah gerbang §1 lulus, lalu
   laporkan sebelum melanjutkan item berikutnya.
 - Commit hanya pekerjaan yang sudah diverifikasi.
