@@ -1,5 +1,4 @@
-import { canEditIssue, canManageIssue } from "../features/issues/issuePermissions";
-import { adalahTugasMilikSaya } from "../lib/tugasSaya";
+import { canEditCoverageIssue as canEditCoverageIssueForUser } from "../features/dashboard/lib/coverageIssuePermissions";
 import { useTranslation } from "react-i18next";
 import React, { Suspense } from "react";
 import { ShieldAlert, FolderKanban } from "lucide-react";
@@ -274,30 +273,12 @@ const TampilanTerpilih: React.FC<AppRoutesProps> = (props) => {
             activityLogs={activityLogs || []}
             selectedProject={selectedProject}
             canEditCoverageIssue={(issue, field) => {
-              const context = {
+              return canEditCoverageIssueForUser(issue, field, {
                 userRole: effectiveRole,
                 currentUserProfile,
                 user: currentUser,
                 hasPermission,
-              };
-              const ownsIssue =
-                adalahTugasMilikSaya(issue, currentUser) ||
-                issue.reporterId === currentUser?.uid ||
-                issue.reporterId === currentUser?.id ||
-                issue.reporterId === currentUser?.email;
-              if (
-                !hasPermission(
-                  effectiveRole,
-                  "issueList",
-                  "update",
-                  ownsIssue,
-                  currentUserProfile?.permissions
-                )
-              )
-                return false;
-              return field === "assigneeId"
-                ? canManageIssue(issue, context)
-                : canEditIssue(issue, context);
+              });
             }}
             saveCoverageIssue={
               props.updateTaskField
