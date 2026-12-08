@@ -1,9 +1,9 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../../../components/ui/Modal";
 import type { MasterData, UserProfile } from "../../../types";
 import type { CoverageRow } from "../lib/summarizeCoverage";
-import { coverageAssigneeLabel } from "../lib/coverageAssigneeLabel";
+import { IssueBarPreview } from "./IssueBarPreview";
 import { CoverageIssueTable } from "./CoverageIssueTable";
 
 interface Props {
@@ -31,7 +31,6 @@ export function CoverageChart({
     anchor: HTMLButtonElement;
   } | null>(null);
   const tooltipId = useId();
-  const tooltipRef = useRef<HTMLDivElement>(null);
   const rowName = (row: CoverageRow) =>
     row.isUnassigned ? t("dashboard.coverageUnassigned") : row.label;
   const selectedRow = rows.find((row) => row.id === selection?.rowId);
@@ -41,7 +40,6 @@ export function CoverageChart({
         .find((row) => row.id === preview?.rowId)
         ?.segments.find((segment) => segment.key === preview?.type)
     : undefined;
-  const assigneeLabel = previewSegment ? coverageAssigneeLabel(projectMembers) : undefined;
   const titleFor = (label: string) => label || t("dashboard.coverageUnknownType");
   const legend = new Map(
     rows.flatMap((row) => row.segments.map((segment) => [segment.key, segment] as const))
@@ -50,30 +48,6 @@ export function CoverageChart({
   const ticks = [0, step, 2 * step, 3 * step, 4 * step];
   const axisMaximum = 4 * step;
   const tickPosition = (value: number) => `${100 - (value / axisMaximum) * 100}%`;
-
-  useLayoutEffect(() => {
-    const tooltip = tooltipRef.current;
-    if (!preview || !previewSegment || !tooltip) return;
-    tooltip.showPopover?.();
-    const anchor = preview.anchor.getBoundingClientRect();
-    const { width, height } = tooltip.getBoundingClientRect();
-    const left = Math.max(8, Math.min(anchor.left, window.innerWidth - width - 8));
-    const top =
-      anchor.bottom + height + 16 <= window.innerHeight
-        ? anchor.bottom + 8
-        : Math.max(8, anchor.top - height - 8);
-    tooltip.style.left = `${left}px`;
-    tooltip.style.top = `${top}px`;
-
-    const dismiss = () => setPreview(null);
-    window.addEventListener("scroll", dismiss, true);
-    window.addEventListener("resize", dismiss);
-    return () => {
-      tooltip.hidePopover?.();
-      window.removeEventListener("scroll", dismiss, true);
-      window.removeEventListener("resize", dismiss);
-    };
-  }, [preview, previewSegment]);
 
   return (
     <section aria-label={title} className="flex h-full min-w-0 flex-col gap-3">
@@ -215,30 +189,14 @@ export function CoverageChart({
           </ul>
         </>
       )}
-      {previewSegment && assigneeLabel && (
-        <div
-          ref={tooltipRef}
+      {preview && previewSegment && (
+        <IssueBarPreview
           id={tooltipId}
-          role="tooltip"
-          popover="manual"
-          className="pointer-events-none fixed inset-auto m-0 w-80 max-w-[calc(100vw-1rem)] rounded-lg border border-border-divider bg-surface p-3 text-xs text-content-body shadow-lg"
-        >
-          <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-3 gap-y-2">
-            <span className="text-content-muted">{t("dashboard.coverageIssueName")}</span>
-            <span className="text-content-muted">{t("dashboard.coveragePic")}</span>
-            {previewSegment.issues.slice(0, 3).map((issue) => (
-              <div className="col-span-2 grid grid-cols-subgrid" key={issue.id}>
-                <span className="truncate">{issue.title}</span>
-                <span className="truncate">{assigneeLabel(issue)}</span>
-              </div>
-            ))}
-          </div>
-          {previewSegment.issues.length > 3 && (
-            <p className="mt-2 text-content-muted">
-              {t("dashboard.coverageMoreIssues", { count: previewSegment.issues.length - 3 })}
-            </p>
-          )}
-        </div>
+          anchor={preview.anchor}
+          issues={previewSegment.issues}
+          projectMembers={projectMembers}
+          onDismiss={() => setPreview(null)}
+        />
       )}
       {canViewIssues && selectedRow && selectedSegment && (
         <Modal
@@ -246,7 +204,7 @@ export function CoverageChart({
           onClose={() => setSelection(null)}
           title={`${rowName(selectedRow)} · ${titleFor(selectedSegment.label)} · ${selectedSegment.issues.length}`}
           maxWidth="max-w-5xl"
-          bodyClassName="max-h-[65vh] overflow-auto"
+          bodyClassName="flex min-h-0 flex-col overflow-hidden"
         >
           <CoverageIssueTable
             issues={selectedSegment.issues}

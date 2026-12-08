@@ -101,15 +101,19 @@ export const useDashboard = (props: DashboardViewProps) => {
   }
 
   // Priority Distribution
-  const priorityCount = nonEpicTasks.reduce(
+  const priorityGroups = nonEpicTasks.reduce(
     (acc, t) => {
       const p = t.priority || "Unassigned";
-      acc[p] = (acc[p] || 0) + 1;
+      (acc[p] ??= []).push(t);
       return acc;
     },
-    {} as Record<string, number>
+    {} as Record<string, Task[]>
   );
-  const priorityData = Object.entries(priorityCount).map(([name, value]) => ({ name, value }));
+  const priorityData = Object.entries(priorityGroups).map(([name, issues]) => ({
+    name,
+    issues,
+    value: issues.length,
+  }));
 
   // Status Distribution
   const statusCount = nonEpicTasks.reduce(

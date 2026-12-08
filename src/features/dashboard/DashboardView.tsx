@@ -31,6 +31,7 @@ import {
   LineChart,
   Line,
 } from "recharts";
+import type { Task } from "../../types";
 import { DashboardViewProps } from "./types";
 import { useDashboard, COLORS } from "./hooks";
 import { styles } from "./styles";
@@ -55,6 +56,7 @@ import { useLingkupTugas } from "../../hooks/useLingkupTugas";
 import { adalahTugasMilikSaya } from "../../lib/tugasSaya";
 import { useProjectStore } from "../../store/stores";
 import { keadaanDashboard } from "./lib/keadaanDashboard";
+import { BreakdownIssueBar } from "./components/BreakdownIssueBar";
 import { CoverageChart } from "./components/CoverageChart";
 import { summarizeCoverage } from "./lib/summarizeCoverage";
 import { gabungkanIsuPerluTindakan } from "./lib/gabungkanIsuPerluTindakan";
@@ -509,12 +511,14 @@ export function DashboardView(props: DashboardViewProps) {
    */
   const taskTypeBreakdown = useMemo(() => {
     const master = props.masterData || [];
-    const hitungan = new Map<string, number>();
+    const hitungan = new Map<string, Task[]>();
     const namaMentah = new Map<string, string>();
     for (const t of tasks) {
       const mentah = t.type || "task";
       const kunci = kunciJenisIsu(master, mentah) || mentah.trim().toLowerCase();
-      hitungan.set(kunci, (hitungan.get(kunci) || 0) + 1);
+      const issues = hitungan.get(kunci) ?? [];
+      issues.push(t);
+      hitungan.set(kunci, issues);
       if (!namaMentah.has(kunci)) namaMentah.set(kunci, mentah);
     }
 
@@ -533,43 +537,45 @@ export function DashboardView(props: DashboardViewProps) {
     const persen = (value: number) =>
       totalScopeCount ? Math.round((value / totalScopeCount) * 100) : 0;
 
-    const baris: { name: string; value: number; color: string; pct: number }[] = [];
+    const baris: { name: string; value: number; color: string; pct: number; issues: Task[] }[] = [];
     for (const [kunci, label] of kunciMaster) {
-      const value = hitungan.get(kunci) || 0;
-      baris.push({ name: label, value, color: hexJenis(label), pct: persen(value) });
+      const issues = hitungan.get(kunci) ?? [];
+      const value = issues.length;
+      baris.push({ name: label, value, color: hexJenis(label), pct: persen(value), issues });
     }
     /* Jenis yang hidup di tugas tetapi tidak dikenal master tetap mendapat
        barisnya sendiri (meniru kartu status): nol karena lipat adalah bug,
        nol karena memang tiada adalah jujur. */
-    for (const [kunci, value] of hitungan) {
+    for (const [kunci, issues] of hitungan) {
       if (kunciMaster.has(kunci)) continue;
       const name = namaMentah.get(kunci) || kunci;
-      baris.push({ name, value, color: hexJenis(name), pct: persen(value) });
+      const value = issues.length;
+      baris.push({ name, value, color: hexJenis(name), pct: persen(value), issues });
     }
     return baris;
   }, [tasks, props.masterData]);
 
   const statusBreakdown = useMemo(() => {
     const scopeTasks = tasks;
-    const statusMap: Record<string, number> = {
-      "To Do": 0,
-      "In Progress": 0,
-      "In Review": 0,
-      Done: 0,
-      Blocked: 0,
+    const statusMap: Record<string, Task[]> = {
+      "To Do": [],
+      "In Progress": [],
+      "In Review": [],
+      Done: [],
+      Blocked: [],
     };
     scopeTasks.forEach((t) => {
       const s = t.status || "To Do";
-      if (statusMap[s] !== undefined) statusMap[s]++;
-      else statusMap[s] = (statusMap[s] || 0) + 1;
+      (statusMap[s] ??= []).push(t);
     });
 
-    const totalScopeCount = Object.values(statusMap).reduce((a, b) => a + b, 0);
+    const totalScopeCount = scopeTasks.length;
 
-    return Object.entries(statusMap).map(([name, value]) => ({
+    return Object.entries(statusMap).map(([name, issues]) => ({
       name,
-      value,
-      pct: totalScopeCount ? Math.round((value / totalScopeCount) * 100) : 0,
+      issues,
+      value: issues.length,
+      pct: totalScopeCount ? Math.round((issues.length / totalScopeCount) * 100) : 0,
       /** #564 — dulu "In Progress" biru dan "In Review" ungu di sini, sementara
        *  daftar isu memperlihatkan warna lain untuk label yang sama. */
       color: warnaDariMaster(props.masterData, "status", name),
@@ -939,7 +945,7 @@ export function DashboardView(props: DashboardViewProps) {
               </div>
 
               <div className="space-y-3">
-                {priorityData.map((p, idx) => {
+                {priorityData.map((p) => {
                   const pct = totalTasks ? Math.round((p.value / totalTasks) * 100) : 0;
                   const color =
                     p.name === "Highest" || p.name === "High"
@@ -948,7 +954,7 @@ export function DashboardView(props: DashboardViewProps) {
                         ? "#f59e0b"
                         : "#3b82f6";
                   return (
-                    <div key={idx} className="space-y-1">
+                    <div key={p.name} className="space-y-1">
                       <div className="flex justify-between text-xs font-medium">
                         <span className="text-content-body flex items-center gap-1.5">
                           <span
@@ -961,12 +967,15 @@ export function DashboardView(props: DashboardViewProps) {
                           {p.value} ({pct}%)
                         </span>
                       </div>
-                      <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
-                        <div
-                          className="h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
-                          style={{ width: `${pct}%`, backgroundColor: color }}
-                        />
-                      </div>
+                      <BreakdownIssueBar
+                        label={p.name}
+                        issues={p.issues}
+                        pct={pct}
+                        color={color}
+                        canViewIssues={Boolean(props.canViewCoverageIssues)}
+                        projectMembers={projectMembers}
+                        masterData={props.masterData}
+                      />
                     </div>
                   );
                 })}
@@ -992,8 +1001,8 @@ export function DashboardView(props: DashboardViewProps) {
               </div>
 
               <div className="space-y-3">
-                {taskTypeBreakdown.map((t, idx) => (
-                  <div key={idx} className="space-y-1">
+                {taskTypeBreakdown.map((t) => (
+                  <div key={t.name} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2 font-medium text-content-body ">
                         <span
@@ -1007,12 +1016,15 @@ export function DashboardView(props: DashboardViewProps) {
                         <span className="text-[11px] text-content-subtle">({t.pct}%)</span>
                       </div>
                     </div>
-                    <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
-                        style={{ width: `${t.pct}%`, backgroundColor: t.color }}
-                      />
-                    </div>
+                    <BreakdownIssueBar
+                      label={t.name}
+                      issues={t.issues}
+                      pct={t.pct}
+                      color={t.color}
+                      canViewIssues={Boolean(props.canViewCoverageIssues)}
+                      projectMembers={projectMembers}
+                      masterData={props.masterData}
+                    />
                   </div>
                 ))}
               </div>
@@ -1034,8 +1046,8 @@ export function DashboardView(props: DashboardViewProps) {
               </div>
 
               <div className="space-y-3">
-                {statusBreakdown.map((s, idx) => (
-                  <div key={idx} className="space-y-1">
+                {statusBreakdown.map((s) => (
+                  <div key={s.name} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2 font-medium text-content-body ">
                         <span
@@ -1049,12 +1061,15 @@ export function DashboardView(props: DashboardViewProps) {
                         <span className="text-[11px] text-content-subtle">({s.pct}%)</span>
                       </div>
                     </div>
-                    <div className="w-full h-1.5 bg-surface-muted rounded-full overflow-hidden">
-                      <div
-                        className="h-full rounded-full transition-all duration-500 motion-reduce:transition-none"
-                        style={{ width: `${s.pct}%`, backgroundColor: s.color }}
-                      />
-                    </div>
+                    <BreakdownIssueBar
+                      label={s.name}
+                      issues={s.issues}
+                      pct={s.pct}
+                      color={s.color}
+                      canViewIssues={Boolean(props.canViewCoverageIssues)}
+                      projectMembers={projectMembers}
+                      masterData={props.masterData}
+                    />
                   </div>
                 ))}
               </div>

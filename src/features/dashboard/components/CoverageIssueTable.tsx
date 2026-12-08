@@ -28,8 +28,11 @@ export function CoverageIssueTable({ issues, masterData, projectMembers = [] }: 
   const assigneeLabel = coverageAssigneeLabel(projectMembers);
 
   return (
-    <div className="min-w-[48rem]">
-      <ResponsiveTable scroll={false} className="text-xs">
+    <div className="max-h-[65vh] min-h-0 overflow-auto">
+      <ResponsiveTable
+        scroll={false}
+        className="text-xs [border-collapse:separate] border-spacing-0"
+      >
         <thead>
           <tr>
             <th scope="col">{t("dashboard.coverageIssueName")}</th>
@@ -65,7 +68,7 @@ export function CoverageIssueTable({ issues, masterData, projectMembers = [] }: 
                 </td>
                 <td className="whitespace-nowrap tabular-nums">{formatDate(issue.startDate)}</td>
                 <td className="whitespace-nowrap tabular-nums">{formatDate(issue.endDate)}</td>
-                <td className="max-w-56 break-words">{assigneeLabel(issue)}</td>
+                <td className="whitespace-nowrap">{assigneeLabel(issue)}</td>
               </tr>
             );
           })}
