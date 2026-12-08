@@ -940,6 +940,8 @@ export function DashboardView(props: DashboardViewProps) {
                   onOpenIssues={openIssues}
                   masterData={props.masterData}
                   projectMembers={props.projectMembers}
+                  canEditIssue={props.canEditCoverageIssue}
+                  saveIssue={props.saveCoverageIssue}
                 />
               </Card>
             ))}

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Modal } from "../../../components/ui/Modal";
 import type { MasterData, Task, UserProfile } from "../../../types";
 import type { CoverageRow } from "../lib/summarizeCoverage";
+import type { CanEditCoverageIssue, SaveCoverageIssue } from "../types";
 import { IssueBarPreview } from "./IssueBarPreview";
 import { CoverageIssueTable } from "./CoverageIssueTable";
 
@@ -14,6 +15,8 @@ interface Props {
   onOpenIssues?: (title: string, issues: Task[]) => void;
   masterData?: MasterData[];
   projectMembers?: UserProfile[];
+  canEditIssue?: CanEditCoverageIssue;
+  saveIssue?: SaveCoverageIssue;
 }
 
 export function CoverageChart({
@@ -24,6 +27,8 @@ export function CoverageChart({
   onOpenIssues,
   masterData,
   projectMembers,
+  canEditIssue,
+  saveIssue,
 }: Props) {
   const { t } = useTranslation();
   const [selection, setSelection] = useState<{ rowId: string; type: string } | null>(null);
@@ -209,6 +214,8 @@ export function CoverageChart({
             issues={selectedSegment.issues}
             masterData={masterData}
             projectMembers={projectMembers}
+            canEditIssue={canEditIssue}
+            saveIssue={saveIssue}
           />
         </Modal>
       )}

@@ -1,4 +1,4 @@
-﻿import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { MasterData, Task, UserProfile } from "../../../types";
 import { CoverageChart } from "./CoverageChart";
 import type { CoverageRow } from "../lib/summarizeCoverage";
@@ -27,6 +27,7 @@ const row: CoverageRow = {
 
 it("opens the matching issue list from a segment in the Release chart", () => {
   render(<CoverageChart title="Cakupan Release" rows={[row]} maximum={4} canViewIssues />);
+  expect(screen.queryByText(/1 (isu|issue)/i)).not.toBeInTheDocument();
   const epic = screen.getByRole("button", { name: "Release One · Epic · 1" });
   expect(epic).toHaveStyle({ height: "25%", backgroundColor: "#653cad" });
   const task = screen.getByRole("button", { name: "Release One · Task · 1" });
@@ -39,6 +40,39 @@ it("opens the matching issue list from a segment in the Release chart", () => {
   const dialog = screen.getByRole("dialog", { name: "Release One · Epic · 1" });
   expect(within(dialog).getByText("Checkout")).toBeInTheDocument();
   expect(within(dialog).queryByText("Update form")).not.toBeInTheDocument();
+});
+
+it("keeps the chart drill-down table editable and autosaves through its callbacks", async () => {
+  const saveIssue = jest.fn().mockResolvedValue(true);
+  const issue = { id: "t", title: "Update form", status: "todo" } as Task;
+  const rows = [
+    {
+      ...row,
+      segments: [row.segments[0], { ...row.segments[1], issues: [issue] }],
+    },
+  ];
+  const masterData = [
+    { type: "status", code: "todo", label: "To Do" },
+    { type: "status", code: "active", label: "In Progress" },
+  ] as MasterData[];
+
+  render(
+    <CoverageChart
+      title="Cakupan Release"
+      rows={rows}
+      maximum={4}
+      canViewIssues
+      masterData={masterData}
+      canEditIssue={(_, field) => field === "status"}
+      saveIssue={saveIssue}
+    />
+  );
+
+  fireEvent.click(screen.getByRole("button", { name: "Release One · Task · 1" }));
+  fireEvent.click(screen.getByRole("button", { name: /status.*update form/i }));
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "active" } });
+
+  await waitFor(() => expect(saveIssue).toHaveBeenCalledWith("t", "status", "active"));
 });
 
 it("keeps the chart visible without giving users without issue access a drilldown", () => {
