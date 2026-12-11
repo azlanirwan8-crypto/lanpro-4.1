@@ -59,12 +59,35 @@ import { keadaanDashboard } from "./lib/keadaanDashboard";
 import { BreakdownIssueBar } from "./components/BreakdownIssueBar";
 import { Modal } from "../../components/ui/Modal";
 import { CoverageIssueTable } from "./components/CoverageIssueTable";
+import { CoveragePicFilter } from "./components/CoveragePicFilter";
+import {
+  coveragePicKey,
+  filterCoverageRows,
+  selectCoveragePic,
+  updateCoveragePicSelection,
+} from "./lib/filterCoveragePic";
+import type { CoveragePicCard, CoveragePicSelection } from "./lib/filterCoveragePic";
 import { CoverageChart } from "./components/CoverageChart";
 import { summarizeCoverage } from "./lib/summarizeCoverage";
 import { gabungkanIsuPerluTindakan } from "./lib/gabungkanIsuPerluTindakan";
 
 export function DashboardView(props: DashboardViewProps) {
   const { t } = useTranslation();
+  const projectId = props.selectedProject?.id;
+  const [picSelection, setPicSelection] = useState<CoveragePicSelection>({ cards: {} });
+  const activePics = picSelection.projectId === projectId ? picSelection.cards : {};
+  const picFor = (card: CoveragePicCard) =>
+    props.projectMembers?.find((person) => coveragePicKey(person) === activePics[card]);
+  const picFilter = (card: CoveragePicCard, title: string) => (
+    <CoveragePicFilter
+      card={title}
+      members={props.projectMembers ?? []}
+      selected={activePics[card] || ""}
+      onChange={(id) =>
+        setPicSelection((previous) => updateCoveragePicSelection(previous, projectId, card, id))
+      }
+    />
+  );
   const [issueDialog, setIssueDialog] = useState<{
     title: string;
     ids: string[];
@@ -151,8 +174,21 @@ export function DashboardView(props: DashboardViewProps) {
     );
   }, [props.selectedProject?.id, props.tasks, props.sprints, props.masterData, tasksDalamLingkup]);
   const issuesNeedingAction = gabungkanIsuPerluTindakan(blockedTasks, overdueTasks);
-  const coverageRows = [...coverage.sprints, ...coverage.releases];
-  const coverageMaximum = coverageRows.reduce(
+  const sprintPic = picFor("sprint");
+  const releasePic = picFor("release");
+  const priorityPic = picFor("priority");
+  const typePic = picFor("type");
+  const statusPic = picFor("status");
+  const sprintRows = filterCoverageRows(coverage.sprints, sprintPic, props.masterData);
+  const releaseRows = filterCoverageRows(coverage.releases, releasePic, props.masterData);
+  const filteredPriorities = priorityData
+    .map((group) => {
+      const issues = selectCoveragePic(group.issues, priorityPic);
+      return { ...group, issues, value: issues.length };
+    })
+    .filter((group) => group.value > 0);
+  const priorityTotal = filteredPriorities.reduce((total, group) => total + group.value, 0);
+  const coverageMaximum = [...coverage.sprints, ...coverage.releases].reduce(
     (max, row) => Math.max(max, row.total + row.epics),
     1
   );
@@ -527,7 +563,8 @@ export function DashboardView(props: DashboardViewProps) {
     const master = props.masterData || [];
     const hitungan = new Map<string, Task[]>();
     const namaMentah = new Map<string, string>();
-    for (const t of tasks) {
+    const scopeTasks = selectCoveragePic(tasks, typePic);
+    for (const t of scopeTasks) {
       const mentah = t.type || "task";
       const kunci = kunciJenisIsu(master, mentah) || mentah.trim().toLowerCase();
       const issues = hitungan.get(kunci) ?? [];
@@ -547,7 +584,7 @@ export function DashboardView(props: DashboardViewProps) {
     /** #564 — legenda ikut warna label di layar lain; dulu hex lokal di sini. */
     const hexJenis = (nama: string) => warnaDariMaster(master, "issue_type", nama);
 
-    const totalScopeCount = tasks.length;
+    const totalScopeCount = scopeTasks.length;
     const persen = (value: number) =>
       totalScopeCount ? Math.round((value / totalScopeCount) * 100) : 0;
 
@@ -567,10 +604,10 @@ export function DashboardView(props: DashboardViewProps) {
       baris.push({ name, value, color: hexJenis(name), pct: persen(value), issues });
     }
     return baris;
-  }, [tasks, props.masterData]);
+  }, [tasks, props.masterData, typePic]);
 
   const statusBreakdown = useMemo(() => {
-    const scopeTasks = tasks;
+    const scopeTasks = selectCoveragePic(tasks, statusPic);
     const master = props.masterData ?? [];
     const statusMap = new Map<string, Task[]>();
     for (const item of master) {
@@ -595,7 +632,7 @@ export function DashboardView(props: DashboardViewProps) {
        *  daftar isu memperlihatkan warna lain untuk label yang sama. */
       color: warnaDariMaster(props.masterData, "status", name),
     }));
-  }, [tasks, props.masterData]);
+  }, [tasks, props.masterData, statusPic]);
 
   const epicsList = useMemo(() => {
     const epicTasks = tasks.filter(
@@ -924,8 +961,8 @@ export function DashboardView(props: DashboardViewProps) {
           <div className="grid gap-6 md:grid-cols-2">
             {(
               [
-                ["sprint", coverage.sprints],
-                ["release", coverage.releases],
+                ["sprint", sprintRows],
+                ["release", releaseRows],
               ] as const
             ).map(([kind, rows]) => (
               <Card key={kind} variant="panel" className="min-w-0 p-5">
@@ -933,6 +970,10 @@ export function DashboardView(props: DashboardViewProps) {
                   key={props.selectedProject?.id}
                   title={t(
                     kind === "sprint" ? "dashboard.coverageSprint" : "dashboard.coverageRelease"
+                  )}
+                  headerAction={picFilter(
+                    kind,
+                    t(kind === "sprint" ? "dashboard.coverageSprint" : "dashboard.coverageRelease")
                   )}
                   rows={rows}
                   maximum={coverageMaximum}
@@ -949,22 +990,17 @@ export function DashboardView(props: DashboardViewProps) {
           <div className="grid gap-6 lg:grid-cols-3">
             {/* Priority Breakdown */}
             <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-              <div className="flex flex-col sm:min-h-16 sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
+              <div className="flex items-center sm:min-h-16 justify-between border-b border-border-faint pb-3 gap-2">
                 <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
                   <Zap className="w-4 h-4 text-warning-text" />
                   {t("dashboard.priorityBreakdown")}
                 </h3>
-                <button
-                  onClick={() => props.setCurrentView("board")}
-                  className="text-xs font-medium text-primary hover:underline inline-flex items-center min-h-11 py-2"
-                >
-                  {t("dashboard.filter")}
-                </button>
+                {picFilter("priority", t("dashboard.priorityBreakdown"))}
               </div>
 
               <div className="space-y-3">
-                {priorityData.map((p) => {
-                  const pct = totalTasks ? Math.round((p.value / totalTasks) * 100) : 0;
+                {filteredPriorities.map((p) => {
+                  const pct = priorityTotal ? Math.round((p.value / priorityTotal) * 100) : 0;
                   const color =
                     p.name === "Highest" || p.name === "High"
                       ? "#ef4444"
@@ -1002,7 +1038,7 @@ export function DashboardView(props: DashboardViewProps) {
             </Card>
             {/* {t("dashboard.breakdownByType")} (Epic, Story, Task, Bug, Subtask) */}
             <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-              <div className="flex flex-col sm:min-h-16 sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
+              <div className="flex items-center sm:min-h-16 justify-between border-b border-border-faint pb-3 gap-2">
                 <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
                   <LayoutGrid className="w-4 h-4 text-primary" />
                   {t("dashboard.breakdownByType")}
@@ -1012,11 +1048,14 @@ export function DashboardView(props: DashboardViewProps) {
                     dihitung dari `filteredTasks`, jadi "3 Total" berdiri di
                     atas daftar yang berjumlah 12. Itu bukan ambigu, itu
                     salah. */}
-                <span className="text-[11px] font-medium text-content-subtle">
-                  {t("rakit.totalCount", {
-                    count: taskTypeBreakdown.reduce((a: number, x) => a + x.value, 0),
-                  })}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-medium text-content-subtle">
+                    {t("rakit.totalCount", {
+                      count: taskTypeBreakdown.reduce((a: number, x) => a + x.value, 0),
+                    })}
+                  </span>
+                  {picFilter("type", t("dashboard.breakdownByType"))}
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -1052,17 +1091,20 @@ export function DashboardView(props: DashboardViewProps) {
 
             {/* {t("dashboard.breakdownByStatus")} (To Do, In Progress, Review, Done, Blocked) */}
             <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-              <div className="flex flex-col sm:min-h-16 sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
+              <div className="flex items-center sm:min-h-16 justify-between border-b border-border-faint pb-3 gap-2">
                 <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
                   <PieChartIcon className="w-4 h-4 text-success-text" />
                   {t("dashboard.breakdownByStatus")}
                 </h3>
                 {/* #112 — idem, dijumlahkan dari isinya sendiri. */}
-                <span className="text-[11px] font-medium text-content-subtle">
-                  {t("rakit.totalCount", {
-                    count: statusBreakdown.reduce((a: number, x) => a + x.value, 0),
-                  })}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-medium text-content-subtle">
+                    {t("rakit.totalCount", {
+                      count: statusBreakdown.reduce((a: number, x) => a + x.value, 0),
+                    })}
+                  </span>
+                  {picFilter("status", t("dashboard.breakdownByStatus"))}
+                </div>
               </div>
 
               <div className="space-y-3">

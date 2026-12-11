@@ -878,6 +878,8 @@ export const id = {
     coverageSaved: "Tersimpan",
     coverageSaveFailed: "Perubahan belum tersimpan. Periksa pesan dan coba lagi.",
     coverageRetry: "Coba lagi",
+    coverageAllPics: "Semua PIC",
+    coverageFilterPic: "Filter PIC {{card}} — {{pic}}",
     coveragePic: "PIC",
     coverageMoreIssues: "+{{count}} lainnya",
     coverageEmpty: "Belum ada data",

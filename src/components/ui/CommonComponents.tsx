@@ -348,6 +348,8 @@ export const StyledDropdown = ({
   alignEnd = false,
   ariaLabel,
   displayLabel,
+  buttonContent,
+  menuMinWidth = 160,
 }: {
   value: string;
   onChange: (val: string) => void;
@@ -377,6 +379,8 @@ export const StyledDropdown = ({
   alignEnd?: boolean;
   ariaLabel?: string;
   displayLabel?: string;
+  buttonContent?: React.ReactNode;
+  menuMinWidth?: number;
 }) => {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -496,7 +500,7 @@ export const StyledDropdown = ({
       const viewportHeight = window.innerHeight;
       const dropdownHeight = Math.min(safeOptions.length * 36 + 20, 300);
       const spaceBelow = viewportHeight - rect.bottom;
-      const width = Math.max(rect.width, 160);
+      const width = Math.max(rect.width, Math.min(menuMinWidth, window.innerWidth * 0.92));
       const left = alignEnd ? Math.max(0, rect.right - width) : rect.left;
 
       if (spaceBelow < dropdownHeight && rect.top > dropdownHeight) {
@@ -515,7 +519,7 @@ export const StyledDropdown = ({
         });
       }
     }
-  }, [isOpen, safeOptions.length, alignEnd]);
+  }, [isOpen, safeOptions.length, alignEnd, menuMinWidth]);
 
   /**
    * #815 — daftar ditutup oleh `pointerdown` di dokumen, bukan oleh lapisan
@@ -616,72 +620,81 @@ export const StyledDropdown = ({
              kibasan kursor — dan muncul penuh begitu daftarnya dibuka. */
           title={displayLabel || selected?.label || value || undefined}
           className={cn(
-            "flex items-center gap-1.5 group/dd transition-all cursor-pointer w-full justify-between focus:ring-1 focus:ring-primary/20",
+            "flex items-center gap-1.5 group/dd transition-all cursor-pointer focus:ring-1 focus:ring-primary/20",
+            buttonContent ? "justify-center" : "w-full justify-between",
             !tampilanForm && kulit,
             disabled && "opacity-50 cursor-not-allowed",
             buttonClassName
           )}
         >
-          <div className="flex items-center gap-1.5 overflow-hidden">
-            {type === "member" &&
-            selected?.id &&
-            selected.id !== "Unassigned" &&
-            selected.id !== "System" ? (
-              <UserAvatar uid={selected.id} members={members} className="w-4 h-4 flex-shrink-0" />
-            ) : type === "member" && (!selected?.id || selected.id === "Unassigned") ? (
-              <AvatarKosong className="w-4 h-4" />
-            ) : isStatus ? (
-              selected?.icon ? (
-                <RenderIcon
-                  iconName={selected.icon}
-                  className="w-3.5 h-3.5 flex-shrink-0"
-                  style={{ color: hex }}
-                />
-              ) : (
-                <div
-                  className="w-2 h-2 rounded-full shrink-0 shadow-inner border border-border-panel-divider"
-                  style={{ backgroundColor: hex }}
-                />
-              )
-            ) : isPriority ? (
-              <PriorityIcon
-                priority={selected?.label || value}
-                className="w-3.5 h-3.5 flex-shrink-0"
-                masterData={masterData}
-              />
-            ) : selected?.icon ? (
-              <RenderIcon
-                iconName={selected.icon}
-                className="w-3.5 h-3.5 flex-shrink-0"
-                style={{ color: selected.color || hex }}
-              />
-            ) : berwarna ? (
-              /* #782 — nilai yang warnanya tidak punya ikon tetap membawa titiknya.
+          {buttonContent ?? (
+            <>
+              <div className="flex items-center gap-1.5 overflow-hidden">
+                {type === "member" &&
+                selected?.id &&
+                selected.id !== "Unassigned" &&
+                selected.id !== "System" ? (
+                  <UserAvatar
+                    uid={selected.id}
+                    members={members}
+                    className="w-4 h-4 flex-shrink-0"
+                  />
+                ) : type === "member" && (!selected?.id || selected.id === "Unassigned") ? (
+                  <AvatarKosong className="w-4 h-4" />
+                ) : isStatus ? (
+                  selected?.icon ? (
+                    <RenderIcon
+                      iconName={selected.icon}
+                      className="w-3.5 h-3.5 flex-shrink-0"
+                      style={{ color: hex }}
+                    />
+                  ) : (
+                    <div
+                      className="w-2 h-2 rounded-full shrink-0 shadow-inner border border-border-panel-divider"
+                      style={{ backgroundColor: hex }}
+                    />
+                  )
+                ) : isPriority ? (
+                  <PriorityIcon
+                    priority={selected?.label || value}
+                    className="w-3.5 h-3.5 flex-shrink-0"
+                    masterData={masterData}
+                  />
+                ) : selected?.icon ? (
+                  <RenderIcon
+                    iconName={selected.icon}
+                    className="w-3.5 h-3.5 flex-shrink-0"
+                    style={{ color: selected.color || hex }}
+                  />
+                ) : berwarna ? (
+                  /* #782 — nilai yang warnanya tidak punya ikon tetap membawa titiknya.
                  Tanpa ini, mencabut cat dari kontrol akan MENGHILANGKAN warna untuk
                  jenis seperti `issue_type`, padahal #564 menuntut warna itu terlihat. */
-              <span
-                className="w-2 h-2 rounded-full shrink-0"
-                style={{ backgroundColor: hex }}
-                aria-hidden
-              />
-            ) : null}
-            <span
-              className={cn(
-                "capitalize tracking-tight truncate",
-                !selected?.label && !value
-                  ? "text-content-subtle font-normal opacity-80 text-[12px]"
-                  : isStatus
-                    ? "font-normal text-[10px] text-inherit tracking-tight uppercase"
-                    : isPriority
-                      ? "font-normal text-[10px] text-inherit tracking-tight uppercase"
-                      : "font-normal text-[12px] text-content-body"
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: hex }}
+                    aria-hidden
+                  />
+                ) : null}
+                <span
+                  className={cn(
+                    "capitalize tracking-tight truncate",
+                    !selected?.label && !value
+                      ? "text-content-subtle font-normal opacity-80 text-[12px]"
+                      : isStatus
+                        ? "font-normal text-[10px] text-inherit tracking-tight uppercase"
+                        : isPriority
+                          ? "font-normal text-[10px] text-inherit tracking-tight uppercase"
+                          : "font-normal text-[12px] text-content-body"
+                  )}
+                >
+                  {displayLabel || selected?.label || value || "Select..."}
+                </span>
+              </div>
+              {!disabled && (
+                <ChevronDown className="w-3 h-3 text-content-subtle group-hover/dd:text-content-muted flex-shrink-0" />
               )}
-            >
-              {displayLabel || selected?.label || value || "Select..."}
-            </span>
-          </div>
-          {!disabled && (
-            <ChevronDown className="w-3 h-3 text-content-subtle group-hover/dd:text-content-muted flex-shrink-0" />
+            </>
           )}
         </button>
       )}

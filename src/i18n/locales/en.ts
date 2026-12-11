@@ -864,6 +864,8 @@ export const en = {
     coverageSaved: "Saved",
     coverageSaveFailed: "The change was not saved. Check the message and try again.",
     coverageRetry: "Retry",
+    coverageAllPics: "All assignees",
+    coverageFilterPic: "Filter assignees for {{card}} — {{pic}}",
     coveragePic: "PIC",
     coverageMoreIssues: "+{{count}} more",
     coverageEmpty: "No data available",

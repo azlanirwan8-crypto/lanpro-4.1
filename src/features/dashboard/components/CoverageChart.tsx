@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../../../components/ui/Modal";
@@ -9,6 +10,7 @@ import { CoverageIssueTable } from "./CoverageIssueTable";
 
 interface Props {
   title: string;
+  headerAction?: ReactNode;
   rows: CoverageRow[];
   maximum: number;
   canViewIssues: boolean;
@@ -21,6 +23,7 @@ interface Props {
 
 export function CoverageChart({
   title,
+  headerAction,
   rows,
   maximum,
   canViewIssues,
@@ -62,7 +65,10 @@ export function CoverageChart({
 
   return (
     <section aria-label={title} className="flex h-full min-w-0 flex-col gap-3">
-      <h2 className="text-sm font-medium text-content-strong">{title}</h2>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-medium text-content-strong">{title}</h2>
+        {headerAction}
+      </div>
       {!rows.length && <p className="text-xs text-content-muted">{t("dashboard.coverageEmpty")}</p>}
       {rows.length > 0 && (
         <>
