@@ -760,6 +760,61 @@ export function DashboardView(props: DashboardViewProps) {
           </p>
         ) : null}
 
+        {keadaan !== "memuat-pertama" && keadaan !== "galat-kosong" && (
+          <Card variant="panel" hoverLift className="mb-6 p-5 shadow-2xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
+              <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
+                <ShieldAlert className="w-4 h-4 text-danger-text" />
+                {t("dashboard.blockedOverdueTitle")}
+              </h3>
+              <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-2 py-[3px] rounded border border-danger/30">
+                {t("dashboard.needAction", { count: issuesNeedingAction.length })}
+              </span>
+            </div>
+
+            <div className="space-y-2.5 max-h-[290px] overflow-y-auto custom-scrollbar pr-1">
+              {issuesNeedingAction.map((issue) => (
+                <button
+                  type="button"
+                  key={issue.id}
+                  onClick={() => {
+                    props.setSelectedTaskForDetail(issue);
+                    props.setIsTaskDetailModalOpen(true);
+                  }}
+                  className="dashboard-task-card w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary p-3 rounded-lg border border-border-divider bg-surface-sunken/50 hover:bg-surface hover:border-primary/30 transition cursor-pointer flex items-center justify-between gap-3 shadow-2xs group"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="text-[11px] font-mono font-normal text-content-subtle uppercase">
+                        {issue.key}
+                      </span>
+                      {issue.isBlocked && (
+                        <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-1.5 py-0.5 rounded border border-danger/30">
+                          {t("dashboard.blockedTag")}
+                        </span>
+                      )}
+                      {issue.isOverdue && (
+                        <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-1.5 py-0.5 rounded border border-danger/30">
+                          {t("dashboard.overdue")}
+                        </span>
+                      )}
+                    </span>
+                    <span className="block text-xs font-medium text-content-strong truncate mt-0.5 group-hover:text-primary transition">
+                      {issue.title}
+                    </span>
+                  </span>
+                  <ArrowUpRight className="w-4 h-4 text-content-subtle group-hover:text-primary transition shrink-0" />
+                </button>
+              ))}
+              {issuesNeedingAction.length === 0 && (
+                <div className="py-4 text-center text-xs text-content-subtle italic">
+                  {t("dashboard.noBlockedOverdue")}
+                </div>
+              )}
+            </div>
+          </Card>
+        )}
+
         {keadaan === "memuat-pertama" ? (
           <div
             role="status"
@@ -1138,59 +1193,6 @@ export function DashboardView(props: DashboardViewProps) {
               </div>
             </Card>
           </div>
-          {/* Blocked & Overdue Watchlist */}
-          <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
-              <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
-                <ShieldAlert className="w-4 h-4 text-danger-text" />
-                {t("dashboard.blockedOverdueTitle")}
-              </h3>
-              <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-2 py-[3px] rounded border border-danger/30">
-                {t("dashboard.needAction", { count: issuesNeedingAction.length })}
-              </span>
-            </div>
-
-            <div className="space-y-2.5 max-h-[290px] overflow-y-auto custom-scrollbar pr-1">
-              {issuesNeedingAction.map((issue) => (
-                <button
-                  type="button"
-                  key={issue.id}
-                  onClick={() => {
-                    props.setSelectedTaskForDetail(issue);
-                    props.setIsTaskDetailModalOpen(true);
-                  }}
-                  className="dashboard-task-card w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary p-3 rounded-lg border border-border-divider bg-surface-sunken/50 hover:bg-surface hover:border-primary/30 transition cursor-pointer flex items-center justify-between gap-3 shadow-2xs group"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="text-[11px] font-mono font-normal text-content-subtle uppercase">
-                        {issue.key}
-                      </span>
-                      {issue.isBlocked && (
-                        <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-1.5 py-0.5 rounded border border-danger/30">
-                          {t("dashboard.blockedTag")}
-                        </span>
-                      )}
-                      {issue.isOverdue && (
-                        <span className="text-[10px] leading-none font-medium text-danger-text bg-danger/10 px-1.5 py-0.5 rounded border border-danger/30">
-                          {t("dashboard.overdue")}
-                        </span>
-                      )}
-                    </span>
-                    <span className="block text-xs font-medium text-content-strong truncate mt-0.5 group-hover:text-primary transition">
-                      {issue.title}
-                    </span>
-                  </span>
-                  <ArrowUpRight className="w-4 h-4 text-content-subtle group-hover:text-primary transition shrink-0" />
-                </button>
-              ))}
-              {issuesNeedingAction.length === 0 && (
-                <div className="py-4 text-center text-xs text-content-subtle italic">
-                  {t("dashboard.noBlockedOverdue")}
-                </div>
-              )}
-            </div>
-          </Card>
           {activeSprint && sprintAcuan?.id === activeSprint.id && burndownData.length > 0 && (
             <Card variant="panel" className="p-5 shadow-2xs">
               <details>
