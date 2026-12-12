@@ -612,7 +612,7 @@ jadi §1.1 tetap sumber kebenarannya; halaman itu acuan, bukan pengganti.
 
 ---
 
-## §1 PAPAN PRIORITAS — 109 BELUM · 691 SELESAI · 4 ditahan/dibatalkan
+## §1 PAPAN PRIORITAS — 205 BELUM · 691 SELESAI · 7 ditahan/dibatalkan
 
 Tidak ada item yang berada di luar fase. Bila muncul temuan baru, ia **wajib**
 diberi nomor dan dimasukkan ke salah satu fase — bukan ditulis sebagai catatan
@@ -623,7 +623,7 @@ bercampur membuat pertanyaan paling sering — _apa yang belum?_ — hanya bisa
 dijawab dengan membaca seluruhnya. Urutan bagiannya disengaja: **yang belum
 dikerjakan lebih dulu**, sebab itu yang dicari saat membuka dokumen ini.
 
-### 1.1 BELUM SELESAI — 200 item
+### 1.1 BELUM SELESAI — 205 item
 
 Catatan #617: area genggam ujung garis tetap 24 piksel layar, toleransi sasaran 8 piksel, Delete memprioritaskan garis terpilih, dan gerak pan digabung per frame. Enam suite terkait lulus (44 tes). Perbandingan interaksi langsung dengan draw.io pada perangkat fisik belum terverifikasi.
 
@@ -2169,6 +2169,14 @@ Tindak lanjut permintaan pemilik proyek 12 Nov 2026: "review di menu flowchart s
 | 896 | 🟠 | Kecil | `BELUM` — disetujui pemilik | Pulihkan gerbang pre-commit yang gagal pada basis main dan menahan #893. | Jadikan tiga deklarasi internal privat. Tempatkan portal filter kolom pada lapisan menu 44, di bawah scrim 45 dan modal 50. Catat dua penggunaan yang diperiksa pada baseline z: portal filter dan tooltip ShapePalette z-10 di dalam panel z-50. | Audit logika, z, dan papan serta 31 tes filter, paginasi, dan palet lulus. | Verifikasi aplikasi penuh setelah login masih tertahan oleh konfigurasi lingkungan. | F3 | Tidak |
 | 897 | 🟠 | Sedang | `BELUM` — perbaikan disetujui pemilik 07 Des 2026. | Pulihkan kanvas native sebagai tampilan awal ketika membuka atau membuat Flowchart. | Regresi berasal dari c96921412. Diagram baru disimpan sebagai model native. Papan lama yang memakai draw.io sebagai editor utama membaca XML untuk memulihkan bentuk dan garis. | XML asli dipertahankan untuk ekspor dan editor draw.io tetap dapat dibuka secara eksplisit. | Chrome profil bersih dengan data sintetis memverifikasi bentuk dan panah diagram lama, pembuatan diagram, toolbar kiri, dan penambahan bentuk. 518 suite dan 3.655 tes lulus, 1 dilewati. Doctor, lint, build, dan gerbang audit lulus. Produksi belum terverifikasi. | F3 | Tidak |
 | 898 | 🟠 | Sedang | `BELUM` — disetujui pemilik | Handoff DevOps untuk agen AI dan push main. | Dokumentasikan otorisasi push, worktree, hook, gerbang, dan verifikasi SHA. | Tambahkan preflight dan pastikan Jest menemukan tes di worktree tersembunyi. | Preflight pada worktree tersembunyi memverifikasi hook Husky, 519 berkas tes, akses baca GitHub, dan simulasi fast-forward. npm test menjalankan 519 suite dan 3.657 tes lulus, 1 dilewati. Jest menampilkan peringatan penutupan worker. Doctor, lint, build, dan halaman login di Chrome bersih terverifikasi. | F3 | Tidak |
+
+| No tiket | Sev | Biaya | Status | Isi | Solusi | Verifikasi | Catatan | Fase | Blokir |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 899 | 🟡 | Kecil | `BELUM` — **MENUNGGU rincian pemilik.** | Nomor cadangan agar urutan papan tidak memiliki celah. Rincian, akar masalah, solusi, dan verifikasi belum ditetapkan. | Belum dijalankan sampai rincian resmi didaftarkan untuk nomor ini. | Belum ada test spesifik; isi dan gerbang ditentukan saat rincian diterima. | Jangan menebak ruang lingkup atau mengimplementasikan pekerjaan tanpa rincian. | F3 | Tidak |
+| 900 | 🟡 | Kecil | `BELUM` — **MENUNGGU rincian pemilik.** | Nomor cadangan agar urutan papan tidak memiliki celah. Rincian, akar masalah, solusi, dan verifikasi belum ditetapkan. | Belum dijalankan sampai rincian resmi didaftarkan untuk nomor ini. | Belum ada test spesifik; isi dan gerbang ditentukan saat rincian diterima. | Jangan menebak ruang lingkup atau mengimplementasikan pekerjaan tanpa rincian. | F3 | Tidak |
+| 901 | 🟠 | Sedang | `BELUM` — didaftarkan 11 Des 2026 dari tangkapan layar pemilik. | Kepala tabel pada modal **Not in a Sprint / daftar isu Dashboard** tabrakan atau terlalu rapat: kolom ISSUE NAME, STATUS, PRIORITY, START DATE, END DATE, dan ASSIGNEE sulit dibaca sebagai satu garis kepala tabel. Lapisan sticky/header juga perlu dipastikan tidak menabrak kontrol sel. | Belum ada tambalan kode. Ukur ulang keadaan aktual pada 375/768/1024/1440 px dan bandingkan lebar kolom, `whitespace-nowrap`, sticky header, serta gulir horizontal pada modal. Perbaiki tata letak tabel, bukan angka atau warna token. | Bukti awal berupa tangkapan layar modal; belum ada bukti browser, metrik geometry, atau test yang gagal. Tambahkan test render/geometry yang mengunci jarak antar kepala kolom dan perilaku gulir. | Jangan mengubah `src/lib/db.ts`, nilai token, atau data MasterData. Pertahankan sticky header, tombol edit, dan pemilih status/prioritas. Verifikasi tab bersih dengan login pemilik proyek. | F3 | Tidak |
+| 902 | 🟡 | Kecil | `BELUM` | Rapatkan kartu My Active Tasks dengan judul dan prioritas pada baris yang sama. | Kurangi padding vertikal dan bungkus judul panjang. | Verifikasi judul panjang dan penanda tenggat pada ponsel. | Disetujui pemilik. | F3 | Tidak |
+| 903 | 🟡 | Kecil | `BELUM` | Pindahkan Blocked & Overdue Issues ke awal Dashboard. | Tampilkan panel sebelum kartu ringkasan setelah data tersedia. | Verifikasi urutan dan pembukaan rincian isu pada desktop dan ponsel. | Disetujui pemilik. | F3 | Tidak |
 
 ### 1.2 SUDAH SELESAI — 691 item
 
