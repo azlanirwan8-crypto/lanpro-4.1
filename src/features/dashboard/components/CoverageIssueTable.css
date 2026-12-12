@@ -1,0 +1,3 @@
+.coverage-issue-table > thead > tr > th {
+  z-index: 30;
+}
