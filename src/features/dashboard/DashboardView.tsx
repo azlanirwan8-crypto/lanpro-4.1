@@ -67,6 +67,7 @@ import {
   updateCoveragePicSelection,
 } from "./lib/filterCoveragePic";
 import type { CoveragePicCard, CoveragePicSelection } from "./lib/filterCoveragePic";
+import { SprintDurationCard } from "./components/SprintDurationCard";
 import { CoverageChart } from "./components/CoverageChart";
 import { summarizeCoverage } from "./lib/summarizeCoverage";
 import { gabungkanIsuPerluTindakan } from "./lib/gabungkanIsuPerluTindakan";
@@ -144,6 +145,7 @@ export function DashboardView(props: DashboardViewProps) {
     totalTasks,
     completionPercentage,
     activeSprint,
+    activeSprints,
     sprintAcuan,
     sprintDaysLeft,
     blockedTasks,
@@ -956,56 +958,7 @@ export function DashboardView(props: DashboardViewProps) {
               </div>
             </Card>
 
-            {/* Card 4: Blocked — putih; angka danger hanya bila >0 */}
-            <Card
-              variant="panel"
-              hoverLift
-              className="p-3 sm:p-5 shadow-2xs flex flex-col justify-between relative overflow-hidden"
-            >
-              <div className="flex justify-between items-start">
-                <div>
-                  <span className="text-[11px] font-normal uppercase tracking-normal text-content-subtle">
-                    {t("dashboard.blockedTasks")}
-                  </span>
-                  {/* #111 — nol berarti TIDAK ADA yang tersumbat, itu kabar baik.
-                    Mewarnainya merah membuat pemindaian sekilas menyimpulkan ada
-                    masalah. Merah hanya bila memang ada yang tersumbat. Token
-                    `danger-text` menggantikan `rose-600`: §22.3 menyebut peran
-                    TEKS berwarna milik `{aksen}-text`, dan `rose-600` hanya
-                    mencapai 3,84 di mode gelap. */}
-                  <h3
-                    className={`text-2xl font-semibold mt-1 ${
-                      issuesNeedingAction.length > 0 ? "text-danger-text" : "text-content-strong"
-                    }`}
-                  >
-                    {issuesNeedingAction.length}
-                  </h3>
-                </div>
-                {/* Ikon menandai IDENTITAS kartu, bukan nilainya, jadi ia tetap
-                  merah di keadaan mana pun — hanya tokennya yang diselaraskan. */}
-                <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-danger/10 flex items-center justify-center text-danger-text border border-danger/20">
-                  <ShieldAlert className="w-4 h-4 sm:w-5 sm:h-5" />
-                </div>
-              </div>
-              <div className="mt-4 flex items-center justify-between text-xs border-t border-border-faint pt-3">
-                <span
-                  className={`font-medium ${
-                    issuesNeedingAction.length > 0 ? "text-danger-text" : "text-content-muted"
-                  }`}
-                >
-                  {t("dashboard.blockedOverdueChip", {
-                    blocked: blockedTasks.length,
-                    overdue: overdueTasks.length,
-                  })}
-                </span>
-                <button
-                  onClick={() => props.setCurrentView("board")}
-                  className="text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 text-[11px] font-medium transition inline-flex items-center min-h-11 py-2"
-                >
-                  {t("dashboard.handleBlockersLink")}
-                </button>
-              </div>
-            </Card>
+            <SprintDurationCard sprints={activeSprints} />
           </div>
         )}
 

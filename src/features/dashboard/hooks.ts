@@ -64,11 +64,12 @@ export const useDashboard = (props: DashboardViewProps) => {
     totalTasks === 0 ? 0 : Math.round((completedTasks.length / totalTasks) * 100);
 
   // Sprint Data
-  const activeSprint = sprints.find((s) =>
+  const activeSprints = sprints.filter((s) =>
     ["active", "in_progress", "ongoing", "in progress"].includes(
       String(s?.status || "").toLowerCase()
     )
   );
+  const [activeSprint] = activeSprints;
   /* Sprint yang DITUNJUK layar ini: pilihan header bila ada, sprint aktif bila
    * tidak ada. `activeSprint` tetap dihitung dan tetap dikembalikan apa adanya,
    * karena chip "Sprint aktif" menyatakan fakta lain dari dropdown — papan #694
@@ -432,6 +433,7 @@ export const useDashboard = (props: DashboardViewProps) => {
     totalTasks,
     completionPercentage,
     activeSprint,
+    activeSprints,
     sprintAcuan,
     sprintProgress,
     sprintTotalTasks,

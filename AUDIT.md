@@ -612,7 +612,7 @@ jadi §1.1 tetap sumber kebenarannya; halaman itu acuan, bukan pengganti.
 
 ---
 
-## §1 PAPAN PRIORITAS — 205 BELUM · 691 SELESAI · 7 ditahan/dibatalkan
+## §1 PAPAN PRIORITAS — 206 BELUM · 691 SELESAI · 7 ditahan/dibatalkan
 
 Tidak ada item yang berada di luar fase. Bila muncul temuan baru, ia **wajib**
 diberi nomor dan dimasukkan ke salah satu fase — bukan ditulis sebagai catatan
@@ -623,7 +623,7 @@ bercampur membuat pertanyaan paling sering — _apa yang belum?_ — hanya bisa
 dijawab dengan membaca seluruhnya. Urutan bagiannya disengaja: **yang belum
 dikerjakan lebih dulu**, sebab itu yang dicari saat membuka dokumen ini.
 
-### 1.1 BELUM SELESAI — 205 item
+### 1.1 BELUM SELESAI — 206 item
 
 Catatan #617: area genggam ujung garis tetap 24 piksel layar, toleransi sasaran 8 piksel, Delete memprioritaskan garis terpilih, dan gerak pan digabung per frame. Enam suite terkait lulus (44 tes). Perbandingan interaksi langsung dengan draw.io pada perangkat fisik belum terverifikasi.
 
@@ -2177,6 +2177,8 @@ Tindak lanjut permintaan pemilik proyek 12 Nov 2026: "review di menu flowchart s
 | 901      | 🟠  | Sedang | `BELUM` — perbaikan di branch `fix/dashboard-sticky-901`; gerbang pre-commit lulus; verifikasi browser produksi belum dilakukan. | Saat modal “Not in a Sprint” digulir, kontrol pada baris isu dapat tercat di atas kepala tabel sticky sehingga label dan kontrol tampak bertabrakan. | Beri kepala tabel lapisan `z-index` di atas sel isi dan isolasi stacking context wadah gulir agar lapisan tetap terkunci di dalam tabel/modal. | `CoverageIssueTable.test.tsx`: 5 test lulus; suite penuh 523 suite / 3.672 tes lulus, 1 dilewati; lint, build, papan, warna, dan tema lulus. Harness browser sintetis pada viewport 700 px mengonfirmasi semua kepala kolom menerima hit-test di atas baris yang tersinggung saat digulir dan dropdown tetap dapat dibuka. | `doctor` terhambat karena `.env`, `DATABASE_URL`, dan `JWT_SECRET` tidak tersedia. Verifikasi aplikasi/deployment setelah login pemilik belum dilakukan. Jangan mengubah token warna atau tabel lain. | F3   | Tidak  |
 | 902      | 🟡  | Kecil  | `BELUM`                                                                                                                          | Rapatkan kartu My Active Tasks dengan judul dan prioritas pada baris yang sama.                                                                      | Kurangi padding vertikal dan bungkus judul panjang.                                                                                            | Verifikasi judul panjang dan penanda tenggat pada ponsel.                                                                                                                                                                                                                                                                  | Disetujui pemilik.                                                                                                                                                                                    | F3   | Tidak  |
 | 903      | 🟡  | Kecil  | `BELUM`                                                                                                                          | Pindahkan Blocked & Overdue Issues ke awal Dashboard.                                                                                                | Tampilkan panel sebelum kartu ringkasan hanya jika ada minimal satu isu Blocked. Saat tampil, daftar tetap mencakup isu Overdue.               | Uji keadaan kosong, hanya Overdue, dan minimal satu Blocked. Verifikasi produksi setelah deploy.                                                                                                                                                                                                                           | Disetujui pemilik.                                                                                                                                                                                    | F3   | Tidak  |
+
+| 904 | 🟡 | Sedang | `BELUM` | Ganti slot KPI Blocked Tasks dengan kartu Sisa Sprint. | Satu sprint aktif per tampilan. Urutkan tenggat terdekat dan dukung panah serta sapuan horizontal tanpa rotasi otomatis. | Uji sprint kosong, tunggal, jamak, jatuh tempo hari ini, dan lewat tenggat. | Panel Blocked & Overdue tetap mengikuti #903. Disetujui pemilik. | F3 | Tidak |
 
 ### 1.2 SUDAH SELESAI — 691 item
 
