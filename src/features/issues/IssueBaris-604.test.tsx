@@ -316,6 +316,31 @@ describe("IssueTableRow — Hapus di depan (#604)", () => {
     return { container, deleteTask };
   };
 
+  it("meletakkan ikon dan jumlah subtugas setelah judul (#906)", () => {
+    const toggleTaskExpansion = jest.fn();
+    renderRow({
+      tasks: [task, { ...task, id: "anak-1", parentId: task.id, title: "Anak tugas" }],
+      toggleTaskExpansion,
+    });
+    const tombol = screen.getByRole("button", { name: "Tampilkan 1 subtugas" });
+    expect(tombol).toHaveTextContent("1");
+    expect(tombol).toHaveAttribute("aria-expanded", "false");
+    expect(mendahului(screen.getByText(task.title), tombol)).toBe(true);
+    fireEvent.click(tombol);
+    expect(toggleTaskExpansion).toHaveBeenCalledWith(task.id);
+  });
+
+  it("menandai keadaan terbuka dan melewatkan kontrol pada baris tanpa subtugas (#906)", () => {
+    renderRow({
+      tasks: [task, { ...task, id: "anak-1", parentId: task.id, title: "Anak tugas" }],
+      expandedTasks: new Set([task.id]),
+    });
+    const tombol = screen.getByRole("button", { name: "Sembunyikan 1 subtugas" });
+    expect(tombol).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByText("Anak tugas")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Tampilkan .* subtugas/ })).not.toBeInTheDocument();
+  });
+
   it("Hapus adalah tombol pertama baris dan berada di sel judul, bukan sel terakhir", () => {
     const { container } = renderRow();
 

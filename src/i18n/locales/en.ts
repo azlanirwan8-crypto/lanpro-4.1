@@ -3195,6 +3195,10 @@ export const en = {
       "Use these global shortcuts to navigate and perform common actions more efficiently.",
   },
   issueRow: {
+    expandSubtasks_one: "Show {{count}} subtask",
+    expandSubtasks_other: "Show {{count}} subtasks",
+    collapseSubtasks_one: "Hide {{count}} subtask",
+    collapseSubtasks_other: "Hide {{count}} subtasks",
     openDetail: "Click to open the issue detail page",
     subtask: "Subtask",
     addSubtask: "Add subtask",

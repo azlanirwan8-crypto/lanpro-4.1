@@ -1,17 +1,7 @@
 import { useTranslation } from "react-i18next";
 import React from "react";
 import { motion, AnimatePresence } from "motion/react";
-import {
-  ChevronRight,
-  Plus,
-  ChevronDown,
-  MoreVertical,
-  Trash,
-  ShieldAlert,
-  LayoutGrid,
-  Eye,
-  X,
-} from "lucide-react";
+import { ListTree, Plus, MoreVertical, Trash, ShieldAlert, LayoutGrid, Eye, X } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { cn, ensureDate } from "../../../../lib/utils";
 import {
@@ -182,19 +172,21 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
   const adaCari = filterSnapshot
     ? Boolean(
         filterSnapshot.search.trim() ||
-          Object.values(filterSnapshot.filters).some((values) => values?.length) ||
-          Object.values(filterSnapshot.dateRanges).some((range) => range.from || range.to) ||
-          filterSnapshot.legacyDateRange?.from ||
-          filterSnapshot.legacyDateRange?.to ||
-          filterSnapshot.overdue
+        Object.values(filterSnapshot.filters).some((values) => values?.length) ||
+        Object.values(filterSnapshot.dateRanges).some((range) => range.from || range.to) ||
+        filterSnapshot.legacyDateRange?.from ||
+        filterSnapshot.legacyDateRange?.to ||
+        filterSnapshot.overdue
       )
     : Boolean(issueSearch && issueSearch.trim());
-  const rawSubtasks = tArr.filter((t) => t.parentId === task.id).filter(
-    (s) =>
-      skipClientFiltering ||
-      cocokBaris(s) ||
-      (adaCari && keturunanCocok(s.id, anakIndeks, cocokBaris).length > 0)
-  );
+  const rawSubtasks = tArr
+    .filter((t) => t.parentId === task.id)
+    .filter(
+      (s) =>
+        skipClientFiltering ||
+        cocokBaris(s) ||
+        (adaCari && keturunanCocok(s.id, anakIndeks, cocokBaris).length > 0)
+    );
 
   const subtasks = Array.from(
     new Map(rawSubtasks.filter((s) => s && s.id).map((s) => [s.id, s])).values()
@@ -304,24 +296,6 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
                         </button>
                       </span>
                     )}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleTaskExpansion(task.id);
-                      }}
-                      className={cn(
-                        "p-1 hover:bg-surface-strong rounded transition-colors text-content-subtle shrink-0 outline-none",
-                        !hasSubtasks && "opacity-0 pointer-events-none"
-                      )}
-                    >
-                      <ChevronRight
-                        className={cn(
-                          "w-3.5 h-3.5 transition-transform",
-                          isExpanded && "rotate-90"
-                        )}
-                      />
-                    </button>
-
                     <div className="w-4 h-4 flex items-center justify-center shrink-0">
                       <TypeIcon
                         type={task.type || ""}
@@ -347,6 +321,30 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
                     >
                       {task.title || (task as any).summary || (task as any).name || ""}
                     </span>
+
+                    {hasSubtasks && (
+                      <button
+                        type="button"
+                        aria-expanded={isExpanded}
+                        aria-label={t(
+                          isExpanded ? "issueRow.collapseSubtasks" : "issueRow.expandSubtasks",
+                          { count: subtasks.length }
+                        )}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          toggleTaskExpansion(task.id);
+                        }}
+                        className={cn(
+                          "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+                          isExpanded
+                            ? "bg-primary/10 text-primary"
+                            : "text-content-subtle hover:bg-surface-muted hover:text-primary"
+                        )}
+                      >
+                        <ListTree className="size-3.5" aria-hidden="true" />
+                        <span>{subtasks.length}</span>
+                      </button>
+                    )}
 
                     {!!task.parentId && (
                       <span
@@ -547,15 +545,11 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
                 break;
 
               case "environment":
-                content = (
-                  <span className="text-content-secondary">{task.environment || "-"}</span>
-                );
+                content = <span className="text-content-secondary">{task.environment || "-"}</span>;
                 break;
 
               case "projectRisk":
-                content = (
-                  <span className="text-content-secondary">{task.projectRisk || "-"}</span>
-                );
+                content = <span className="text-content-secondary">{task.projectRisk || "-"}</span>;
                 break;
 
               case "storyPoints":

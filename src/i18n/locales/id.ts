@@ -3225,6 +3225,10 @@ export const id = {
       "Gunakan pintasan global ini untuk berpindah dan menjalankan tindakan umum lebih cepat.",
   },
   issueRow: {
+    expandSubtasks_one: "Tampilkan {{count}} subtugas",
+    expandSubtasks_other: "Tampilkan {{count}} subtugas",
+    collapseSubtasks_one: "Sembunyikan {{count}} subtugas",
+    collapseSubtasks_other: "Sembunyikan {{count}} subtugas",
     openDetail: "Klik untuk membuka halaman detail isu",
     subtask: "Subtugas",
     addSubtask: "Tambah subtugas",
