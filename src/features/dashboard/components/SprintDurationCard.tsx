@@ -1,6 +1,6 @@
 import { useRef, useState, type TouchEvent } from "react";
 import { differenceInCalendarDays, isValid, parseISO } from "date-fns";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Card } from "../../../components/ui/CoreUI";
 import type { Sprint } from "../../../types";
@@ -80,56 +80,66 @@ export function SprintDurationCard({ sprints }: { sprints: Sprint[] }) {
         touchStart.current = null;
       }}
     >
-      <div aria-live="polite">
-        <div className="flex items-center justify-between gap-1">
-          <h3 className="text-[11px] uppercase font-normal text-content-subtle">
+      <div className="flex items-start justify-between gap-2" aria-live="polite">
+        <div className="min-w-0">
+          <h3 className="text-[11px] font-normal uppercase tracking-normal text-content-subtle">
             {t("dashboard.sprintTimeLeft")}
           </h3>
-          {ordered.length > 1 && (
-            <span className="shrink-0 tabular-nums text-[11px] text-content-muted">
+          <p
+            className={`mt-1 text-lg sm:text-2xl font-semibold leading-tight tabular-nums ${
+              days !== undefined && days <= 0
+                ? "text-danger-text"
+                : days !== undefined && days <= 2
+                  ? "text-warning-text"
+                  : "text-content-strong"
+            }`}
+          >
+            {countdown}
+          </p>
+        </div>
+        <div className="w-8 h-8 sm:w-10 sm:h-10 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center text-primary border border-primary/20">
+          <CalendarDays className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+        </div>
+      </div>
+      <div className="mt-4 min-h-11 border-t border-border-faint pt-3 text-xs text-content-muted">
+        <div
+          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+          aria-live="polite"
+        >
+          <span className="min-w-0 truncate font-medium" title={sprint.name}>
+            {sprint.name}
+          </span>
+          <span>
+            {date
+              ? t("dashboard.sprintEndDate", { date })
+              : t("dashboard.sprintEndDateUnavailable")}
+          </span>
+        </div>
+        {ordered.length > 1 && (
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <span className="tabular-nums text-[11px]">
               {index + 1} / {ordered.length}
             </span>
-          )}
-        </div>
-        <p className="truncate text-xs font-medium text-content-muted mt-1" title={sprint.name}>
-          {sprint.name}
-        </p>
-        <p
-          className={`mt-1 text-lg sm:text-2xl font-semibold leading-tight tabular-nums ${
-            days !== undefined && days <= 0
-              ? "text-danger-text"
-              : days !== undefined && days <= 2
-                ? "text-warning-text"
-                : "text-content-strong"
-          }`}
-        >
-          {countdown}
-        </p>
-      </div>
-      <div className="mt-3 flex min-h-11 items-center justify-between gap-1 border-t border-border-faint pt-2">
-        <span className="min-w-0 text-[11px] leading-tight text-content-muted">
-          {date ? t("dashboard.sprintEndDate", { date }) : t("dashboard.sprintEndDateUnavailable")}
-        </span>
-        {ordered.length > 1 && (
-          <div className="flex shrink-0">
-            <button
-              type="button"
-              className={buttonClass}
-              aria-label={t("dashboard.previousSprint")}
-              disabled={index === 0}
-              onClick={() => goTo(index - 1)}
-            >
-              <ChevronLeft className="size-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className={buttonClass}
-              aria-label={t("dashboard.nextSprint")}
-              disabled={index === ordered.length - 1}
-              onClick={() => goTo(index + 1)}
-            >
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </button>
+            <div className="flex shrink-0">
+              <button
+                type="button"
+                className={buttonClass}
+                aria-label={t("dashboard.previousSprint")}
+                disabled={index === 0}
+                onClick={() => goTo(index - 1)}
+              >
+                <ChevronLeft className="size-4" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className={buttonClass}
+                aria-label={t("dashboard.nextSprint")}
+                disabled={index === ordered.length - 1}
+                onClick={() => goTo(index + 1)}
+              >
+                <ChevronRight className="size-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
         )}
       </div>
