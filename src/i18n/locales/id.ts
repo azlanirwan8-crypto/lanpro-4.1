@@ -264,6 +264,10 @@ export const id = {
     "srv.bulk_upload_berhasil": "Unggah massal berhasil",
     "srv.test_suite_created": "Test suite dibuat",
     "srv.test_suite_and_its": "Test suite beserta kasus ujinya dihapus",
+    "srv.qa_origin_case_unavailable":
+      "Test case QA asal tidak tersedia atau sudah memiliki isu terkait.",
+    "srv.qa_retest_not_passed": "Tutup isu setelah retest QA berstatus Passed.",
+    "srv.qa_retest_status_unavailable": "Tambahkan status Ready for Retest di Data Master.",
     "srv.test_case_saved_successfully": "Kasus uji berhasil disimpan",
     "srv.status_updated_successfully": "Status berhasil diperbarui",
     "srv.judul_skenario_uji_diperlukan": "Judul skenario uji diperlukan.",

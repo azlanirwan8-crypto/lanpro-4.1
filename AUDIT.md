@@ -612,7 +612,7 @@ jadi §1.1 tetap sumber kebenarannya; halaman itu acuan, bukan pengganti.
 
 ---
 
-## §1 PAPAN PRIORITAS — 206 BELUM · 691 SELESAI · 7 ditahan/dibatalkan
+## §1 PAPAN PRIORITAS — 207 BELUM · 691 SELESAI · 7 ditahan/dibatalkan
 
 Tidak ada item yang berada di luar fase. Bila muncul temuan baru, ia **wajib**
 diberi nomor dan dimasukkan ke salah satu fase — bukan ditulis sebagai catatan
@@ -623,7 +623,7 @@ bercampur membuat pertanyaan paling sering — _apa yang belum?_ — hanya bisa
 dijawab dengan membaca seluruhnya. Urutan bagiannya disengaja: **yang belum
 dikerjakan lebih dulu**, sebab itu yang dicari saat membuka dokumen ini.
 
-### 1.1 BELUM SELESAI — 206 item
+### 1.1 BELUM SELESAI — 207 item
 
 Catatan #617: area genggam ujung garis tetap 24 piksel layar, toleransi sasaran 8 piksel, Delete memprioritaskan garis terpilih, dan gerak pan digabung per frame. Enam suite terkait lulus (44 tes). Perbandingan interaksi langsung dengan draw.io pada perangkat fisik belum terverifikasi.
 
@@ -2179,6 +2179,8 @@ Tindak lanjut permintaan pemilik proyek 12 Nov 2026: "review di menu flowchart s
 | 903      | 🟡  | Kecil  | `BELUM`                                                                                                                          | Pindahkan Blocked & Overdue Issues ke awal Dashboard.                                                                                                | Tampilkan panel sebelum kartu ringkasan hanya jika ada minimal satu isu Blocked. Saat tampil, daftar tetap mencakup isu Overdue.               | Uji keadaan kosong, hanya Overdue, dan minimal satu Blocked. Verifikasi produksi setelah deploy.                                                                                                                                                                                                                           | Disetujui pemilik.                                                                                                                                                                                    | F3   | Tidak  |
 
 | 904 | 🟡 | Sedang | `BELUM` | Ganti slot KPI Blocked Tasks dengan kartu Sisa Sprint. | Satu sprint aktif per tampilan. Urutkan tenggat terdekat dan dukung panah serta sapuan horizontal tanpa rotasi otomatis. | Uji sprint kosong, tunggal, jamak, jatuh tempo hari ini, dan lewat tenggat. | Panel Blocked & Overdue tetap mengikuti #903. Disetujui pemilik. Ikon kalender, jarak, dan footer diselaraskan dengan KPI Completed Tasks. | F3 | Tidak |
+
+| 905 | 🟠 | Sedang | `BELUM` | Bug asal Daftar Isu tersangkut Ready for Retest karena alur QA diterapkan pada semua Bug. | Simpan asal QA saat membuat isu. Daftar Isu langsung memakai status yang diminta. Bug QA masuk retest dan baru dapat ditutup setelah Passed. | Tes API mencakup bug biasa, mulai retest, retest belum Passed, penutupan setelah Passed, dan data lama. | Disetujui pemilik. Migrasi dan UI produksi belum terverifikasi. | F3 | Tidak |
 
 ### 1.2 SUDAH SELESAI — 691 item
 

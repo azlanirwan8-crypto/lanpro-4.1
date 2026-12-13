@@ -22,6 +22,7 @@ export const createTaskSchema = z.object({
   labels: z.array(z.string()).optional(),
   attachments: z.array(z.any()).optional(),
   linkedTaskIds: z.array(z.any()).optional(),
+  qaOriginCaseId: z.string().trim().min(1).max(36).optional(),
 });
 
 export const updateTaskSchema = z.object({

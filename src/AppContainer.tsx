@@ -24,7 +24,6 @@ import {
   Attachment,
   ActivityLog,
   LinkedTask,
-  AppNotification,
   PeranEfektif,
 } from "./types";
 import type { IssueListFilterPayload } from "./types/issueListFilters";
@@ -158,7 +157,6 @@ import { NewTaskModal } from "./components/modals/NewTaskModal";
 import {
   Trash2,
   FolderKanban,
-  Bug,
   Sun,
   PieChart as PieIcon,
   Moon,
@@ -492,7 +490,6 @@ function AppContainer() {
 
   const {
     notifications,
-    setNotifications,
     isNotificationsOpen,
     setIsNotificationsOpen,
     qaInitialStatusFilter,
@@ -2980,138 +2977,6 @@ function AppContainer() {
     }
   };
 
-  const triggerBugDoneFlow = async (taskToUpdate: Task, newStatusVal: string): Promise<string> => {
-    if (!selectedProject) return newStatusVal;
-
-    const taskAny = taskToUpdate as any;
-    const isBug =
-      (taskToUpdate.type && taskToUpdate.type.toLowerCase() === "bug") ||
-      (taskAny.taskKey && String(taskAny.taskKey).toUpperCase().startsWith("BUG")) ||
-      (taskToUpdate.key && String(taskToUpdate.key).toUpperCase().startsWith("BUG")) ||
-      (taskToUpdate.title && taskToUpdate.title.toLowerCase().includes("bug"));
-
-    const isDoneStatus =
-      newStatusVal.toUpperCase() === "DONE" || newStatusVal.toLowerCase() === "selesai";
-    const targetStatus = isBug && isDoneStatus ? "Ready for Retest" : newStatusVal;
-
-    const devName =
-      currentUserProfile?.displayName ||
-      user?.displayName ||
-      currentUser?.displayName ||
-      "Developer";
-    const bugKey = taskAny.taskKey || taskToUpdate.key || `BUG-${taskToUpdate.id.slice(0, 4)}`;
-    const bugTitle = taskToUpdate.title || "Bug";
-
-    // 1. Update QA Test Case status in localStorage / suites to "Retest"
-    try {
-      const cachedSuites = safeLocalStorage.getItem(`lanpro_qa_suites_${selectedProject.id}`);
-      if (cachedSuites) {
-        const parsedSuites = JSON.parse(cachedSuites);
-        let updatedAny = false;
-        const updatedSuites = parsedSuites.map((suite: any) => ({
-          ...suite,
-          cases: suite.cases.map((c: any) => {
-            if (
-              c.linkedTaskId === taskToUpdate.id ||
-              c.linkedBugKey === bugKey ||
-              c.linkedBugKey === taskToUpdate.id ||
-              c.linkedBugKey === taskToUpdate.key ||
-              c.linkedBugKey === taskAny.taskKey
-            ) {
-              updatedAny = true;
-              return { ...c, status: "Retest" };
-            }
-            return c;
-          }),
-        }));
-
-        if (updatedAny) {
-          safeLocalStorage.setItem(
-            `lanpro_qa_suites_${selectedProject.id}`,
-            JSON.stringify(updatedSuites)
-          );
-        }
-      }
-      window.dispatchEvent(
-        new CustomEvent("lanpro_qa_retest_updated", { detail: { bugKey, taskId: taskToUpdate.id } })
-      );
-    } catch (err) {
-      console.error("Error updating QA test cases to Retest:", err);
-    }
-
-    // Trigger toast & notification if bug or converted to Ready for Retest or status is Done
-    if (isBug || isDoneStatus || targetStatus === "Ready for Retest") {
-      const notifTitle = "🐛 Bug Ready for Retest";
-      const notifMessage = `${devName} telah menyelesaikan Bug #${bugKey} [${bugTitle}]. Silakan lakukan Retest.`;
-
-      const newNotif: AppNotification = {
-        id: crypto.randomUUID(),
-        recipientId: taskToUpdate.reporterId || user?.uid || currentUser?.uid || "qa-lead",
-        title: notifTitle,
-        message: notifMessage,
-        type: "bug_retest",
-        read: false,
-        createdAt: new Date().toISOString(),
-        relatedId: taskToUpdate.id,
-      };
-
-      setNotifications((prev) => [newNotif, ...prev.filter((n) => n.id !== newNotif.id)]);
-
-      // Save notification to backend
-      try {
-        const targetUserId = taskToUpdate.reporterId || user?.uid || currentUser?.uid;
-        if (targetUserId) {
-          await createNotification(targetUserId, {
-            title: notifTitle,
-            message: notifMessage,
-            type: "bug_retest",
-            relatedId: taskToUpdate.id,
-          });
-        }
-      } catch (err) {
-        console.error("Failed to persist notification:", err);
-      }
-
-      // Real-time Floating Toast Alert
-      toast.custom(
-        (toastInstance: any) => (
-          <div className="max-w-md w-full bg-surface-inverse-strong border border-emerald-500/60 shadow-2xl rounded-xl pointer-events-auto flex p-4 items-center justify-between gap-3 text-content-inverse ring-1 ring-emerald-500/30">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="p-2.5 bg-emerald-500/20 text-emerald-400 rounded-xl shrink-0">
-                <Bug className="w-5 h-5 animate-bounce text-emerald-400" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[11px] font-normal text-emerald-400 uppercase tracking-normal flex items-center gap-1">
-                  <span>🔔</span> {t("appShell.qaNotification")}
-                </p>
-                <p className="text-xs font-medium text-content-inverse-strong mt-0.5 leading-snug">
-                  Bug <span className="font-mono font-medium text-emerald-300">#{bugKey}</span>{" "}
-                  telah diperbaiki oleh Developer. Klik untuk lakukan Retest.
-                </p>
-              </div>
-            </div>
-            <button
-              onClick={() => {
-                toast.dismiss(toastInstance.id);
-                setCurrentView("qa");
-                setQaInitialStatusFilter("Retest");
-                window.dispatchEvent(
-                  new CustomEvent("lanpro_qa_retest_updated", { detail: { bugKey } })
-                );
-              }}
-              className="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-content text-xs font-normal rounded-xl uppercase tracking-normal shrink-0 transition-all cursor-pointer shadow-md flex items-center gap-1"
-            >
-              <span>{t("appShell.viewBug")}</span>
-            </button>
-          </div>
-        ),
-        { duration: 6000, position: "top-right" }
-      );
-    }
-
-    return targetStatus;
-  };
-
   const updateTaskField = async (
     taskId: string,
     field: string,
@@ -3304,9 +3169,6 @@ function AppContainer() {
             assigneeEmail: null,
           };
         }
-      } else if (field === "status") {
-        const finalVal = await triggerBugDoneFlow(taskToUpdate, value);
-        updateData = { status: finalVal };
       } else {
         updateData = {
           [field]: value,
@@ -3343,8 +3205,8 @@ function AppContainer() {
       if (field === "status") {
         // #456 — field-diff before/after; taskId di kolom terpisah
         const detail =
-          buatDetailFieldDiff("status", taskToUpdate.status, value) ||
-          buatDetailStatusDiperbarui(String(value), taskToUpdate.status);
+          buatDetailFieldDiff("status", taskToUpdate.status, updateData.status) ||
+          buatDetailStatusDiperbarui(String(updateData.status), taskToUpdate.status);
         await logActivity("task_status_updated", detail, taskId);
         if (statusSelesai(updateData.status, masterData)) {
           await handleTaskCompletionDependencies(taskId);
@@ -3596,26 +3458,16 @@ function AppContainer() {
   const updateTaskStatus = async (taskId: string, newStatus: string) => {
     if (!selectedProject) return;
     if (!checkTaskBlockers(taskId, newStatus)) return;
+    const taskToUpdate = tasks.find((t) => t.id === taskId);
     try {
-      const taskToUpdate = tasks.find((t) => t.id === taskId);
-      let statusToSave = newStatus;
-      if (taskToUpdate) {
-        statusToSave = await triggerBugDoneFlow(taskToUpdate, newStatus);
-      }
+      const statusToSave = newStatus;
       suppressTaskDataRefresh(8000);
       setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status: statusToSave } : t)));
       const effectiveUserId = currentUser?.uid || user?.uid || "guest";
       const data = await updateTaskAsUser(selectedProject.id, taskId, effectiveUserId, {
         status: statusToSave,
       });
-      if (data.status !== "success") {
-        if (taskToUpdate) {
-          setTasks((prev) =>
-            prev.map((t) => (t.id === taskId ? { ...t, status: taskToUpdate.status } : t))
-          );
-        }
-        throw new Error(data.message);
-      }
+      if (data.status !== "success") throw new Error(data.message);
       if (data.data) {
         setTasks((prev) =>
           prev.map((task) => (task.id === taskId ? { ...task, ...data.data } : task))
@@ -3623,6 +3475,15 @@ function AppContainer() {
       }
     } catch (e: any) {
       console.error(e);
+      if (taskToUpdate) {
+        setTasks((prev) =>
+          prev.map((task) =>
+            task.id === taskId && task.status === newStatus
+              ? { ...task, status: taskToUpdate.status }
+              : task
+          )
+        );
+      }
       toast.error(t("toast.statusUpdateFailed") + (e.message || e));
     }
   };

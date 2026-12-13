@@ -33,6 +33,7 @@ jest.mock("../repositories/task.repository", () => ({
     findTasksWithRelations: jest.fn(),
     findIssueListPage: jest.fn(),
     findTaskWithProjectCategory: jest.fn(),
+    getUnfinishedSubtasks: jest.fn(),
     updateTaskWithVersionLock: jest.fn(),
     findTaskOwnership: jest.fn(),
     deleteTaskCascade: jest.fn(),
@@ -71,6 +72,7 @@ jest.mock("../repositories/master-data.repository", () => ({
 
 import taskRoutes from "./task.routes";
 import { taskRepository } from "../repositories/task.repository";
+import { qaRepository } from "../repositories/qa.repository";
 import { userRepository } from "../repositories/user.repository";
 import { masterDataRepository } from "../repositories/master-data.repository";
 
@@ -263,5 +265,106 @@ describe("otorisasi dan visibilitas task (#675)", () => {
 
     expect(response.status).toBe(403);
     expect(taskRepository.createWorkLog).not.toHaveBeenCalled();
+  });
+});
+
+// #905 — the task's creation origin controls the QA completion gate.
+describe("penutupan bug menurut asal pembuatan (#905)", () => {
+  const master = [
+    { type: "status", code: "done", label: "Done", isTerminal: true },
+    { type: "status", code: "ready_for_retest", label: "Ready for Retest", isTerminal: false },
+  ];
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.mocked(userRepository.findByIdOrUid).mockResolvedValue({
+      id: "creator",
+      uid: "creator",
+      role: "admin",
+    } as Awaited<ReturnType<typeof userRepository.findByIdOrUid>>);
+    jest
+      .mocked(masterDataRepository.findAll)
+      .mockResolvedValue(master as Awaited<ReturnType<typeof masterDataRepository.findAll>>);
+    jest.mocked(taskRepository.getUnfinishedSubtasks).mockResolvedValue([]);
+    jest.mocked(taskRepository.updateTaskWithVersionLock).mockResolvedValue(true);
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  function closeBug(overrides: Record<string, unknown> = {}) {
+    jest.mocked(taskRepository.findTaskWithProjectCategory).mockResolvedValue({
+      ...taskDimiliki,
+      type: "bug",
+      status: "Ready for Retest",
+      version: 1,
+      projectCategory: "Scrum",
+      ...overrides,
+    });
+    return request(buatApp())
+      .put("/api/projects/project-1/tasks/task-1")
+      .set("x-test-user", "creator")
+      .send({ status: "done" });
+  }
+
+  it("allows an Issue List bug to close directly and leaves linked QA cases alone", async () => {
+    const linked = jest
+      .spyOn(qaRepository, "findLinkedTestCasesByBug")
+      .mockResolvedValue([{ id: "case-1", status: "Failed" }]);
+    const response = await closeBug();
+    expect(response.status).toBe(200);
+    expect(response.body.data.status).toBe("done");
+    expect(linked).not.toHaveBeenCalled();
+  });
+
+  it("starts retest for a new QA fix even if the originating case had previously passed", async () => {
+    jest
+      .spyOn(qaRepository, "findLinkedTestCasesByBug")
+      .mockResolvedValue([{ id: "case-1", status: "Passed" }]);
+    const response = await closeBug({ qaOriginCaseId: "case-1", status: "in_progress" });
+    expect(response.status).toBe(200);
+    expect(response.body.data.status).toBe("ready_for_retest");
+    expect(taskRepository.updateTaskWithVersionLock).toHaveBeenCalledWith(
+      "task-1",
+      "project-1",
+      expect.any(Array),
+      1,
+      expect.objectContaining({ mode: "retest", caseIds: ["case-1"] })
+    );
+  });
+
+  it("rejects closing a QA case while it is awaiting retest", async () => {
+    jest
+      .spyOn(qaRepository, "findLinkedTestCasesByBug")
+      .mockResolvedValue([{ id: "case-1", status: "Retest" }]);
+    const response = await closeBug({ qaOriginCaseId: "case-1" });
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("srv.qa_retest_not_passed");
+    expect(taskRepository.updateTaskWithVersionLock).not.toHaveBeenCalled();
+  });
+
+  it("closes a passed QA bug without resetting the execution result", async () => {
+    jest.spyOn(qaRepository, "findLinkedTestCasesByBug").mockResolvedValue([
+      { id: "case-1", status: "Passed" },
+      { id: "added-later", status: "Failed" },
+    ]);
+    const response = await closeBug({ qaOriginCaseId: "case-1" });
+    expect(response.status).toBe(200);
+    expect(response.body.data.status).toBe("done");
+    expect(taskRepository.updateTaskWithVersionLock).toHaveBeenCalledWith(
+      "task-1",
+      "project-1",
+      expect.any(Array),
+      1,
+      expect.objectContaining({ mode: "complete", caseIds: ["case-1"] })
+    );
+  });
+
+  it("keeps the retest rule for legacy QA bugs created from a test case", async () => {
+    jest
+      .spyOn(qaRepository, "findLinkedTestCasesByBug")
+      .mockResolvedValue([{ id: "case-1", status: "Retest" }]);
+    const response = await closeBug({ description: "### Detail Bug\nOrigin: TC #7\nSteps:" });
+    expect(response.status).toBe(400);
+    expect(response.body.code).toBe("srv.qa_retest_not_passed");
   });
 });

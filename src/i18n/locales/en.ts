@@ -254,6 +254,10 @@ export const en = {
     "srv.bulk_upload_berhasil": "Bulk upload succeeded",
     "srv.test_suite_created": "Test suite created",
     "srv.test_suite_and_its": "Test suite and its test cases deleted",
+    "srv.qa_origin_case_unavailable":
+      "The originating QA test case is unavailable or already linked.",
+    "srv.qa_retest_not_passed": "Close this issue after the QA retest is marked Passed.",
+    "srv.qa_retest_status_unavailable": "Add the Ready for Retest status in Master Data.",
     "srv.test_case_saved_successfully": "Test case saved successfully",
     "srv.status_updated_successfully": "Status updated successfully",
     "srv.judul_skenario_uji_diperlukan": "A test scenario title is required.",

@@ -608,6 +608,7 @@ export function TestQAPanel({
         description: bugDescriptionInput,
         status: "todo",
         type: "bug",
+        qaOriginCaseId: bugModalTestCase.id,
         priority: bugPriorityInput.toLowerCase(),
         parentId: bugSelectedParentId,
         assigneeId: bugAssigneeInput || null,
@@ -616,14 +617,6 @@ export function TestQAPanel({
       if (response && response.status === "success") {
         const createdKey = response.data.key || `BUG-${Date.now()}`;
         const createdTaskId = response.data.id || response.data.taskId || null;
-        try {
-          await updateCase(selectedProject.id, bugModalTestCase.id, {
-            linkedBugKey: createdKey,
-            linkedTaskId: createdTaskId,
-          });
-        } catch (_) {
-          /* taut lokal tetap; server bisa diulang */
-        }
         const updatedSuites = suites.map((s) => ({
           ...s,
           cases: s.cases.map((c) =>

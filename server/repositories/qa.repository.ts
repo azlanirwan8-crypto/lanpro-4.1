@@ -705,8 +705,8 @@ export class QaRepository {
           const tcCaseId = tc.caseId || tc.id || "";
 
           await connection.query(
-            `INSERT INTO Tasks (id, projectId, taskKey, title, description, status, priority, type, reporterId, projectRisk)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO Tasks (id, projectId, taskKey, title, description, status, priority, type, reporterId, projectRisk, "qaOriginCaseId")
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               bugId,
               projectId,
@@ -718,6 +718,7 @@ export class QaRepository {
               "bug",
               userIdStr,
               "High",
+              id,
             ]
           );
 
@@ -951,6 +952,7 @@ export class QaRepository {
   }
 
   async transitionTestCaseToRetest(
+    connection: Awaited<ReturnType<typeof db.getConnection>>,
     projectId: string,
     testCaseId: string,
     taskKey: string,
@@ -958,27 +960,22 @@ export class QaRepository {
     updaterName: string,
     statusText: string
   ): Promise<void> {
-    const connection = await db.getConnection();
-    try {
-      await connection.query(
-        "UPDATE QATestCases SET status = 'Retest' WHERE id = ? AND projectId = ?",
-        [testCaseId, projectId]
-      );
-      const notes = `Automated Workflow: Linked Issue #${taskKey} was marked as [${statusText}] by ${updaterName}. Test case auto-transitioned to RETEST.`;
-      await this.recordExecutionRunLog(
-        connection,
-        projectId,
-        testCaseId,
-        "RETEST",
-        taskKey,
-        userId,
-        updaterName,
-        notes,
-        []
-      );
-    } finally {
-      connection.release();
-    }
+    await connection.query(
+      "UPDATE QATestCases SET status = 'Retest' WHERE id = ? AND projectId = ?",
+      [testCaseId, projectId]
+    );
+    const notes = `Automated Workflow: Linked Issue #${taskKey} was marked as [${statusText}] by ${updaterName}. Test case auto-transitioned to RETEST.`;
+    await this.recordExecutionRunLog(
+      connection,
+      projectId,
+      testCaseId,
+      "RETEST",
+      taskKey,
+      userId,
+      updaterName,
+      notes,
+      []
+    );
   }
 }
 

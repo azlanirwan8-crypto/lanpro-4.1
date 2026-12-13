@@ -37,6 +37,7 @@ import { projectRepository } from "../repositories/project.repository";
 import { userRepository } from "../repositories/user.repository";
 import { qaRepository } from "../repositories/qa.repository";
 import { adalahWaterfall } from "../lib/methodology";
+import { isLegacyQaBug, resolveQaCompletion } from "../lib/qaCompletion";
 import { statusSelesai, tanggalAkhirTransisi } from "../lib/statusSelesai";
 import { hitungTenggat } from "../lib/tenggat";
 import { cekPindahLingkupSprint } from "../lib/sprintLingkup";
@@ -48,6 +49,7 @@ import { kunciPenugasanPemanggil } from "../lib/kunciPenugasanPemanggil";
 import { taskFilterController } from "../controllers/task-filter.controller";
 
 const router = express.Router();
+const jagaTautKasusQa = jagaProyek("qa", "U");
 router.get(
   "/api/projects/:projectId/tasks/:taskId/references/meeting-points",
   jagaProyek("list", "R"),
@@ -176,6 +178,7 @@ router.post(
   authenticateJWT,
   jagaProyek("list", "C"),
   validasiBody(createTaskSchema),
+  (req, res, next) => (req.body.qaOriginCaseId ? jagaTautKasusQa(req, res, next) : next()),
   async (req, res) => {
     try {
       const { projectId } = req.params;
@@ -195,6 +198,7 @@ router.post(
         startDate,
         endDate,
         attachments,
+        qaOriginCaseId,
       } = req.body;
 
       // #674 — identitas dari token saja; `x-user-id` kiriman klien tidak dibaca.
@@ -242,6 +246,7 @@ router.post(
         startDate,
         endDate,
         attachments,
+        qaOriginCaseId,
       });
 
       res.json({
@@ -510,21 +515,6 @@ router.put(
         });
       }
 
-      let effectiveStatus = status;
-      if (
-        effectiveStatus &&
-        (effectiveStatus.toLowerCase() === "done" || effectiveStatus.toLowerCase() === "selesai")
-      ) {
-        const isBugTask =
-          (oldTask.type && oldTask.type.toLowerCase() === "bug") ||
-          (oldTask.taskKey && oldTask.taskKey.toUpperCase().startsWith("BUG")) ||
-          (type && type.toLowerCase() === "bug") ||
-          (oldTask.title && oldTask.title.toLowerCase().includes("bug"));
-        if (isBugTask) {
-          effectiveStatus = "Ready for Retest";
-        }
-      }
-
       const user = await userRepository.findByIdOrUid(userId);
       const userRole = normalkanPeran(user?.role || "viewer");
       const userPerms = user?.permissions || null;
@@ -667,9 +657,38 @@ router.put(
       }
 
       const masterStatus = await masterDataRepository.findAll();
+      const taskKey = oldTask.taskKey || oldTask.key || id;
+      const legacyQaBug = !oldTask.qaOriginCaseId && isLegacyQaBug(oldTask.description);
+      const relatedCases =
+        status && (oldTask.qaOriginCaseId || legacyQaBug)
+          ? await qaRepository.findLinkedTestCasesByBug(taskKey, id, projectId)
+          : [];
+      const originCases = oldTask.qaOriginCaseId
+        ? relatedCases.filter((test) => test.id === oldTask.qaOriginCaseId)
+        : relatedCases;
+      const completion = resolveQaCompletion(
+        status,
+        oldTask.status,
+        Boolean(oldTask.qaOriginCaseId || (legacyQaBug && originCases.length)),
+        originCases,
+        masterStatus
+      );
+      if (completion.error) {
+        const errors = {
+          missingTest: ["srv.qa_origin_case_unavailable", "Test case QA asal tidak tersedia."],
+          notPassed: ["srv.qa_retest_not_passed", "Tutup isu setelah retest QA berstatus Passed."],
+          missingStatus: [
+            "srv.qa_retest_status_unavailable",
+            "Status Ready for Retest belum tersedia di Data Master.",
+          ],
+        };
+        const [code, message] = errors[completion.error];
+        return res.status(400).json({ status: "error", code, message });
+      }
+      const effectiveStatus = completion.status;
       const menujuTerminal =
-        !!status &&
-        statusSelesai(status, masterStatus) &&
+        !!effectiveStatus &&
+        statusSelesai(effectiveStatus, masterStatus) &&
         !statusSelesai(oldTask.status, masterStatus);
 
       if (isWaterfall && menujuTerminal) {
@@ -770,7 +789,17 @@ router.put(
           id,
           projectId,
           updates,
-          version ?? (effectiveStatus !== undefined ? oldTask.version : undefined)
+          version ?? (effectiveStatus !== undefined ? oldTask.version : undefined),
+          completion.qaAction && effectiveStatus
+            ? {
+                mode: completion.qaAction,
+                caseIds: originCases.map((test) => test.id),
+                taskKey,
+                userId: String(userId),
+                updaterName: user?.displayName || user?.username || "Developer",
+                status: effectiveStatus,
+              }
+            : undefined
         );
         if (!updated) {
           optimisticLockingConflicts.inc();
@@ -843,57 +872,32 @@ router.put(
           }
         }
 
-        const isIssueResolvedOrDone =
-          changedFields.status &&
-          [
-            "done",
-            "resolved",
-            "ready for retest",
-            "retest",
-            "completed",
-            "selesai",
-            "done / closed",
-          ].includes(changedFields.status.toLowerCase().trim());
-
-        if (isIssueResolvedOrDone) {
-          const taskKey = oldTask.taskKey || oldTask.key || id;
+        if (completion.qaAction === "retest" && changedFields.status) {
           const updater = await userRepository.findByIdOrUid(userId);
           const updaterName = updater ? updater.displayName || updater.username : "Developer";
 
-          const linkedTCs = await qaRepository.findLinkedTestCasesByBug(taskKey, id, projectId);
-          if (linkedTCs && linkedTCs.length > 0) {
-            for (const tc of linkedTCs) {
-              await qaRepository.transitionTestCaseToRetest(
-                projectId,
-                tc.id,
-                taskKey,
+          for (const tc of originCases) {
+            const reporterUserId = oldTask.reporterId || tc.activeTesterId || userId;
+            if (reporterUserId) {
+              const notifTitle = "🔄 Test Case Ready for Retest";
+              const notifMsg = `Issue #${taskKey} (${oldTask.title || "Bug"}) telah [${changedFields.status}] oleh ${updaterName}. Test Case "${tc.judul || tc.title}" kini siap diuji ulang (Retest).`;
+              await createAutomatedNotification(
+                reporterUserId,
                 userId as string,
-                updaterName,
-                changedFields.status
-              );
+                notifTitle,
+                notifMsg,
+                "bug_retest",
+                tc.id
+              ).catch((error) => console.error("QA retest notification failed:", error));
+            }
 
-              const reporterUserId = oldTask.reporterId || tc.activeTesterId || userId;
-              if (reporterUserId) {
-                const notifTitle = "🔄 Test Case Ready for Retest";
-                const notifMsg = `Issue #${taskKey} (${oldTask.title || "Bug"}) telah [${changedFields.status}] oleh ${updaterName}. Test Case "${tc.judul || tc.title}" kini siap diuji ulang (Retest).`;
-                await createAutomatedNotification(
-                  reporterUserId,
-                  userId as string,
-                  notifTitle,
-                  notifMsg,
-                  "bug_retest",
-                  tc.id
-                );
-              }
-
-              if (io) {
-                io.to(projectId).emit("QA_TESTCASE_UPDATED", {
-                  testCaseId: tc.id,
-                  projectId,
-                  status: "Retest",
-                  linkedBugKey: taskKey,
-                });
-              }
+            if (io) {
+              io.to(projectId).emit("QA_TESTCASE_UPDATED", {
+                testCaseId: tc.id,
+                projectId,
+                status: "Retest",
+                linkedBugKey: taskKey,
+              });
             }
           }
         }

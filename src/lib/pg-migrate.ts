@@ -269,6 +269,9 @@ export async function runMigrations(pool: Pool): Promise<void> {
       ALTER TABLE "Tasks" ADD COLUMN IF NOT EXISTS "startDate" VARCHAR(50);
       ALTER TABLE "Tasks" ADD COLUMN IF NOT EXISTS "endDate" VARCHAR(50);
     `);
+    await client.query(
+      'ALTER TABLE "Tasks" ADD COLUMN IF NOT EXISTS "qaOriginCaseId" VARCHAR(36);'
+    );
 
     // #609 — SATU ARAH: label yang dilowerkan → `code` MasterData.
     // Kolom `type` ditulis dari empat tempat yang tidak sepakat bentuk, dan yang

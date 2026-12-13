@@ -1,6 +1,7 @@
 import db from "../../src/lib/db";
 import { BATAS_DAFTAR_TANPA_PAGINATION, type PaginationParams } from "../lib/pagination";
 import crypto from "crypto";
+import { qaRepository } from "./qa.repository";
 import { validateTimelineBoundaries } from "../services/task.service";
 import { adalahTabelTidakAda, adalahKolomTidakAda } from "../helpers/pgErrors";
 import {
@@ -619,6 +620,7 @@ export class TaskRepository {
       startDate?: string | null;
       endDate?: string | null;
       attachments?: any[];
+      qaOriginCaseId?: string;
     }
   ): Promise<{ id: string; taskKey: string; reporterId: string | null; reporterObj: any }> {
     const connection = await db.getConnection();
@@ -698,10 +700,12 @@ export class TaskRepository {
       }
 
       const newId = crypto.randomUUID();
+      const qaOriginColumn = taskData.qaOriginCaseId ? ', "qaOriginCaseId"' : "";
+      const qaOriginPlaceholder = taskData.qaOriginCaseId ? ", ?" : "";
 
       await connection.query(
-        `INSERT INTO Tasks (id, projectId, sprintId, taskKey, title, description, status, priority, type, assigneeId, reporterId, parentId, acceptanceCriteria, storyPoints, projectRisk, startDate, endDate)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO Tasks (id, projectId, sprintId, taskKey, title, description, status, priority, type, assigneeId, reporterId, parentId, acceptanceCriteria, storyPoints, projectRisk, startDate, endDate${qaOriginColumn})
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${qaOriginPlaceholder})`,
         [
           newId,
           projectId,
@@ -720,8 +724,29 @@ export class TaskRepository {
           taskData.projectRisk || "Low",
           taskData.startDate || null,
           taskData.endDate || null,
+          ...(taskData.qaOriginCaseId ? [taskData.qaOriginCaseId] : []),
         ]
       );
+
+      if (taskData.qaOriginCaseId) {
+        const [linked]: any = await connection.query(
+          `UPDATE QATestCases
+           SET "linkedTaskId" = ?, linkedBugKey = ?
+           WHERE id = ? AND projectId = ?
+             AND "linkedTaskId" IS NULL AND COALESCE(linkedBugKey, '') = ''
+           RETURNING id`,
+          [newId, taskKey, taskData.qaOriginCaseId, projectId]
+        );
+        if (!linked?.length) {
+          throw Object.assign(
+            new Error("Test case QA tidak ditemukan atau sudah memiliki isu terkait."),
+            {
+              code: "srv.qa_origin_case_unavailable",
+              isValidationError: true,
+            }
+          );
+        }
+      }
 
       if (
         taskData.attachments &&
@@ -899,17 +924,48 @@ export class TaskRepository {
     id: string,
     projectId: string,
     updates: { field: string; val: any }[],
-    version?: number
+    version?: number,
+    qa?: {
+      mode: "retest" | "complete";
+      caseIds: string[];
+      taskKey: string;
+      userId: string;
+      updaterName: string;
+      status: string;
+    }
   ): Promise<boolean> {
     const connection = await db.getConnection();
+    let transactionOpen = false;
     try {
+      if (qa) {
+        await connection.beginTransaction();
+        transactionOpen = true;
+        const [cases]: any = await connection.query(
+          `SELECT id, status FROM QATestCases
+           WHERE projectId = ? AND id IN (?)
+             AND ("linkedTaskId" IN (?, ?) OR linkedBugKey IN (?, ?))
+           ORDER BY id FOR UPDATE`,
+          [projectId, qa.caseIds, id, qa.taskKey, qa.taskKey, id]
+        );
+        if (
+          cases.length !== qa.caseIds.length ||
+          (qa.mode === "complete" &&
+            cases.some(
+              (test: { status: string }) =>
+                String(test.status ?? "")
+                  .trim()
+                  .toLowerCase() !== "passed"
+            ))
+        )
+          return false;
+      }
       const sqlParts = updates.map((u) => `${u.field} = ?`);
       const values = updates.map((u) => u.val);
 
       sqlParts.push("version = version + 1");
-      values.push(id);
+      values.push(id, projectId);
 
-      let sql = `UPDATE Tasks SET ${sqlParts.join(", ")} WHERE id = ?`;
+      let sql = `UPDATE Tasks SET ${sqlParts.join(", ")} WHERE id = ? AND projectId = ?`;
       if (version !== undefined) {
         sql += " AND version = ?";
         values.push(version);
@@ -917,9 +973,31 @@ export class TaskRepository {
       sql += " RETURNING id";
 
       const [barisTersentuh]: any = await connection.query(sql, values);
-      return Array.isArray(barisTersentuh) && barisTersentuh.length > 0;
+      if (!Array.isArray(barisTersentuh) || barisTersentuh.length === 0) return false;
+      if (qa?.mode === "retest") {
+        for (const caseId of qa.caseIds) {
+          await qaRepository.transitionTestCaseToRetest(
+            connection,
+            projectId,
+            caseId,
+            qa.taskKey,
+            qa.userId,
+            qa.updaterName,
+            qa.status
+          );
+        }
+      }
+      if (transactionOpen) {
+        await connection.commit();
+        transactionOpen = false;
+      }
+      return true;
     } finally {
-      connection.release();
+      try {
+        if (transactionOpen) await connection.rollback();
+      } finally {
+        connection.release();
+      }
     }
   }
 
