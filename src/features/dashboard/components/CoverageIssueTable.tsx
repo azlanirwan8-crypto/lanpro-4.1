@@ -1,3 +1,4 @@
+import "./CoverageIssueTable.css";
 import { useRef, useState, type ReactNode } from "react";
 import { CoveragePickerCell } from "./CoveragePickerCell";
 import { CoverageCellEditor } from "./CoverageCellEditor";
@@ -102,10 +103,10 @@ export function CoverageIssueTable({
   };
 
   return (
-    <div className="max-h-[65vh] min-h-0 overflow-auto">
+    <div className="isolate max-h-[65vh] min-h-0 overflow-auto">
       <ResponsiveTable
         scroll={false}
-        className="text-xs [border-collapse:separate] border-spacing-0"
+        className="coverage-issue-table text-xs [border-collapse:separate] border-spacing-0"
       >
         <thead>
           <tr>
