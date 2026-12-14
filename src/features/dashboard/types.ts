@@ -1,6 +1,7 @@
 import { Task, Sprint, UserProfile, ActivityLog, Project, MasterData } from "../../types";
 
-export type CoverageEditField = "title" | "status" | "priority" | "assigneeId" | "dates";
+export type CoverageEditField =
+  "title" | "status" | "priority" | "assigneeId" | "dates" | "sprintId" | "release";
 export type CoverageEditValue = string | { startDate: string | null; endDate: string | null };
 export type CanEditCoverageIssue = (issue: Task, field: CoverageEditField) => boolean;
 export type SaveCoverageIssue = (

@@ -28,5 +28,7 @@ export function canEditCoverageIssue(
     return false;
   }
 
-  return field === "assigneeId" ? canManageIssue(issue, context) : canEditIssue(issue, context);
+  return field === "assigneeId" || field === "sprintId"
+    ? canManageIssue(issue, context)
+    : canEditIssue(issue, context);
 }

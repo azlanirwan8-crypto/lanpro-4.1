@@ -213,8 +213,8 @@ export function CoverageChart({
           isOpen
           onClose={() => setSelection(null)}
           title={`${rowName(selectedRow)} · ${titleFor(selectedSegment.label)} · ${selectedSegment.issues.length}`}
-          maxWidth="max-w-5xl"
-          bodyClassName="flex min-h-0 flex-col overflow-hidden"
+          maxWidth="max-w-[100rem]"
+          bodyClassName="coverage-issue-modal-body flex min-h-0 flex-col overflow-hidden"
         >
           <CoverageIssueTable
             issues={selectedSegment.issues}

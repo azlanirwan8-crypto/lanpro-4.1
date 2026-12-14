@@ -1,3 +1,32 @@
 .coverage-issue-table > thead > tr > th {
   z-index: 30;
 }
+
+.coverage-issue-modal-body {
+  padding: 0.75rem;
+}
+
+.coverage-issue-scroll {
+  max-height: 75dvh;
+}
+
+.coverage-issue-table {
+  min-width: max(100%, 67rem);
+}
+
+.coverage-issue-table > thead > tr > th:first-child,
+.coverage-issue-table > tbody > tr > th[scope="row"] {
+  position: sticky;
+  left: 0;
+  min-width: clamp(8rem, 24vw, 18rem);
+  max-width: 22rem;
+}
+
+.coverage-issue-table > thead > tr > th:first-child {
+  z-index: 40;
+}
+
+.coverage-issue-table > tbody > tr > th[scope="row"] {
+  z-index: 10;
+  background: var(--color-surface);
+}

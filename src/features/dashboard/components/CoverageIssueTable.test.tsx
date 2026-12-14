@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { MasterData, Task } from "../../../types";
+import type { MasterData, Sprint, Task } from "../../../types";
 import { CoverageIssueTable } from "./CoverageIssueTable";
 
 const issue = {
@@ -119,4 +119,53 @@ it("autosaves a changed issue title after the user pauses typing", async () => {
     () => expect(saveIssue).toHaveBeenCalledWith("issue-1", "title", "Checkout update"),
     { timeout: 1500 }
   );
+});
+
+it("uses project sprint ids, skips locked targets, and saves release Master Data codes", async () => {
+  const saveIssue = jest.fn().mockResolvedValue(true);
+  const projectSprints = [
+    { id: "planned-id", name: "Planned Sprint", status: "planned" },
+    { id: "active-id", name: "Active Sprint", status: "active" },
+  ] as Sprint[];
+  render(
+    <CoverageIssueTable
+      issues={[{ ...issue, release: "Old Release" }]}
+      sprints={projectSprints}
+      masterData={[
+        ...masterData,
+        { type: "release", code: "old-code", label: "Old Release" } as MasterData,
+        { type: "release", code: "new-code", label: "New Release" } as MasterData,
+      ]}
+      canEditIssue={(_, field) => field === "sprintId" || field === "release"}
+      saveIssue={saveIssue}
+    />
+  );
+  expect(screen.getAllByRole("columnheader")).toHaveLength(8);
+  fireEvent.click(screen.getByRole("button", { name: /sprint.*checkout/i }));
+  expect(screen.queryByRole("option", { name: "Active Sprint" })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole("option", { name: "Planned Sprint" }));
+  await waitFor(() => expect(saveIssue).toHaveBeenCalledWith("issue-1", "sprintId", "planned-id"));
+
+  const release = screen.getByRole("button", { name: /(release|rilis).*checkout/i });
+  await waitFor(() => expect(release).toBeEnabled());
+  fireEvent.click(release);
+  expect(screen.getByRole("option", { name: "Old Release" })).toHaveAttribute(
+    "aria-selected",
+    "true"
+  );
+  fireEvent.click(screen.getByRole("option", { name: "New Release" }));
+  await waitFor(() => expect(saveIssue).toHaveBeenCalledWith("issue-1", "release", "new-code"));
+});
+
+it("shows the current sprint as read-only when its scope is locked", () => {
+  render(
+    <CoverageIssueTable
+      issues={[{ ...issue, sprintId: "active-id" }]}
+      sprints={[{ id: "active-id", name: "Active Sprint", status: "active" } as Sprint]}
+      canEditIssue={(_, field) => field === "sprintId"}
+      saveIssue={jest.fn()}
+    />
+  );
+  expect(screen.getByText("Active Sprint")).toBeVisible();
+  expect(screen.queryByRole("button", { name: /sprint.*checkout/i })).not.toBeInTheDocument();
 });

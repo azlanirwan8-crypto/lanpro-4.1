@@ -10,7 +10,7 @@ import {
   UncontrolledInput,
 } from "../../../../components/ui/CommonComponents";
 import { LanproDatePicker } from "../../../../components/ui/LanproDatePicker";
-import { gayaLabel, warnaDariMaster } from "../../../../lib/warnaLabel";
+import { cariMaster, gayaLabel, warnaDariMaster } from "../../../../lib/warnaLabel";
 import { Task, MasterData, UserProfile, Sprint } from "../../../../types";
 import { styles } from "../../styles";
 import { IssueTableInlineAddRow } from "./IssueTableInlineAddRow";
@@ -641,7 +641,7 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
                 ];
                 content = (
                   <StyledDropdown
-                    value={task.release || ""}
+                    value={cariMaster(mArr, "release", task.release)?.label || task.release || ""}
                     onChange={(val) => updateTaskField(task.id, "release", val)}
                     options={relOptions}
                     masterData={mArr}

@@ -283,7 +283,12 @@ const TampilanTerpilih: React.FC<AppRoutesProps> = (props) => {
             saveCoverageIssue={
               props.updateTaskField
                 ? async (id, field, value) =>
-                    (await updateTaskField(id, field, value, true)) === true
+                    (await updateTaskField(
+                      id,
+                      field,
+                      field === "sprintId" && value === "" ? null : value,
+                      true
+                    )) === true
                 : undefined
             }
             canViewCoverageIssues={

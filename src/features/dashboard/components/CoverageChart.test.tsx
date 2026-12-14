@@ -153,7 +153,9 @@ it.each(["Cakupan Sprint", "Cakupan Release"])(
     fireEvent.click(screen.getByRole("button", { name: "Release One · Epic · 1" }));
     const table = within(screen.getByRole("dialog")).getByRole("table");
     const cells = within(table);
-    expect(cells.getAllByRole("columnheader")).toHaveLength(6);
+    expect(cells.getAllByRole("columnheader")).toHaveLength(8);
+    expect(cells.getByRole("columnheader", { name: /^sprint$/i })).toBeInTheDocument();
+    expect(cells.getByRole("columnheader", { name: /^(release|rilis)$/i })).toBeInTheDocument();
     expect(cells.getByText("Verification")).toHaveClass("label-chip");
     expect((cells.getByText("Verification") as HTMLElement).style.getPropertyValue("--lbr")).toBe(
       "#4070ab"

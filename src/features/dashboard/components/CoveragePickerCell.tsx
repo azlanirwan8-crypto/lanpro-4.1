@@ -5,11 +5,13 @@ import { StyledDropdown } from "../../../components/ui/CommonComponents";
 import { LanproDatePicker } from "../../../components/ui/LanproDatePicker";
 import { cariMaster } from "../../../lib/warnaLabel";
 import { kunciAssigneeOrang } from "../../../lib/tugasSaya";
-import type { MasterData, Task, UserProfile } from "../../../types";
+import { adalahLingkupTerkunci } from "../../../lib/sprintLingkup";
+import type { MasterData, Sprint, Task, UserProfile } from "../../../types";
 import { coverageAssigneeLabel } from "../lib/coverageAssigneeLabel";
 import type { CoverageEditValue, SaveCoverageIssue } from "../types";
 
-type PickerField = "status" | "priority" | "assigneeId" | "startDate" | "endDate";
+type PickerField =
+  "status" | "priority" | "assigneeId" | "startDate" | "endDate" | "sprintId" | "release";
 
 const skin =
   "min-w-max whitespace-nowrap rounded border border-transparent hover:border-border-divider hover:bg-surface-muted";
@@ -29,6 +31,7 @@ interface Props {
   label: string;
   masterData?: MasterData[];
   projectMembers: UserProfile[];
+  sprints: Sprint[];
   save: SaveCoverageIssue;
   disabled: boolean;
 }
@@ -39,6 +42,7 @@ export function CoveragePickerCell({
   label,
   masterData,
   projectMembers,
+  sprints,
   save,
   disabled,
 }: Props) {
@@ -83,6 +87,7 @@ export function CoveragePickerCell({
   }
 
   const member = field === "assigneeId";
+  const sprintField = field === "sprintId";
   const participants = member ? projectMembers : [];
   const currentKeys = member
     ? [
@@ -95,7 +100,7 @@ export function CoveragePickerCell({
     const { id, email } = kunciAssigneeOrang(person);
     return currentKeys.some((key) => id.includes(key.trim()) || key.trim().toLowerCase() === email);
   });
-  const selected = member ? undefined : cariMaster(masterData, field, issue[field]);
+  const selected = member || sprintField ? undefined : cariMaster(masterData, field, issue[field]);
   const value = member
     ? assignee
       ? memberValue(assignee)
@@ -109,9 +114,22 @@ export function CoveragePickerCell({
           return id ? [{ id, label: person.displayName || person.name || person.email || id }] : [];
         }),
       ]
-    : (masterData ?? [])
-        .filter((item) => item.type === field)
-        .map(({ code, label, color, icon }) => ({ id: code || label, label, color, icon }));
+    : sprintField
+      ? [
+          { id: "", label: t("issueDetail.noSprintAssigned") },
+          ...sprints
+            .filter((sprint) => !adalahLingkupTerkunci(sprint.status))
+            .map((sprint) => ({
+              id: sprint.id,
+              label: sprint.name,
+            })),
+        ]
+      : [
+          ...(field === "release" ? [{ id: "", label: t("planning.noRelease") }] : []),
+          ...(masterData ?? [])
+            .filter((item) => item.type === field && (field !== "release" || item.code))
+            .map(({ code, label, color, icon }) => ({ id: code || label, label, color, icon })),
+        ];
 
   return (
     <>
@@ -123,7 +141,7 @@ export function CoveragePickerCell({
         onChange={(next) => {
           if (next !== value) void persist(next);
         }}
-        type={member ? "member" : field}
+        type={member ? "member" : sprintField ? "sprint" : field}
         members={participants}
         masterData={masterData}
         disabled={disabled}

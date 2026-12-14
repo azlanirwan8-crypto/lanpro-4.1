@@ -7,7 +7,9 @@ import { format, isValid, parseISO } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { ResponsiveTable } from "../../../components/ResponsiveTable";
 import { LabelChip } from "../../../components/ui/CommonComponents";
-import type { MasterData, Task, UserProfile } from "../../../types";
+import { adalahLingkupTerkunci } from "../../../lib/sprintLingkup";
+import { cariMaster } from "../../../lib/warnaLabel";
+import type { MasterData, Sprint, Task, UserProfile } from "../../../types";
 import { coverageAssigneeLabel } from "../lib/coverageAssigneeLabel";
 
 const empty = "—";
@@ -26,6 +28,7 @@ interface Props {
   issues: Task[];
   masterData?: MasterData[];
   projectMembers?: UserProfile[];
+  sprints?: Sprint[];
   canEditIssue?: CanEditCoverageIssue;
   saveIssue?: SaveCoverageIssue;
 }
@@ -34,6 +37,7 @@ export function CoverageIssueTable({
   issues,
   masterData,
   projectMembers = [],
+  sprints = [],
   canEditIssue,
   saveIssue,
 }: Props) {
@@ -63,9 +67,12 @@ export function CoverageIssueTable({
     dateField?: "startDate" | "endDate"
   ) => {
     if (!saveIssue || !canEditIssue?.(issue, field)) return value;
-    const picker =
-      dateField ??
-      (field === "status" || field === "priority" || field === "assigneeId" ? field : null);
+    if (
+      field === "sprintId" &&
+      adalahLingkupTerkunci(sprints.find((sprint) => sprint.id === issue.sprintId)?.status)
+    )
+      return value;
+    const picker = dateField ?? (field === "title" || field === "dates" ? null : field);
     if (picker) {
       return (
         <CoveragePickerCell
@@ -74,6 +81,7 @@ export function CoverageIssueTable({
           label={label}
           masterData={masterData}
           projectMembers={projectMembers}
+          sprints={sprints}
           save={save}
           disabled={pending || Boolean(active)}
         />
@@ -103,7 +111,11 @@ export function CoverageIssueTable({
   };
 
   return (
-    <div className="isolate max-h-[65vh] min-h-0 overflow-auto">
+    <div
+      className="coverage-issue-scroll isolate min-h-0 overflow-auto"
+      tabIndex={0}
+      aria-label={t("dashboard.coverageIssueName")}
+    >
       <ResponsiveTable
         scroll={false}
         className="coverage-issue-table text-xs [border-collapse:separate] border-spacing-0"
@@ -127,6 +139,12 @@ export function CoverageIssueTable({
             </th>
             <th scope="col" className="whitespace-nowrap">
               {t("issueColumns.assignee")}
+            </th>
+            <th scope="col" className="whitespace-nowrap">
+              {t("issueColumns.sprint")}
+            </th>
+            <th scope="col" className="whitespace-nowrap">
+              {t("issueColumns.release")}
             </th>
           </tr>
         </thead>
@@ -183,6 +201,24 @@ export function CoverageIssueTable({
                 </td>
                 <td className="whitespace-nowrap">
                   {cell(issue, "assigneeId", t("issueColumns.assignee"), assigneeLabel(issue))}
+                </td>
+                <td className="whitespace-nowrap">
+                  {cell(
+                    issue,
+                    "sprintId",
+                    t("issueColumns.sprint"),
+                    sprints.find((sprint) => sprint.id === issue.sprintId)?.name ??
+                      t("issueDetail.noSprintAssigned")
+                  )}
+                </td>
+                <td className="whitespace-nowrap">
+                  {cell(
+                    issue,
+                    "release",
+                    t("issueColumns.release"),
+                    cariMaster(masterData, "release", issue.release)?.label ??
+                      (issue.release || t("planning.noRelease"))
+                  )}
                 </td>
               </tr>
             );

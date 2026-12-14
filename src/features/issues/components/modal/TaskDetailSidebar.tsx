@@ -1,3 +1,4 @@
+import { cariMaster } from "../../../../lib/warnaLabel";
 import { useTranslation } from "react-i18next";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -335,7 +336,7 @@ export const TaskDetailSidebar: React.FC<TaskDetailSidebarProps> = ({
             {t("issueDetail.releaseMilestone")}
           </label>
           <StyledDropdown
-            value={task.release || ""}
+            value={cariMaster(masterData, "release", task.release)?.label || task.release || ""}
             onChange={(val) => updateTaskField(task.id, "release", val)}
             options={[
               { id: "", label: t("issueDetail.selectRelease"), icon: "Box" },

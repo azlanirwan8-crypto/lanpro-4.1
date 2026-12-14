@@ -29,3 +29,13 @@ it("keeps assignment changes restricted to issue managers", () => {
     canEditCoverageIssue(issue, "assigneeId", context("legacy-user-name", hasPermission))
   ).toBe(false);
 });
+
+it("lets the assignee update Release while reserving Sprint reassignment for the reporter or system admin", () => {
+  const hasPermission = jest.fn((_role, _module, _action, isOwner) => isOwner);
+  const actor = context("legacy-user-name", hasPermission);
+  expect(canEditCoverageIssue(issue, "release", actor)).toBe(true);
+  expect(canEditCoverageIssue(issue, "sprintId", actor)).toBe(false);
+  expect(
+    canEditCoverageIssue({ ...issue, reporterId: "legacy-user-name" }, "sprintId", actor)
+  ).toBe(true);
+});

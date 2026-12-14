@@ -78,8 +78,8 @@ export function BreakdownIssueBar({
           isOpen
           onClose={() => setOpen(false)}
           title={title}
-          maxWidth="max-w-5xl"
-          bodyClassName="flex min-h-0 flex-col overflow-hidden"
+          maxWidth="max-w-[100rem]"
+          bodyClassName="coverage-issue-modal-body flex min-h-0 flex-col overflow-hidden"
         >
           <CoverageIssueTable
             issues={issues}

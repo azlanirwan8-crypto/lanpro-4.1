@@ -1553,8 +1553,8 @@ export function DashboardView(props: DashboardViewProps) {
             isOpen
             onClose={() => setIssueDialog(null)}
             title={issueDialog.title}
-            maxWidth="max-w-6xl"
-            bodyClassName="flex min-h-0 flex-col overflow-hidden"
+            maxWidth="max-w-[100rem]"
+            bodyClassName="coverage-issue-modal-body flex min-h-0 flex-col overflow-hidden"
           >
             <CoverageIssueTable
               issues={issueDialog.ids.flatMap((id) => {
@@ -1565,6 +1565,7 @@ export function DashboardView(props: DashboardViewProps) {
               })}
               masterData={props.masterData}
               projectMembers={projectMembers}
+              sprints={projectSprints}
               canEditIssue={props.canEditCoverageIssue}
               saveIssue={props.saveCoverageIssue}
             />

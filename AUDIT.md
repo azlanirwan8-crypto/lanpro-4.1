@@ -612,7 +612,7 @@ jadi §1.1 tetap sumber kebenarannya; halaman itu acuan, bukan pengganti.
 
 ---
 
-## §1 PAPAN PRIORITAS — 210 BELUM · 691 SELESAI · 7 ditahan/dibatalkan
+## §1 PAPAN PRIORITAS — 211 BELUM · 691 SELESAI · 7 ditahan/dibatalkan
 
 Tidak ada item yang berada di luar fase. Bila muncul temuan baru, ia **wajib**
 diberi nomor dan dimasukkan ke salah satu fase — bukan ditulis sebagai catatan
@@ -623,7 +623,7 @@ bercampur membuat pertanyaan paling sering — _apa yang belum?_ — hanya bisa
 dijawab dengan membaca seluruhnya. Urutan bagiannya disengaja: **yang belum
 dikerjakan lebih dulu**, sebab itu yang dicari saat membuka dokumen ini.
 
-### 1.1 BELUM SELESAI — 210 item
+### 1.1 BELUM SELESAI — 211 item
 
 Catatan #617: area genggam ujung garis tetap 24 piksel layar, toleransi sasaran 8 piksel, Delete memprioritaskan garis terpilih, dan gerak pan digabung per frame. Enam suite terkait lulus (44 tes). Perbandingan interaksi langsung dengan draw.io pada perangkat fisik belum terverifikasi.
 
@@ -2187,6 +2187,8 @@ Tindak lanjut permintaan pemilik proyek 12 Nov 2026: "review di menu flowchart s
 | 907 | 🟡 | Sedang | `BELUM` | Panel Kriteria Penerimaan di detail isu dapat menambah beberapa item. | Panel buka-tutup, penyimpanan batch Markdown di kolom yang sama, dan perlindungan konflik tulis. | Uji data lama, beberapa item, akses baca, dan kegagalan simpan. | Disetujui pemilik. Tampilan baca memakai baris ringkas dengan pratinjau dan bukaan independen per kriteria. | F3 | Tidak |
 
 | 908 | 🟠 | Sedang | `BELUM` | Lampiran Daftar Isu bisa hilang dari tampilan saat unggah banyak file atau gagal dibuka saat tautan kedaluwarsa. | Gabungkan lampiran terkonfirmasi ke state terkini, validasi respons, dan buka tautan segar setelah cek akses ke isu serta asal berkas. | Uji unggah ganda, gagal sebagian, dan otorisasi lampiran. | Disetujui pemilik. | F3 | Tidak |
+
+| 909 | 🟡 | Sedang | `BELUM` | Modal daftar isu dari grafik Dashboard terlalu sempit dan belum bisa mengedit Sprint/Release. | Lebarkan modal, gunakan gulir tabel dengan judul tetap terlihat, dan tambah penyunting Sprint serta Release. | 54 tes Dashboard lulus. Edge profil bersih dengan data contoh pada 375 dan 1440 px memverifikasi delapan kolom serta kepala dan judul yang tetap terlihat saat digulir. Produksi belum terverifikasi. | Disetujui pemilik. | F3 | Tidak |
 
 ### 1.2 SUDAH SELESAI — 691 item
 
