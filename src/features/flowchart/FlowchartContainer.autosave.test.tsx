@@ -11,6 +11,7 @@
  * papan yang salah memasang penjaga `boleh`.
  */
 import React from "react";
+import { toast } from "sonner";
 import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import type { Project, Task } from "../../types";
 
@@ -68,9 +69,14 @@ describe("FlowchartView — autosave papan (#538)", () => {
   jest.setTimeout(30_000);
 
   beforeEach(() => {
+    localStorage.clear();
+    jest.clearAllMocks();
+    jest.spyOn(toast, "success").mockReturnValue("toast-simpan");
     (fetchFlowcharts as jest.Mock).mockResolvedValue([alur]);
     (updateFlowchart as jest.Mock).mockResolvedValue({});
   });
+
+  afterEach(() => jest.restoreAllMocks());
 
   /** Buka papan sampai kanvas editor terlihat. */
   async function bukaPapan() {
@@ -78,13 +84,13 @@ describe("FlowchartView — autosave papan (#538)", () => {
     fireEvent.click((await screen.findAllByText("Alur Autosave"))[0]);
     fireEvent.click(await screen.findByText("Diagram Alur", { selector: "button" }));
     await screen.findByTitle(/Snap to Grid|Snapping/i);
-    return hasil.container;
+    return hasil;
   }
 
   // Mengubah gaya garis adalah perubahan sekecil mungkin yang tetap menempuh
   // seluruh jalur: state edges → snapshot JSON → PUT.
   it("garis yang diganti gaya-nya sampai ke server tanpa ada yang menekan Simpan", async () => {
-    const container = await bukaPapan();
+    const { container } = await bukaPapan();
     expect(updateFlowchart).not.toHaveBeenCalled();
 
     const jalur = container.querySelector("path[marker-end]") as Element;
@@ -134,11 +140,6 @@ describe("FlowchartView — autosave papan (#538)", () => {
     fireEvent.click(jalur);
     fireEvent.click(await screen.findByTitle(/putus-putus|dashed/i));
 
-    // Salinan perangkat menulis penanda "belum tersinkron" pada 1,5 detik —
-    // sebelum sempat terburu-buru, papan ini BELUM menulis apa pun ke server.
-    await act(async () => {
-      await new Promise((r) => setTimeout(r, 1800));
-    });
     expect(updateFlowchart).not.toHaveBeenCalled();
 
     act(() => hasil.unmount());
@@ -157,6 +158,59 @@ describe("FlowchartView — autosave papan (#538)", () => {
         ),
       { timeout: 3000 }
     );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("membuka dan keluar dari papan yang sama tidak menulis atau memunculkan toast (#877)", async () => {
+    localStorage.setItem("lanpro_flowcharts_p1", JSON.stringify([alur]));
+    localStorage.setItem("lanpro_flowcharts_unsynced_p1", JSON.stringify({ fw9: 1 }));
+    const hasil = await bukaPapan();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1700));
+    });
+    hasil.unmount();
+    expect(updateFlowchart).not.toHaveBeenCalled();
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem("lanpro_flowcharts_unsynced_p1") ?? "{}")).toEqual({});
+  });
+
+  it("cadangan lokal yang berbeda disinkronkan saat keluar tanpa toast (#877)", async () => {
+    (fetchFlowcharts as jest.Mock).mockImplementationOnce(async () => [alur]);
+    const lokal = { ...alur, edges: [{ ...alur.edges[0], strokeStyle: "dashed" }] };
+    localStorage.setItem("lanpro_flowcharts_p1", JSON.stringify([lokal]));
+    localStorage.setItem("lanpro_flowcharts_unsynced_p1", JSON.stringify({ fw9: 1 }));
+    const hasil = await bukaPapan();
+    hasil.unmount();
+    await waitFor(() =>
+      expect(updateFlowchart).toHaveBeenCalledWith(
+        "p1",
+        "fw9",
+        expect.objectContaining({ edges: lokal.edges })
+      )
+    );
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("klik Simpan menampilkan satu toast dan keluar saat request berlangsung tidak mengulang PUT (#877)", async () => {
+    let konfirmasi!: () => void;
+    (updateFlowchart as jest.Mock).mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          konfirmasi = resolve;
+        })
+    );
+    const hasil = await bukaPapan();
+    fireEvent.click(hasil.container.querySelector("path[marker-end]") as Element);
+    fireEvent.click(await screen.findByTitle(/putus-putus|dashed/i));
+    fireEvent.click(screen.getByTestId("dock-menu-lainnya"));
+    fireEvent.click(await screen.findByText(/Simpan seluruh diagram|Save this entire flowchart/i));
+    await waitFor(() => expect(updateFlowchart).toHaveBeenCalledTimes(1));
+    hasil.unmount();
+    await act(async () => {
+      konfirmasi();
+    });
+    expect(updateFlowchart).toHaveBeenCalledTimes(1);
+    expect(toast.success).toHaveBeenCalledTimes(1);
   });
 
   it("pengunjung baca-saja yang menyeret bentuk tidak menulis papan orang lain", async () => {

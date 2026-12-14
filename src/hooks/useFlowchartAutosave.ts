@@ -39,7 +39,7 @@ export function useFlowchartAutosave(params: {
    * berangkat supaya pemanggilnya bisa mencatat/membandingkan tanpa menebak.
    * Melempar bila gagal.
    */
-  kirim: (isi: string) => Promise<void>;
+  kirim: (isi: string, manual?: boolean) => Promise<void>;
   /** Hanya untuk test; bawaan 4 detik. */
   jedaMs?: number;
 }) {
@@ -50,9 +50,8 @@ export function useFlowchartAutosave(params: {
   /** Snapshot yang terakhir mendarat di server (atau yang baru saja dimuat). */
   const acuan = useRef<string | null>(null);
   const terbaru = useRef(isi);
-  const berjalan = useRef(false);
-  /** Ada isi lebih baru yang datang saat sebuah kiriman masih di udara. */
-  const ulangi = useRef(false);
+  const berjalan = useRef<Promise<void> | null>(null);
+  const sesi = useRef(0);
 
   const kirimRef = useRef(kirim);
 
@@ -65,28 +64,37 @@ export function useFlowchartAutosave(params: {
     terbaru.current = isi;
   });
 
-  const coba = useCallback(async () => {
-    const snapshot = sandi(terbaru.current);
-    if (snapshot === acuan.current) return;
-    if (berjalan.current) {
-      ulangi.current = true;
-      return;
+  const adaPerubahan = useCallback(() => sandi(terbaru.current) !== acuan.current, []);
+
+  const coba = useCallback(async (opsi?: { paksa?: boolean; manual?: boolean }) => {
+    const sesiPermintaan = sesi.current;
+    while (berjalan.current) {
+      await berjalan.current;
+      if (sesi.current !== sesiPermintaan) return;
     }
-    berjalan.current = true;
+
+    const snapshot = sandi(terbaru.current);
+    if (!opsi?.paksa && snapshot === acuan.current) return;
     setStatus("menyimpan");
-    try {
-      await kirimRef.current(snapshot);
-      acuan.current = snapshot;
-      setStatus("tersimpan");
-      setJam(new Date());
-    } catch {
-      setStatus("gagal");
-    } finally {
-      berjalan.current = false;
-      if (ulangi.current) {
-        ulangi.current = false;
-        await coba();
+    const kirimSnapshot = kirimRef.current;
+    const pekerjaan = Promise.resolve().then(async () => {
+      try {
+        if (opsi?.manual) await kirimSnapshot(snapshot, true);
+        else await kirimSnapshot(snapshot);
+        if (sesi.current === sesiPermintaan) {
+          acuan.current = snapshot;
+          setStatus("tersimpan");
+          setJam(new Date());
+        }
+      } catch {
+        if (sesi.current === sesiPermintaan) setStatus("gagal");
       }
+    });
+    berjalan.current = pekerjaan;
+    try {
+      await pekerjaan;
+    } finally {
+      if (berjalan.current === pekerjaan) berjalan.current = null;
     }
   }, []);
 
@@ -99,6 +107,7 @@ export function useFlowchartAutosave(params: {
   }, []);
 
   useEffect(() => {
+    sesi.current += 1;
     acuan.current = sandi(terbaru.current);
     setStatus("diam");
     setJam(null);
@@ -112,5 +121,5 @@ export function useFlowchartAutosave(params: {
     return () => clearTimeout(timer);
   }, [boleh, diseret, isi, jedaMs, coba]);
 
-  return { status, jam, tandaiTersimpan };
+  return { status, jam, tandaiTersimpan, adaPerubahan, simpanSekarang: coba };
 }

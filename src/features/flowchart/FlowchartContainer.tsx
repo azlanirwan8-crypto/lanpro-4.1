@@ -967,17 +967,6 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
     reader.readAsText(file);
   };
 
-  // Auto-save debounced effect to preserve work
-  useEffect(() => {
-    if (editorDrawioUtama) return;
-    const timer = setTimeout(() => {
-      if (selectedFlowId) {
-        handleSaveWorkspace(true);
-      }
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, [nodes, edges, canvasTheme, selectedFlowId, editorDrawioUtama]);
-
   // "Mata" untuk LanPro AI Assistant: publish snapshot kanvas yang sedang
   // dibuka supaya chat AI bisa menjawab pertanyaan terkait flow user
   // (mis. "flow saya sudah ok belum?"). Snapshot dibersihkan saat keluar editor.
@@ -2017,6 +2006,7 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
   // DIBUAT — yaitu satu node "Mulai" — sehingga setiap bentuk yang digambar
   // setelahnya terhapus diam-diam sebelum pernah dikirim ke mana pun.
   const kunciBelumTersinkron = (projId: string) => `lanpro_flowcharts_unsynced_${projId}`;
+  const cadanganTertunda = useRef<{ proyek: string; papan: Set<string> } | null>(null);
 
   const bacaBelumTersinkron = (projId: string): Record<string, number> => {
     try {
@@ -2029,7 +2019,7 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
 
   const tandaiBelumTersinkron = (projId: string, flowId: string) => {
     const peta = bacaBelumTersinkron(projId);
-    peta[flowId] = Date.now();
+    peta[flowId] = Math.max(Date.now(), (peta[flowId] ?? 0) + 1);
     safeLocalStorage.setItem(kunciBelumTersinkron(projId), JSON.stringify(peta));
   };
 
@@ -2070,6 +2060,8 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
   // Load flowcharts list scoped by project ID on load
   useEffect(() => {
     const projId = selectedProject?.id || selectedProject?.key || "default";
+    let masihAktif = true;
+    cadanganTertunda.current = null;
     const listKey = `lanpro_flowcharts_${projId}`;
     const saved = safeLocalStorage.getItem(listKey);
     let initialList: FlowchartData[] = [];
@@ -2090,6 +2082,7 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
     if (selectedProject?.id) {
       fetchFlowcharts(selectedProject.id)
         .then((apiFlowcharts) => {
+          if (!masihAktif) return;
           // #519 — bekasnya: `if (apiFlowcharts.length > 0)` lalu menimpa
           // state DAN cache dengan salinan server. Salinan itu tidak pernah
           // berisi kanvas hasil menggambar, jadi penimpaan buta itulah yang
@@ -2097,6 +2090,42 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
           // tersinkron dipertahankan; sisanya ikut server.
           const tertunda = bacaBelumTersinkron(projId);
           const cadangan = new Map(initialList.map((f) => [f.id, f]));
+          const isiCadangan = (flow: FlowchartData) =>
+            JSON.stringify([
+              flow.nodes ?? [],
+              flow.edges ?? [],
+              flow.theme ?? "miro",
+              flow.polaPapan ?? "titik",
+              flow.name,
+              flow.description ?? "",
+              flow.category ?? "",
+              flow.externalUrl ?? "",
+              flow.epicTaskId ?? "",
+              adaKonteks(flow.konteks) ? flow.konteks : null,
+              (flow.documents ?? [])
+                .filter((doc) => typeof doc.link === "string" && /^https?:\/\//i.test(doc.link))
+                .map(({ id, name, link, createdAt, createdBy }) => [
+                  id,
+                  name,
+                  link,
+                  createdAt,
+                  createdBy,
+                ]),
+              flow.sumberDrawio ?? null,
+              flow.editorDrawioUtama === true,
+            ]);
+          const berbeda = new Set<string>();
+          for (const flow of apiFlowcharts) {
+            const lokal = cadangan.get(flow.id);
+            if (!(flow.id in tertunda) || !lokal || flow.muatGagal) continue;
+            if (isiCadangan(flow) === isiCadangan(lokal)) {
+              delete tertunda[flow.id];
+              bersihkanTandaBelumTersinkron(projId, flow.id);
+            } else {
+              berbeda.add(flow.id);
+            }
+          }
+          cadanganTertunda.current = { proyek: projId, papan: berbeda };
           const gabungan = [
             ...initialList.filter((f) => f.id in tertunda),
             ...apiFlowcharts
@@ -2119,6 +2148,9 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
           console.warn("Could not sync flowcharts from backend API:", err);
         });
     }
+    return () => {
+      masihAktif = false;
+    };
   }, [selectedProject?.id, selectedProject?.key]);
 
   // Init empty flowchart state
@@ -2378,7 +2410,7 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
     if (!selectedFlowId) return;
     if (!idProyek || selectedFlowId.startsWith("flow_")) {
       if (!opts.senyap) toast.error(t("flowchart.saveNoServerRow"));
-      return;
+      throw new Error("flowchart-no-server-row");
     }
     const alur = flowcharts.find((f) => f.id === selectedFlowId);
     // #567 — dicek DI SINI, bukan di pemanggilnya, supaya tombol Simpan,
@@ -2390,6 +2422,7 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
       throw new Error("flowchart-muat-gagal");
     }
     const dibaca = versiPapan.current.get(selectedFlowId) ?? alur?.versiMuat ?? null;
+    const penandaSaatKirim = bacaBelumTersinkron(projId)[selectedFlowId];
     // #685 — sumber yang belum disimpan mengalahkan sumber di baris; kalau tidak
     // ada impor baru, berkas yang tersimpan sebelumnya yang dipakai.
     // #685 — `sumberPaksa` datang dari editor draw.io: XML yang baru diterima
@@ -2433,7 +2466,12 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
         // Sumber sudah duduk di barisnya; state sementara tidak diperlukan lagi.
         if (sumberImpor?.flowId === selectedFlowId) setSumberImpor(null);
       }
-      bersihkanTandaBelumTersinkron(projId, selectedFlowId);
+      if (bacaBelumTersinkron(projId)[selectedFlowId] === penandaSaatKirim) {
+        bersihkanTandaBelumTersinkron(projId, selectedFlowId);
+      }
+      if (cadanganTertunda.current?.proyek === projId) {
+        cadanganTertunda.current.papan.delete(selectedFlowId);
+      }
       if (!opts.senyap) {
         toast.success(t("flowchart.savedToDb", { shapes: nodes.length, arrows: edges.length }));
         // Jujur soal batas: kalau sumber tidak muat, papan TERSIMPAN tetapi
@@ -2623,20 +2661,23 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
       // #685 — sumber yang baru diimpor juga perubahan papan. Tanpa baris ini
       // autosave menganggap isinya sama persis dan tidak pernah mengirim
       // berkasnya, jadi sumber hilang tanpa pernah tersimpan.
-      sumberBaru: sumberImpor?.flowId === selectedFlowId ? sumberImpor.xml : null,
+      sumberDrawio: sumberDrawioAktif,
     }),
     [
       nodes,
       edges,
       canvasTheme,
       polaPapan,
-      currentFlowMetadata,
+      currentFlowMetadata?.name,
+      currentFlowMetadata?.description,
+      currentFlowMetadata?.category,
+      currentFlowMetadata?.externalUrl,
+      currentFlowMetadata?.documents,
       flowName,
       flowDescription,
       flowCategory,
       flowExternalUrl,
-      sumberImpor,
-      selectedFlowId,
+      sumberDrawioAktif,
     ]
   );
 
@@ -2644,12 +2685,14 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
     status: statusSimpan,
     jam: jamSimpan,
     tandaiTersimpan: tandaiTersimpanOtomatis,
+    adaPerubahan,
+    simpanSekarang,
   } = useFlowchartAutosave({
     isi: isiPapan,
     boleh: isWorkspaceEditable && !editorDrawioTerbuka && papanPunyaBarisServer(),
     papan: selectedFlowId,
     diseret: draggingNodeId !== null || resizingNodeId !== null || marqueeBox !== null,
-    kirim: () => kirimKanvasKeServer({ senyap: true }),
+    kirim: (_, manual) => kirimKanvasKeServer({ senyap: !manual }),
   });
 
   const labelStatusSimpan =
@@ -2666,59 +2709,65 @@ export const FlowchartView: React.FC<FlowchartViewProps> = ({
             })
           : t("flowchart.autosaveSaved");
 
-  // Save Flowchart list & current items to LocalStorage & Backend API
-  const handleSaveWorkspace = async (isAutoSave = false) => {
+  const simpanKanvasPerangkat = () => {
     if (!selectedFlowId) return;
-
     const projId = selectedProject?.id || selectedProject?.key || "default";
-    setFlowcharts((currentFlowcharts) => {
-      const updatedList = currentFlowcharts.map((f) => {
-        if (f.id === selectedFlowId) {
-          return {
-            ...f,
+    const daftar = flowcharts.map((flow) =>
+      flow.id === selectedFlowId
+        ? {
+            ...flow,
             nodes,
             edges,
             theme: canvasTheme,
             polaPapan,
+            ...(sumberDrawioAktif
+              ? { sumberDrawio: sumberDrawioAktif, formatSumber: FORMAT_SUMBER }
+              : {}),
             lastEditedAt: new Date().toLocaleString("id-ID"),
-          };
-        }
-        return f;
-      });
-      try {
-        safeLocalStorage.setItem(`lanpro_flowcharts_${projId}`, JSON.stringify(updatedList));
-      } catch (err) {
-        console.warn("Storage quota exceeded, could not save locally:", err);
-      }
-      return updatedList;
-    });
-
-    // Setiap perubahan kanvas membuat salinan di perangkat ini mendahului
-    // basis data — termasuk perubahan yang baru menyentuh autosave.
+          }
+        : flow
+    );
+    safeLocalStorage.setItem(`lanpro_flowcharts_${projId}`, JSON.stringify(daftar));
     tandaiBelumTersinkron(projId, selectedFlowId);
-
-    // Efek pemicu di atas (1,5 detik) sengaja berhenti di salinan perangkat.
-    // Yang menulis ke server adalah autosave #538 dan tombol Simpan di bawah.
-    if (isAutoSave) return;
-
-    try {
-      await kirimKanvasKeServer({ senyap: false });
-      tandaiTersimpanOtomatis();
-    } catch {
-      // Toast "gagal" sudah dibunyikan di dalam kirimKanvasKeServer. Salinan
-      // perangkat dan penanda belum tersinkron tetap menahan kerja pengguna,
-      // dan autosave akan mencoba lagi pada perubahan berikutnya.
-    }
+    setFlowcharts(daftar);
   };
 
-  // Keluar editor adalah kesempatan terakhir mengirim kanvas: navigasi lewat
-  // menu samping me-mount ulang view ini, dan efek muatnya memakai salinan
-  // server. Hanya dijalankan bila memang ada perubahan yang belum terkirim.
+  const simpanPerangkatRef = useRef(simpanKanvasPerangkat);
+  useEffect(() => {
+    simpanPerangkatRef.current = simpanKanvasPerangkat;
+  });
+  useEffect(() => {
+    if (!selectedFlowId || !isWorkspaceEditable || editorDrawioUtama || editorDrawioTerbuka) return;
+    const timer = setTimeout(() => {
+      if (adaPerubahan()) simpanPerangkatRef.current();
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [
+    isiPapan,
+    selectedFlowId,
+    isWorkspaceEditable,
+    editorDrawioUtama,
+    editorDrawioTerbuka,
+    adaPerubahan,
+  ]);
+
+  const handleSaveWorkspace = async () => {
+    if (!selectedFlowId) return;
+    if (adaPerubahan()) simpanKanvasPerangkat();
+    await simpanSekarang({ paksa: true, manual: true });
+  };
+
   const sinkronSaatKeluar = () => {
-    if (!isWorkspaceEditable || !selectedFlowId) return;
+    if (!isWorkspaceEditable || !selectedFlowId || editorDrawioTerbuka) return;
     const projId = selectedProject?.id || selectedProject?.key || "default";
-    if (!(selectedFlowId in bacaBelumTersinkron(projId))) return;
-    void handleSaveWorkspace();
+    const lokal = cadanganTertunda.current;
+    const pulihkan =
+      lokal?.proyek === projId &&
+      lokal.papan.has(selectedFlowId) &&
+      selectedFlowId in bacaBelumTersinkron(projId);
+    if (!adaPerubahan() && !pulihkan) return;
+    if (adaPerubahan()) simpanKanvasPerangkat();
+    if (papanPunyaBarisServer()) void simpanSekarang({ paksa: pulihkan });
   };
 
   /**
