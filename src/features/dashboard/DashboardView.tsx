@@ -127,7 +127,12 @@ export function DashboardView(props: DashboardViewProps) {
    * feed kedua (`tasksSemuaSprint`) oleh `useDashboard`, lihat #694.
    */
   const [selectedSprintFilter, setSelectedSprintFilter] = useState<string>("ALL");
-  const sprintIdTerpilih = selectedSprintFilter === "ALL" ? null : selectedSprintFilter;
+  const projectSprints = useMemo(
+    () => props.sprints.filter((sprint) => sprint.projectId === projectId),
+    [props.sprints, projectId]
+  );
+  const selectedSprint = projectSprints.find((sprint) => sprint.id === selectedSprintFilter);
+  const sprintIdTerpilih = selectedSprint?.id ?? null;
   const tasksTersaring = useMemo(
     () =>
       sprintIdTerpilih
@@ -161,6 +166,7 @@ export function DashboardView(props: DashboardViewProps) {
   } = useDashboard({
     ...props,
     tasks: tasksTersaring,
+    sprints: projectSprints,
     tasksSemuaSprint: tasksDalamLingkup,
     sprintIdTerpilih,
   });
@@ -170,11 +176,20 @@ export function DashboardView(props: DashboardViewProps) {
     const inProject = (item: { projectId: string }) => item.projectId === projectId;
     return summarizeCoverage(
       props.tasks.filter(inProject),
-      tasksDalamLingkup.filter(inProject),
-      props.sprints.filter(inProject),
-      props.masterData || []
+      tasksTersaring.filter(inProject),
+      selectedSprint ? [selectedSprint] : projectSprints,
+      props.masterData || [],
+      sprintIdTerpilih
     );
-  }, [props.selectedProject?.id, props.tasks, props.sprints, props.masterData, tasksDalamLingkup]);
+  }, [
+    projectId,
+    props.tasks,
+    projectSprints,
+    props.masterData,
+    tasksTersaring,
+    selectedSprint,
+    sprintIdTerpilih,
+  ]);
   const issuesNeedingAction = gabungkanIsuPerluTindakan(blockedTasks, overdueTasks);
   const sprintPic = picFor("sprint");
   const releasePic = picFor("release");
@@ -365,11 +380,11 @@ export function DashboardView(props: DashboardViewProps) {
   const sprintFilterOptions = useMemo(() => {
     const allOption = {
       id: "ALL",
-      label: t("dashboard.allSprints", { count: tasks.length }),
+      label: t("dashboard.allSprints", { count: tasksDalamLingkup.length }),
       icon: "Layers",
       color: "#6366F1",
     };
-    const list = props.sprints.map((s) => ({
+    const list = projectSprints.map((s) => ({
       id: s.id,
       label: s.name,
       icon:
@@ -377,7 +392,7 @@ export function DashboardView(props: DashboardViewProps) {
       color: s.status === "active" ? "#F97316" : s.status === "completed" ? "#10B981" : "#3B82F6",
     }));
     return [allOption, ...list];
-  }, [props.sprints, tasks.length, t]);
+  }, [projectSprints, tasksDalamLingkup.length, t]);
 
   const [meetings, setMeetings] = useState<any[]>(() => {
     if (!selectedProject) return [];
@@ -700,8 +715,11 @@ export function DashboardView(props: DashboardViewProps) {
             <TugasScopeToggle value={lingkup} onChange={setLingkup} />
             <div className="w-full sm:w-auto sm:min-w-[180px] sm:max-w-[240px] min-w-0 shrink-0">
               <StyledDropdown
-                value={selectedSprintFilter}
-                onChange={(val) => setSelectedSprintFilter(val)}
+                value={sprintIdTerpilih ?? "ALL"}
+                onChange={(val) => {
+                  setSelectedSprintFilter(val);
+                  setIssueDialog(null);
+                }}
                 options={sprintFilterOptions}
                 masterData={[]}
                 className="w-full min-w-0"
@@ -713,10 +731,14 @@ export function DashboardView(props: DashboardViewProps) {
             <div className="flex items-center gap-1.5 bg-info/10 px-2 py-1 rounded-md border border-info/20 text-[11px] font-medium text-info-text min-w-0 max-w-full">
               <Zap className="w-3.5 h-3.5 text-info-text shrink-0" />
               <span className="truncate">
-                {t("dashboard.activeSprintChip", {
-                  name: activeSprint?.name || t("dashboard.noActiveSprint"),
-                  days: sprintDaysLeft,
-                })}
+                {selectedSprint
+                  ? t("dashboard.selectedSprintChip", { name: selectedSprint.name })
+                  : activeSprint
+                    ? t("dashboard.activeSprintChip", {
+                        name: activeSprint.name,
+                        days: sprintDaysLeft,
+                      })
+                    : t("dashboard.noActiveSprint")}
               </span>
             </div>
           </div>
@@ -958,7 +980,10 @@ export function DashboardView(props: DashboardViewProps) {
               </div>
             </Card>
 
-            <SprintDurationCard sprints={activeSprints} />
+            <SprintDurationCard
+              key={sprintIdTerpilih ?? "ALL"}
+              sprints={selectedSprint ? [selectedSprint] : activeSprints}
+            />
           </div>
         )}
 
@@ -1143,11 +1168,13 @@ export function DashboardView(props: DashboardViewProps) {
               </div>
             </Card>
           </div>
-          {activeSprint && sprintAcuan?.id === activeSprint.id && burndownData.length > 0 && (
+          {sprintAcuan && burndownData.length > 0 && (
             <Card variant="panel" className="p-5 shadow-2xs">
               <details>
                 <summary className="cursor-pointer text-sm font-normal text-content-strong">
-                  {t("dashboard.activeSprintBurndown")}
+                  {selectedSprint
+                    ? t("dashboard.selectedSprintBurndown", { name: selectedSprint.name })
+                    : t("dashboard.activeSprintBurndown")}
                 </summary>
                 <div className="mt-3">
                   <p className="text-[11px] text-content-muted mb-3">
@@ -1532,7 +1559,9 @@ export function DashboardView(props: DashboardViewProps) {
             <CoverageIssueTable
               issues={issueDialog.ids.flatMap((id) => {
                 const issue = props.tasks.find((task) => task.id === id);
-                return issue ? [issue] : [];
+                return issue && (!sprintIdTerpilih || issue.sprintId === sprintIdTerpilih)
+                  ? [issue]
+                  : [];
               })}
               masterData={props.masterData}
               projectMembers={projectMembers}

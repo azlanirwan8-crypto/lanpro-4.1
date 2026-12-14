@@ -35,14 +35,16 @@ export function SprintDurationCard({ sprints }: { sprints: Sprint[] }) {
   if (!current) return null;
 
   const { sprint, deadline } = current;
-  const days = deadline ? differenceInCalendarDays(deadline, new Date()) : undefined;
+  const completed = sprint.status === "completed";
+  const days = deadline && !completed ? differenceInCalendarDays(deadline, new Date()) : undefined;
   const date = deadline
     ? new Intl.DateTimeFormat(i18n.resolvedLanguage, { day: "numeric", month: "short" }).format(
         deadline
       )
     : undefined;
-  const countdown =
-    days === undefined
+  const countdown = completed
+    ? t("dashboard.sprintFinished")
+    : days === undefined
       ? "—"
       : days === 0
         ? t("dashboard.sprintEndsToday")

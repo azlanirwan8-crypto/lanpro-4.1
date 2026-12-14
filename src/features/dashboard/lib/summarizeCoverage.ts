@@ -25,7 +25,8 @@ export function summarizeCoverage(
   projectTasks: Task[],
   sprintTasks: Task[],
   sprints: Sprint[],
-  masterData: MasterData[]
+  masterData: MasterData[],
+  sprintIdTerpilih?: string | null
 ) {
   const taskById = new Map(projectTasks.map((task) => [task.id, task]));
   const epicIds = new Set(
@@ -65,7 +66,9 @@ export function summarizeCoverage(
   });
   const add = (row: ReturnType<typeof group>, task: Task) => {
     const epic = nearestEpic(task);
-    if (epic) row.epicIds.add(epic);
+    if (epic && (!sprintIdTerpilih || taskById.get(epic)?.sprintId === sprintIdTerpilih)) {
+      row.epicIds.add(epic);
+    }
     if (epicIds.has(task.id)) return;
     row.issues.push(task);
     row.total += 1;
@@ -115,7 +118,10 @@ export function summarizeCoverage(
   if (sprintAnalysisRow.total > 0) sprintCoverage.push(finish(sprintAnalysisRow));
 
   const releaseRows = new Map<string, ReturnType<typeof group>>();
-  for (const task of taskById.values()) {
+  const releaseTasks = sprintIdTerpilih
+    ? new Map(sprintTasks.map((task) => [task.id, task])).values()
+    : taskById.values();
+  for (const task of releaseTasks) {
     const release = (task.release || "").trim();
     if (!release && epicIds.has(task.id)) continue;
     const master = cariMaster(masterData, "release", release);
