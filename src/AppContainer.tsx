@@ -2981,7 +2981,8 @@ function AppContainer() {
     taskId: string,
     field: string,
     value: any,
-    waitForServer = false
+    waitForServer = false,
+    expectedAcceptanceCriteria?: string
   ) => {
     if (!selectedProject) return;
     const previousTasks = tasks;
@@ -3185,7 +3186,13 @@ function AppContainer() {
       setIsUpdatingTask((prev) => ({ ...prev, [taskId]: true }));
       let data;
       try {
-        data = await updateTask(selectedProject.id, taskId, updateData);
+        data = await updateTask(
+          selectedProject.id,
+          taskId,
+          expectedAcceptanceCriteria === undefined
+            ? updateData
+            : { ...updateData, expectedAcceptanceCriteria }
+        );
         if (data.status !== "success") throw new Error(data.message);
         committed = true;
         if ((waitForServer || field === "status") && data.data) {

@@ -16,7 +16,7 @@ export const createTaskSchema = z.object({
   dueDate: z.string().optional().nullable(),
   storyPoints: z.any().optional(),
   projectRisk: z.string().optional().nullable(),
-  acceptanceCriteria: z.any().optional(),
+  acceptanceCriteria: z.string().nullable().optional(),
   customFields: z.any().optional(),
   tags: z.array(z.string()).optional(),
   labels: z.array(z.string()).optional(),
@@ -41,7 +41,8 @@ export const updateTaskSchema = z.object({
   storyPoints: z.any().optional(),
   estimatedHours: z.any().optional(),
   loggedHours: z.any().optional(),
-  acceptanceCriteria: z.any().optional(),
+  acceptanceCriteria: z.string().nullable().optional(),
+  expectedAcceptanceCriteria: z.string().optional(),
   version: z.any().optional(),
   isBlocked: z.boolean().optional(),
   /** #461 — izinkan pindah dari sprint aktif saat tutup sprint */

@@ -54,7 +54,13 @@ export interface TaskDetailModalProps {
   user: UserProfile | null;
   currentUserProfile: UserProfile;
   sprints: Sprint[];
-  updateTaskField: (id: string, field: string, value: any) => void;
+  updateTaskField: (
+    id: string,
+    field: string,
+    value: any,
+    waitForServer?: boolean,
+    expectedAcceptanceCriteria?: string
+  ) => Promise<boolean | void> | void;
   hasPermission: any;
   activityLogs: any[];
   comments: any[];

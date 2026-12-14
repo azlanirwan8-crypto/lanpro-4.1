@@ -612,7 +612,7 @@ jadi §1.1 tetap sumber kebenarannya; halaman itu acuan, bukan pengganti.
 
 ---
 
-## §1 PAPAN PRIORITAS — 208 BELUM · 691 SELESAI · 7 ditahan/dibatalkan
+## §1 PAPAN PRIORITAS — 209 BELUM · 691 SELESAI · 7 ditahan/dibatalkan
 
 Tidak ada item yang berada di luar fase. Bila muncul temuan baru, ia **wajib**
 diberi nomor dan dimasukkan ke salah satu fase — bukan ditulis sebagai catatan
@@ -623,7 +623,7 @@ bercampur membuat pertanyaan paling sering — _apa yang belum?_ — hanya bisa
 dijawab dengan membaca seluruhnya. Urutan bagiannya disengaja: **yang belum
 dikerjakan lebih dulu**, sebab itu yang dicari saat membuka dokumen ini.
 
-### 1.1 BELUM SELESAI — 208 item
+### 1.1 BELUM SELESAI — 209 item
 
 Catatan #617: area genggam ujung garis tetap 24 piksel layar, toleransi sasaran 8 piksel, Delete memprioritaskan garis terpilih, dan gerak pan digabung per frame. Enam suite terkait lulus (44 tes). Perbandingan interaksi langsung dengan draw.io pada perangkat fisik belum terverifikasi.
 
@@ -2183,6 +2183,8 @@ Tindak lanjut permintaan pemilik proyek 12 Nov 2026: "review di menu flowchart s
 | 905 | 🟠 | Sedang | `BELUM` | Bug asal Daftar Isu tersangkut Ready for Retest karena alur QA diterapkan pada semua Bug. | Simpan asal QA saat membuat isu. Daftar Isu langsung memakai status yang diminta. Bug QA masuk retest dan baru dapat ditutup setelah Passed. | Tes API mencakup bug biasa, mulai retest, retest belum Passed, penutupan setelah Passed, dan data lama. | Disetujui pemilik. Migrasi dan UI produksi belum terverifikasi. | F3 | Tidak |
 
 | 906 | 🟡 | Kecil | `BELUM` | Rapikan tombol buka-tutup subtugas Daftar Isu. | Gunakan ikon cabang dan jumlah subtugas yang terlihat setelah judul, serta latar lembut ketika terbuka. | Uji urutan kontrol, jumlah, klik, keadaan terbuka, dan baris tanpa subtugas. | Disetujui pemilik. | F3 | Tidak |
+
+| 907 | 🟡 | Sedang | `BELUM` | Panel Kriteria Penerimaan di detail isu dapat menambah beberapa item. | Panel buka-tutup, penyimpanan batch Markdown di kolom yang sama, dan perlindungan konflik tulis. | Uji data lama, beberapa item, akses baca, dan kegagalan simpan. | Disetujui pemilik. | F3 | Tidak |
 
 ### 1.2 SUDAH SELESAI — 691 item
 

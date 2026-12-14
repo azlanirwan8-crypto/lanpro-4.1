@@ -254,6 +254,8 @@ export const en = {
     "srv.bulk_upload_berhasil": "Bulk upload succeeded",
     "srv.test_suite_created": "Test suite created",
     "srv.test_suite_and_its": "Test suite and its test cases deleted",
+    "srv.acceptance_criteria_conflict":
+      "Acceptance criteria changed. Reload the issue before saving.",
     "srv.qa_origin_case_unavailable":
       "The originating QA test case is unavailable or already linked.",
     "srv.qa_retest_not_passed": "Close this issue after the QA retest is marked Passed.",
@@ -2267,7 +2269,16 @@ export const en = {
     acceptanceCriteria: "Acceptance Criteria",
     acceptancePlaceholder: "Define the acceptance criteria here... (Markdown supported)",
     markdownHint: "Markdown fully supported. Press Ctrl+Enter to save, or Escape to cancel.",
-    noAcceptance: "No acceptance criteria defined. Click here to add...",
+    criterionNumber: "Criterion {{number}}",
+    removeCriterion: "Remove criterion {{number}}",
+    noAcceptance: "No acceptance criteria yet.",
+    addCriterion: "Add criterion",
+    editCriteria: "Edit criteria",
+    criteriaSave: "Save",
+    criteriaSaving: "Saving…",
+    criteriaSaveFailed: "Could not save the criteria. Your draft is still here.",
+    criteriaConflict:
+      "The criteria changed elsewhere. Keep a copy of your edits, then reopen the editor.",
     designSpec: "Design Specification",
     openOriginal: "Open Original",
     embedFigma: "Embed Figma",

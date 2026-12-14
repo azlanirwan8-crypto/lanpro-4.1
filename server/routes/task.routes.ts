@@ -481,6 +481,7 @@ router.put(
         estimatedHours,
         loggedHours,
         acceptanceCriteria,
+        expectedAcceptanceCriteria,
         version,
         isBlocked,
         // Item #139 — lima field ini punya dropdown di Daftar Isu tetapi tidak
@@ -656,6 +657,18 @@ router.put(
         });
       }
 
+      if (
+        acceptanceCriteria !== undefined &&
+        expectedAcceptanceCriteria !== undefined &&
+        (oldTask.acceptanceCriteria ?? "") !== expectedAcceptanceCriteria
+      ) {
+        return res.status(409).json({
+          status: "error",
+          code: "srv.acceptance_criteria_conflict",
+          message: "Kriteria penerimaan telah berubah. Muat ulang isu sebelum menyimpan.",
+        });
+      }
+
       const masterStatus = await masterDataRepository.findAll();
       const taskKey = oldTask.taskKey || oldTask.key || id;
       const legacyQaBug = !oldTask.qaOriginCaseId && isLegacyQaBug(oldTask.description);
@@ -789,7 +802,10 @@ router.put(
           id,
           projectId,
           updates,
-          version ?? (effectiveStatus !== undefined ? oldTask.version : undefined),
+          version ??
+            (effectiveStatus !== undefined || acceptanceCriteria !== undefined
+              ? oldTask.version
+              : undefined),
           completion.qaAction && effectiveStatus
             ? {
                 mode: completion.qaAction,

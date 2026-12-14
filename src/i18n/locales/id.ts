@@ -264,6 +264,8 @@ export const id = {
     "srv.bulk_upload_berhasil": "Unggah massal berhasil",
     "srv.test_suite_created": "Test suite dibuat",
     "srv.test_suite_and_its": "Test suite beserta kasus ujinya dihapus",
+    "srv.acceptance_criteria_conflict":
+      "Kriteria penerimaan telah berubah. Muat ulang isu sebelum menyimpan.",
     "srv.qa_origin_case_unavailable":
       "Test case QA asal tidak tersedia atau sudah memiliki isu terkait.",
     "srv.qa_retest_not_passed": "Tutup isu setelah retest QA berstatus Passed.",
@@ -2293,7 +2295,16 @@ export const id = {
     acceptancePlaceholder: "Tuliskan kriteria penerimaan di sini... (Mendukung Markdown)",
     markdownHint:
       "Markdown didukung penuh. Tekan Ctrl+Enter untuk menyimpan, atau Escape untuk membatalkan.",
-    noAcceptance: "Belum ada kriteria penerimaan. Klik di sini untuk menambahkan...",
+    criterionNumber: "Kriteria {{number}}",
+    removeCriterion: "Hapus kriteria {{number}}",
+    noAcceptance: "Belum ada kriteria penerimaan.",
+    addCriterion: "Tambah kriteria",
+    editCriteria: "Edit kriteria",
+    criteriaSave: "Simpan",
+    criteriaSaving: "Menyimpan…",
+    criteriaSaveFailed: "Kriteria gagal disimpan. Draf masih tersedia.",
+    criteriaConflict:
+      "Kriteria telah diubah di tempat lain. Salin perubahan Anda, lalu buka ulang editor.",
     designSpec: "Spesifikasi Desain",
     openOriginal: "Buka Aslinya",
     embedFigma: "Sematkan Figma",

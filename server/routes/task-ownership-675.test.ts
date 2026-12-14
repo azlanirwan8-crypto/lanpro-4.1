@@ -368,3 +368,70 @@ describe("penutupan bug menurut asal pembuatan (#905)", () => {
     expect(response.body.code).toBe("srv.qa_retest_not_passed");
   });
 });
+
+// #907 — acceptance criteria stay protected by the task editor's scope and version.
+describe("versi Kriteria Penerimaan (#907)", () => {
+  const path = "/api/projects/project-1/tasks/task-1";
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.mocked(userRepository.findByIdOrUid).mockImplementation(
+      async (id) =>
+        ({
+          id,
+          uid: id,
+          role: "user",
+          permissions: { list: { read: true, update: id === "creator" } },
+        }) as Awaited<ReturnType<typeof userRepository.findByIdOrUid>>
+    );
+    jest.mocked(masterDataRepository.findAll).mockResolvedValue([]);
+    jest.mocked(taskRepository.findTaskWithProjectCategory).mockResolvedValue({
+      ...taskDimiliki,
+      status: "todo",
+      version: 7,
+      acceptanceCriteria: "Kriteria awal",
+    });
+    jest.mocked(taskRepository.updateTaskWithVersionLock).mockResolvedValue(true);
+  });
+
+  it("stores the criteria as text and passes the current version to the conditional write", async () => {
+    const response = await request(buatApp()).put(path).set("x-test-user", "creator").send({
+      acceptanceCriteria: "1. Satu\n2. Dua",
+      expectedAcceptanceCriteria: "Kriteria awal",
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.data.acceptanceCriteria).toBe("1. Satu\n2. Dua");
+    expect(taskRepository.updateTaskWithVersionLock).toHaveBeenCalledWith(
+      "task-1",
+      "project-1",
+      expect.arrayContaining([expect.objectContaining({ val: "1. Satu\n2. Dua" })]),
+      7,
+      undefined
+    );
+  });
+
+  it("rejects overwriting criteria that changed before the request arrived", async () => {
+    const response = await request(buatApp()).put(path).set("x-test-user", "creator").send({
+      acceptanceCriteria: "Draf lama",
+      expectedAcceptanceCriteria: "Versi basi",
+    });
+    expect(response.status).toBe(409);
+    expect(response.body.code).toBe("srv.acceptance_criteria_conflict");
+    expect(taskRepository.updateTaskWithVersionLock).not.toHaveBeenCalled();
+  });
+
+  it("rejects reading-only outsiders and accepts only text criteria", async () => {
+    const forbidden = await request(buatApp()).put(path).set("x-test-user", "outsider").send({
+      acceptanceCriteria: "Perubahan tanpa izin",
+    });
+    expect(forbidden.status).toBe(403);
+    const invalid = await request(buatApp())
+      .put(path)
+      .set("x-test-user", "creator")
+      .send({
+        acceptanceCriteria: ["Kriteria bukan teks"],
+      });
+    expect(invalid.status).toBe(400);
+    expect(taskRepository.updateTaskWithVersionLock).not.toHaveBeenCalled();
+  });
+});

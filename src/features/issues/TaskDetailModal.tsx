@@ -10,7 +10,6 @@ import {
   AlertTriangle,
   Clock,
   Plus,
-  CheckCircle2,
 } from "lucide-react";
 import { cn, ensureDate } from "../../lib/utils";
 import { format, formatDistanceToNow } from "date-fns";
@@ -19,11 +18,8 @@ import { DescriptionEditor } from "../../components/DescriptionEditor";
 import { TaskDetailModalProps } from "./types";
 import { Task } from "../../types";
 import { ConfirmationModal } from "../../components/ui/ConfirmationModal";
-import {
-  Button,
-  UncontrolledInput,
-  UncontrolledTextarea,
-} from "./components/modal/TaskDetailPrimitives";
+import { Button, UncontrolledInput } from "./components/modal/TaskDetailPrimitives";
+import { AcceptanceCriteriaPanel } from "./components/modal/AcceptanceCriteriaPanel";
 import { TaskAttachmentsSection } from "./components/modal/TaskAttachmentsSection";
 import { TaskLinksSection } from "./components/modal/TaskLinksSection";
 import { TaskSubtasksSection } from "./components/modal/TaskSubtasksSection";
@@ -84,11 +80,9 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   const { t, i18n } = useTranslation();
   const [activeTab, setActiveTab] = useState<"comments" | "history" | "activity">("comments");
   const [isEditingDescription, setIsEditingDescription] = useState(false);
-  const [isEditingAcceptanceCriteria, setIsEditingAcceptanceCriteria] = useState(false);
 
   useEffect(() => {
     setIsEditingDescription(false);
-    setIsEditingAcceptanceCriteria(false);
   }, [task?.id]);
 
   const [isAddingLink, setIsAddingLinkLocal] = useState(false);
@@ -324,61 +318,16 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 />
               )}
 
-              {/* Acceptance Criteria Card */}
-              <div className={cn(KARTU_SECTION, "p-4 md:p-5 space-y-3")}>
-                <div className="flex items-center justify-between">
-                  <h3 className={JUDUL_SECTION}>
-                    <CheckCircle2 className="w-4 h-4 text-success" />
-                    {t("issueDetail.acceptanceCriteria")}
-                  </h3>
-                </div>
-
-                <div
-                  className={cn(
-                    "group relative",
-                    isUpdatingTask?.[task.id] && "opacity-50 pointer-events-none"
-                  )}
-                >
-                  {task.acceptanceCriteria !== undefined && isEditingAcceptanceCriteria ? (
-                    <div className="border border-success/70 rounded-md overflow-hidden bg-surface shadow-soft ring-2 ring-success/10 transition-all">
-                      <UncontrolledTextarea
-                        initialValue={task.acceptanceCriteria || ""}
-                        onSave={(val: string) => {
-                          updateTaskField(task.id, "acceptanceCriteria", val);
-                          setIsEditingAcceptanceCriteria(false);
-                        }}
-                        onAutoSave={(val: string) =>
-                          updateTaskField(task.id, "acceptanceCriteria", val)
-                        }
-                        onCancel={() => setIsEditingAcceptanceCriteria(false)}
-                        placeholder={t("issueDetail.acceptancePlaceholder")}
-                        rows={4}
-                        className="w-full p-4 text-xs focus:outline-none resize-y leading-relaxed font-normal text-content-body"
-                      />
-                      <div className="bg-surface-sunken border-t border-border-divider px-3 py-2 flex justify-between items-center text-[11px] font-medium text-content-subtle">
-                        <span>{t("issueDetail.markdownHint")}</span>
-                      </div>
-                    </div>
-                  ) : (
-                    <div
-                      className="min-h-[90px] border border-border-panel-divider/70 hover:border-success/40 rounded-md p-4 bg-surface-sunken/30 hover:bg-surface transition-all cursor-text shadow-2xs"
-                      onClick={() => isEditable && setIsEditingAcceptanceCriteria(true)}
-                    >
-                      {task.acceptanceCriteria ? (
-                        <div className="markdown-body prose-sm max-w-none text-content-body leading-relaxed font-normal text-xs">
-                          <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                            {task.acceptanceCriteria}
-                          </ReactMarkdown>
-                        </div>
-                      ) : (
-                        <span className="text-content-subtle text-xs italic font-normal">
-                          {t("issueDetail.noAcceptance")}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
+              <AcceptanceCriteriaPanel
+                key={task.id}
+                value={task.acceptanceCriteria}
+                canEdit={isEditable}
+                disabled={isUpdatingTask?.[task.id]}
+                onSave={async (value, original) =>
+                  (await updateTaskField(task.id, "acceptanceCriteria", value, true, original)) ===
+                  true
+                }
+              />
 
               {/* Section: Attachments & Files */}
               <TaskAttachmentsSection
@@ -518,7 +467,6 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
         onConfirm={() => {
           setShowDiscardConfirm(false);
           setIsEditingDescription(false);
-          setIsEditingAcceptanceCriteria(false);
           if (setNewCommentText) setNewCommentText("");
           onClose();
         }}

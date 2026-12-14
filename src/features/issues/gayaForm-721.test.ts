@@ -32,6 +32,7 @@ const KIT = "src/components/ui/gayaForm.ts";
 /** Sembilan berkas yang membentuk satu layar rincian Isu. */
 const LAYAR = [
   "src/features/issues/TaskDetailModal.tsx",
+  "src/features/issues/components/modal/AcceptanceCriteriaPanel.tsx",
   "src/features/issues/components/modal/TaskDetailSidebar.tsx",
   "src/features/issues/components/modal/TaskAttachmentsSection.tsx",
   "src/features/issues/components/modal/TaskCommentsSection.tsx",
