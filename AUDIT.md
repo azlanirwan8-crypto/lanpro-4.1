@@ -2184,7 +2184,7 @@ Tindak lanjut permintaan pemilik proyek 12 Nov 2026: "review di menu flowchart s
 
 | 906 | 🟡 | Kecil | `BELUM` | Rapikan tombol buka-tutup subtugas Daftar Isu. | Gunakan ikon cabang dan jumlah subtugas yang terlihat setelah judul, serta latar lembut ketika terbuka. | Uji urutan kontrol, jumlah, klik, keadaan terbuka, dan baris tanpa subtugas. | Disetujui pemilik. | F3 | Tidak |
 
-| 907 | 🟡 | Sedang | `BELUM` | Panel Kriteria Penerimaan di detail isu dapat menambah beberapa item. | Panel buka-tutup, penyimpanan batch Markdown di kolom yang sama, dan perlindungan konflik tulis. | Uji data lama, beberapa item, akses baca, dan kegagalan simpan. | Disetujui pemilik. | F3 | Tidak |
+| 907 | 🟡 | Sedang | `BELUM` | Panel Kriteria Penerimaan di detail isu dapat menambah beberapa item. | Panel buka-tutup, penyimpanan batch Markdown di kolom yang sama, dan perlindungan konflik tulis. | Uji data lama, beberapa item, akses baca, dan kegagalan simpan. | Disetujui pemilik. Tampilan baca memakai baris ringkas dengan pratinjau dan bukaan independen per kriteria. | F3 | Tidak |
 
 ### 1.2 SUDAH SELESAI — 691 item
 

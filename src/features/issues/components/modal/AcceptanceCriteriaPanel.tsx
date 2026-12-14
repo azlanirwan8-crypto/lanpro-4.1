@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { CheckCircle2, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -68,14 +68,14 @@ export function AcceptanceCriteriaPanel({
   };
 
   return (
-    <details className={`group ${KARTU_SECTION}`}>
+    <details className={`group/panel ${KARTU_SECTION}`}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 focus-visible:outline-2 focus-visible:outline-primary md:px-5 [&::-webkit-details-marker]:hidden">
         <span className={JUDUL_SECTION}>
           <CheckCircle2 className="size-4 shrink-0 text-success-text" aria-hidden="true" />
           {t("issueDetail.acceptanceCriteria")} ({criteria.length})
         </span>
         <ChevronDown
-          className="size-4 shrink-0 text-content-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"
+          className="size-4 shrink-0 text-content-muted transition-transform group-open/panel:rotate-180 motion-reduce:transition-none"
           aria-hidden="true"
         />
       </summary>
@@ -165,14 +165,43 @@ export function AcceptanceCriteriaPanel({
         ) : (
           <>
             {criteria.length ? (
-              <ol className="list-decimal space-y-2 ps-5 text-xs leading-relaxed text-content-body">
-                {criteria.map((item, index) => (
-                  <li key={index} className="break-words">
-                    <div className="markdown-body prose-sm max-w-none">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{item}</ReactMarkdown>
-                    </div>
-                  </li>
-                ))}
+              <ol className="divide-y divide-border-divider">
+                {criteria.map((item, index) => {
+                  const preview = item
+                    .split(/\r?\n/)
+                    .find((line) => line.trim())
+                    ?.trim()
+                    .replace(/^(?:#{1,6}|[-+*]|\d+[.)])\s+/, "");
+                  return (
+                    <li key={index}>
+                      <details className="group/criterion rounded-md open:bg-surface-sunken">
+                        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md px-2.5 py-2 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-primary sm:gap-3 sm:px-3 [&::-webkit-details-marker]:hidden">
+                          <span
+                            aria-hidden="true"
+                            className="min-w-6 shrink-0 text-xs tabular-nums text-content-muted"
+                          >
+                            {String(index + 1).padStart(2, "0")}
+                          </span>
+                          <span
+                            className="min-w-0 flex-1 truncate text-sm font-medium text-content-body"
+                            title={preview}
+                          >
+                            {preview || t("issueDetail.criterionNumber", { number: index + 1 })}
+                          </span>
+                          <ChevronRight
+                            className="size-4 shrink-0 text-content-muted transition-transform group-open/criterion:rotate-90 motion-reduce:transition-none"
+                            aria-hidden="true"
+                          />
+                        </summary>
+                        <div className="pb-3 pe-3 ps-10 text-xs leading-relaxed text-content-body sm:ps-12">
+                          <div className="markdown-body prose-sm max-w-none break-words">
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{item}</ReactMarkdown>
+                          </div>
+                        </div>
+                      </details>
+                    </li>
+                  );
+                })}
               </ol>
             ) : (
               <p className="text-xs text-content-subtle">{t("issueDetail.noAcceptance")}</p>

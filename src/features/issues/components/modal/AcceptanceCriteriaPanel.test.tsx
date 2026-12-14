@@ -43,18 +43,37 @@ it("menjaga teks lama tetap utuh dan dapat menambah beberapa item dengan sekali 
   ]);
 });
 
-it("pembaca dapat membuka daftar tanpa kontrol tambah, edit, atau hapus", () => {
+it("pembaca dapat membuka beberapa kriteria secara independen tanpa kontrol edit", () => {
   const onSave = jest.fn();
   const { container } = render(
     <AcceptanceCriteriaPanel
-      value={writeAcceptanceCriteria(["Satu", "Dua"])}
+      value={writeAcceptanceCriteria([
+        "Kriteria satu\n\nLangkah satu",
+        "Kriteria dua\n\nLangkah dua",
+      ])}
       canEdit={false}
       onSave={onSave}
     />
   );
   openPanel(container);
-  expect(screen.getByText("Satu")).toBeVisible();
-  expect(screen.getByText("Dua")).toBeVisible();
+  const one = container.querySelector("ol > li:first-child summary")!;
+  const two = container.querySelector("ol > li:nth-child(2) summary")!;
+  expect(one).toHaveTextContent("Kriteria satu");
+  expect(two).toHaveTextContent("Kriteria dua");
+  const [first, second] = [one.closest("details"), two.closest("details")];
+  expect(first).not.toHaveAttribute("open");
+  expect(second).not.toHaveAttribute("open");
+  fireEvent.click(one);
+  expect(first).toHaveAttribute("open");
+  expect(second).not.toHaveAttribute("open");
+  expect(screen.getByText(/Langkah satu/)).toBeVisible();
+  fireEvent.click(two);
+  expect(first).toHaveAttribute("open");
+  expect(second).toHaveAttribute("open");
+  expect(screen.getByText(/Langkah dua/)).toBeVisible();
+  fireEvent.click(one);
+  expect(first).not.toHaveAttribute("open");
+  expect(second).toHaveAttribute("open");
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
   expect(onSave).not.toHaveBeenCalled();
 });
