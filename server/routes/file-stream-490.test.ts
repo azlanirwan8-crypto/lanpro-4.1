@@ -49,6 +49,6 @@ describe("#490 stream & unduh lampiran task", () => {
 
   it("TaskAttachmentsSection mendukung fallback icon dan parameter download=1", () => {
     expect(section).toContain("brokenImages");
-    expect(section).toContain("download=1");
+    expect(section).toContain('url.searchParams.set("download", "1")');
   });
 });

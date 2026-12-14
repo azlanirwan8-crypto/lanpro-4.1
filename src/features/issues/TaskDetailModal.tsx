@@ -57,6 +57,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   setNewCommentText,
   handleAddComment,
   handleRemoveAttachment,
+  onAttachmentAdded,
   isLoggedIn,
   handleQuickAddSubtask,
   mentionState,
@@ -331,6 +332,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 
               {/* Section: Attachments & Files */}
               <TaskAttachmentsSection
+                key={task.id}
                 task={task}
                 isEditable={isEditable}
                 isAddingLink={isAddingLink}
@@ -341,10 +343,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 setNewLinkUrl={setNewLinkUrl}
                 handleAddLink={handleAddLink}
                 handleRemoveAttachment={handleRemoveAttachment}
-                onAttachmentAdded={(newAtt) => {
-                  const current = task.attachments || [];
-                  updateTaskField(task.id, "attachments", [...current, newAtt]);
-                }}
+                onAttachmentAdded={(attachment) => onAttachmentAdded(task.id, attachment)}
                 safeFormat={safeFormat}
                 wrapSubmit={wrapSubmit}
                 isSubmitting={isSubmitting}

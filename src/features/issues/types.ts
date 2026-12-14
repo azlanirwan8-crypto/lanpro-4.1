@@ -1,3 +1,4 @@
+import type { Attachment } from "../../types";
 import { Task, Sprint, UserProfile, MasterData, AppRole, PeranEfektif } from "../../types";
 import type { IssueListFilterPayload } from "../../types/issueListFilters";
 
@@ -69,6 +70,7 @@ export interface TaskDetailModalProps {
   handleAddComment: (customText?: string, parentId?: string) => Promise<void> | void;
   handleFileUpload: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleRemoveAttachment?: (attachmentId: string) => void;
+  onAttachmentAdded: (taskId: string, attachment: Attachment) => void;
   uploadProgress: Record<string, number>;
   isLoggedIn: boolean;
   handleQuickAddSubtask: (parentId: string, type: "task" | "subtask") => void | Promise<void>;

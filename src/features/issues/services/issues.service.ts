@@ -5,6 +5,7 @@
  */
 
 import { apiRequest } from "../../../lib/api";
+import type { Attachment } from "../../../types";
 
 /** Bentuk respons standar backend. */
 export interface IssuesApiResponse {
@@ -55,11 +56,25 @@ export async function addTaskAttachment(
   projectId: string,
   taskId: string,
   payload: unknown
-): Promise<IssuesApiResponse> {
+): Promise<{ status: string; data?: Attachment }> {
   return apiRequest(`/api/projects/${projectId}/tasks/${taskId}/attachments`, {
     method: "POST",
     body: payload,
   });
+}
+
+export async function openTaskAttachment(
+  projectId: string,
+  taskId: string,
+  attachmentId: string
+): Promise<string> {
+  const response: { status: string; data?: { url: string } } = await apiRequest(
+    `/api/projects/${encodeURIComponent(projectId)}/tasks/${encodeURIComponent(taskId)}/attachments/${encodeURIComponent(attachmentId)}/open`
+  );
+  if (response.status !== "success" || !response.data?.url) {
+    throw new Error("Attachment URL missing");
+  }
+  return response.data.url;
 }
 
 /** Mengunggah berkas lampiran ke endpoint penyimpanan (#489). */

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Link as LinkIcon,
   Paperclip as AttachmentIcon,
@@ -18,7 +18,11 @@ import { motion } from "motion/react";
 import { cn } from "../../../../lib/utils";
 import { Button } from "./TaskDetailPrimitives";
 import { Task, Attachment } from "../../../../types";
-import { uploadAttachmentDocument, addTaskAttachment } from "../../services/issues.service";
+import {
+  uploadAttachmentDocument,
+  addTaskAttachment,
+  openTaskAttachment,
+} from "../../services/issues.service";
 import { toast } from "sonner";
 import { ImagePreviewModal } from "./ImagePreviewModal";
 import { KARTU_SECTION, TOMBOL_IKON, ISIAN_PENUH } from "../../../../components/ui/gayaForm";
@@ -94,6 +98,8 @@ export const TaskAttachmentsSection: React.FC<TaskAttachmentsSectionProps> = ({
 }) => {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadPending = useRef(false);
+  const previewRequest = useRef<AbortController | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadCount, setUploadCount] = useState({ current: 0, total: 0 });
   const [isDraggingOver, setIsDraggingOver] = useState(false);
@@ -104,81 +110,143 @@ export const TaskAttachmentsSection: React.FC<TaskAttachmentsSectionProps> = ({
     size?: number;
   } | null>(null);
 
-  const handleDownloadAttachment = (att: Attachment) => {
-    let downloadUrl = att.url;
-    const fileName = att.name || att.filename || "download";
-    if (downloadUrl.startsWith("/api/v1/files/secure-stream")) {
-      const sep = downloadUrl.includes("?") ? "&" : "?";
-      downloadUrl = `${downloadUrl}${sep}download=1&name=${encodeURIComponent(fileName)}`;
+  useEffect(() => () => previewRequest.current?.abort(), []);
+  useEffect(() => {
+    const url = previewImage?.url;
+    return () => {
+      if (url?.startsWith("blob:")) URL.revokeObjectURL(url);
+    };
+  }, [previewImage?.url]);
+
+  const attachmentUrl = (att: Attachment) => {
+    if (!att.url) throw new Error(t("attachments.fileUnavailable"));
+    const url = new URL(att.url, window.location.origin);
+    if (url.protocol !== "https:" && url.protocol !== "http:") {
+      throw new Error(t("attachments.fileUnavailable"));
     }
-    const a = document.createElement("a");
-    a.href = downloadUrl;
-    a.download = fileName;
-    a.target = "_blank";
-    a.rel = "noopener noreferrer";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    return url;
   };
 
-  const handleEyeClick = (att: Attachment) => {
-    if (isImageAttachment(att)) {
+  const readIssueFile = async (
+    att: Attachment,
+    options?: { signal?: AbortSignal; download?: boolean }
+  ) => {
+    const fresh = await openTaskAttachment(task.projectId, task.id, att.id);
+    const url = new URL(fresh, window.location.origin);
+    if (url.origin !== window.location.origin || url.pathname !== "/api/v1/files/secure-stream") {
+      throw new Error(t("attachments.fileUnavailable"));
+    }
+    if (options?.download) url.searchParams.set("download", "1");
+    const response = await fetch(url, { signal: options?.signal });
+    if (!response.ok) throw new Error(t("attachments.fileUnavailable"));
+    return { blob: await response.blob(), url: url.href };
+  };
+
+  const handleDownloadAttachment = async (att: Attachment) => {
+    try {
+      const url = attachmentUrl(att);
+      const managed =
+        url.origin === window.location.origin && url.pathname === "/api/v1/files/secure-stream";
+      const href = managed
+        ? URL.createObjectURL((await readIssueFile(att, { download: true })).blob)
+        : url.href;
+      const link = document.createElement("a");
+      link.href = href;
+      link.download = att.name || att.filename || "download";
+      if (!managed) link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      if (managed) setTimeout(() => URL.revokeObjectURL(href), 30000);
+    } catch {
+      toast.error(t("attachments.fileUnavailable"));
+    }
+  };
+
+  const handleEyeClick = async (att: Attachment) => {
+    if (!isImageAttachment(att)) {
+      await handleDownloadAttachment(att);
+      return;
+    }
+    previewRequest.current?.abort();
+    const request = new AbortController();
+    previewRequest.current = request;
+    try {
+      const url = attachmentUrl(att);
+      const managed =
+        url.origin === window.location.origin && url.pathname === "/api/v1/files/secure-stream";
+      const file = managed ? await readIssueFile(att, { signal: request.signal }) : null;
+      if (request.signal.aborted) return;
+      if (file && !file.blob.type.startsWith("image/"))
+        throw new Error(t("attachments.fileUnavailable"));
       setPreviewImage({
-        url: att.url,
+        url:
+          file && file.blob.type !== "image/svg+xml"
+            ? URL.createObjectURL(file.blob)
+            : (file?.url ?? url.href),
         title: att.name || att.filename || "Image Preview",
         size: att.size,
       });
-    } else {
-      handleDownloadAttachment(att);
+    } catch {
+      if (!request.signal.aborted) toast.error(t("attachments.fileUnavailable"));
     }
   };
 
   const handleFiles = async (fileList: FileList | File[]) => {
+    if (!isEditable || uploadPending.current) return;
     const files = Array.from(fileList);
-    if (files.length === 0) return;
-
-    for (const f of files) {
-      if (f.size > 10 * 1024 * 1024) {
-        toast.error(`${t("attachments.fileSizeExceeded")}${f.name}`);
-        return;
-      }
-    }
-
+    if (!files.length) return;
+    uploadPending.current = true;
     setIsUploading(true);
     setUploadCount({ current: 0, total: files.length });
-
+    let uploaded = 0;
+    const failed: string[] = [];
     try {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        setUploadCount({ current: i + 1, total: files.length });
-
-        const uploadRes = await uploadAttachmentDocument(file);
-
-        if (uploadRes?.data?.url) {
-          const isImg = file.type.startsWith("image/");
-          const postRes = (await addTaskAttachment(task.projectId, task.id, {
-            filename: uploadRes.data.filename,
-            name: file.name,
-            originalName: uploadRes.data.originalName || file.name,
-            mimetype: file.type || "application/octet-stream",
-            type: isImg ? "image" : "document",
-            size: file.size,
-            url: uploadRes.data.url,
-          })) as {
-            status: string;
-            data: Attachment;
-          };
-
-          if (postRes?.data && onAttachmentAdded) {
-            onAttachmentAdded(postRes.data);
+      for (const [index, file] of files.entries()) {
+        setUploadCount({ current: index + 1, total: files.length });
+        try {
+          if (file.size > 10 * 1024 * 1024) {
+            throw new Error(t("attachments.fileSizeExceeded"));
           }
+          const upload = await uploadAttachmentDocument(file);
+          if (upload.status !== "success" || !upload.data?.url || !upload.data.filename) {
+            throw new Error(t("attachments.uploadResponseInvalid"));
+          }
+          const image = file.type.startsWith("image/");
+          const result = await addTaskAttachment(task.projectId, task.id, {
+            filename: upload.data.filename,
+            name: file.name,
+            originalName: upload.data.originalName || file.name,
+            mimetype: file.type || "application/octet-stream",
+            type: image ? "image" : "document",
+            size: file.size,
+            url: upload.data.url,
+          });
+          if (result.status !== "success" || !result.data?.id) {
+            throw new Error(t("attachments.uploadResponseInvalid"));
+          }
+          onAttachmentAdded?.(result.data);
+          uploaded++;
+        } catch (error) {
+          const reason =
+            error instanceof Error ? error.message : t("attachments.uploadResponseInvalid");
+          failed.push(`${file.name}: ${reason}`);
         }
       }
-      toast.success(t("attachments.uploadSuccess"));
-    } catch (err: any) {
-      console.error("Upload error:", err);
-      toast.error(`${t("attachments.uploadFailed")}${err.message || ""}`);
+      if (failed.length) {
+        toast.error(
+          t("attachments.uploadSummaryFailed", {
+            uploaded,
+            total: files.length,
+            details: failed.join("; "),
+          })
+        );
+      } else {
+        toast.success(t("attachments.uploadSuccess"));
+      }
     } finally {
+      uploadPending.current = false;
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }

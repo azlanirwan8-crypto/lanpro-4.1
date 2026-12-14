@@ -278,13 +278,18 @@ export function verifyPresignedToken(
   expiresStr: string,
   tokenStr: string
 ): boolean {
-  if (!filename || !userId || !expiresStr || !tokenStr) return false;
-
   const expiresAt = parseInt(expiresStr, 10);
-  if (isNaN(expiresAt) || Math.floor(Date.now() / 1000) > expiresAt) {
-    return false; // Token expired
-  }
+  if (!Number.isSafeInteger(expiresAt) || Math.floor(Date.now() / 1000) > expiresAt) return false;
+  return matchesPresignedSignature(filename, userId, expiresAt, tokenStr);
+}
 
+function matchesPresignedSignature(
+  filename: string,
+  userId: string,
+  expiresAt: number,
+  tokenStr: string
+): boolean {
+  if (!filename || !userId || !tokenStr) return false;
   const cleanName = path.basename(filename);
   const dataToSign = `${cleanName}:${userId}:${expiresAt}`;
   const expectedToken = crypto
@@ -294,6 +299,32 @@ export function verifyPresignedToken(
 
   try {
     return crypto.timingSafeEqual(Buffer.from(tokenStr), Buffer.from(expectedToken));
+  } catch {
+    return false;
+  }
+}
+
+/** Verify provenance of a persisted upload after the task route checks read access. */
+export function verifyStoredAttachmentSignature(value: unknown, filename: string): boolean {
+  if (typeof value !== "string" || !filename || /[\\/]/.test(filename)) return false;
+  try {
+    const url = new URL(value, "https://lanpro.invalid");
+    const params = url.searchParams;
+    const expires = params.get("expires") ?? "";
+    if (
+      !["http:", "https:"].includes(url.protocol) ||
+      url.pathname !== "/api/v1/files/secure-stream" ||
+      params.get("file") !== filename ||
+      !/^\d+$/.test(expires) ||
+      !Number.isSafeInteger(Number(expires))
+    )
+      return false;
+    return matchesPresignedSignature(
+      filename,
+      params.get("uid") ?? "",
+      Number(expires),
+      params.get("token") ?? ""
+    );
   } catch {
     return false;
   }

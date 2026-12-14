@@ -46,6 +46,7 @@ import { masterDataRepository } from "../repositories/master-data.repository";
 import { normalkanPeran } from "../../src/types/roles";
 import type { IssueListFilterQuery } from "../lib/issueListFilters";
 import { kunciPenugasanPemanggil } from "../lib/kunciPenugasanPemanggil";
+import { openTaskAttachment } from "../controllers/task-attachment.controller";
 import { taskFilterController } from "../controllers/task-filter.controller";
 
 const router = express.Router();
@@ -976,6 +977,13 @@ router.put(
       });
     }
   }
+);
+
+router.get(
+  "/api/projects/:projectId/tasks/:id/attachments/:attachmentId/open",
+  authenticateJWT,
+  jagaProyek("list", "R"),
+  openTaskAttachment
 );
 
 router.post(

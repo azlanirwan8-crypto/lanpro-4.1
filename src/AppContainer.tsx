@@ -2920,6 +2920,16 @@ function AppContainer() {
     }
   };
 
+  const terimaLampiranIsu = (taskId: string, attachment: Attachment) => {
+    const gabung = (task: Task) => {
+      if (task.id !== taskId || task.attachments?.some((item) => item.id === attachment.id))
+        return task;
+      return { ...task, attachments: [...(task.attachments ?? []), attachment] };
+    };
+    setTasks((current) => current.map(gabung));
+    setSelectedTaskForDetail((current) => (current ? gabung(current) : current));
+  };
+
   const handleRemoveAttachment = async (attachmentId: string) => {
     if (!selectedTaskForDetail) return;
     const attachment = (selectedTaskForDetail.attachments || []).find((a) => a.id === attachmentId);
@@ -4323,6 +4333,7 @@ function AppContainer() {
                               handleAddComment={handleAddComment}
                               handleFileUpload={handleFileUpload}
                               handleRemoveAttachment={handleRemoveAttachment}
+                              onAttachmentAdded={terimaLampiranIsu}
                               uploadProgress={uploadProgress}
                               isLoggedIn={!!currentUser}
                               handleQuickAddSubtask={handleQuickAddSubtask}

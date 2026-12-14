@@ -36,6 +36,7 @@ jest.mock("../repositories/task.repository", () => ({
     getUnfinishedSubtasks: jest.fn(),
     updateTaskWithVersionLock: jest.fn(),
     findTaskOwnership: jest.fn(),
+    findAttachmentById: jest.fn(),
     deleteTaskCascade: jest.fn(),
     findTasksByIds: jest.fn(),
     deleteTasksByIds: jest.fn(),
@@ -71,6 +72,7 @@ jest.mock("../repositories/master-data.repository", () => ({
 }));
 
 import taskRoutes from "./task.routes";
+import { generatePresignedUrl } from "../../src/lib/fileSecurity";
 import { taskRepository } from "../repositories/task.repository";
 import { qaRepository } from "../repositories/qa.repository";
 import { userRepository } from "../repositories/user.repository";
@@ -433,5 +435,61 @@ describe("versi Kriteria Penerimaan (#907)", () => {
       });
     expect(invalid.status).toBe(400);
     expect(taskRepository.updateTaskWithVersionLock).not.toHaveBeenCalled();
+  });
+});
+
+// #908 — an issue can refresh its own server-signed attachment URL.
+describe("membuka lampiran terverifikasi (#908)", () => {
+  const path = "/api/projects/project-1/tasks/task-1/attachments/file-1/open";
+  const secret = process.env.JWT_SECRET;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    process.env.JWT_SECRET = "test-secret-for-task-attachments";
+    jest.mocked(taskRepository.findTaskOwnership).mockResolvedValue(taskDimiliki);
+    jest.mocked(taskRepository.findAttachmentById).mockResolvedValue({
+      id: "file-1",
+      taskId: "task-1",
+      filename: "sample.png",
+      url: generatePresignedUrl("sample.png", "creator", -1),
+    });
+  });
+
+  afterEach(() => {
+    if (secret === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = secret;
+  });
+
+  it("refreshes a genuinely signed expired upload using the reader's session", async () => {
+    const response = await request(buatApp()).get(path).set("x-test-user", "reader");
+    expect(response.status).toBe(200);
+    expect(response.headers["cache-control"]).toContain("no-store");
+    const { searchParams } = new URL(response.body.data.url, "https://lanpro.invalid");
+    expect(searchParams.get("uid")).toBe("reader");
+    expect(Number(searchParams.get("expires"))).toBeGreaterThan(Date.now() / 1000);
+  });
+
+  it("does not refresh a file associated with another issue", async () => {
+    jest.mocked(taskRepository.findAttachmentById).mockResolvedValue({ taskId: "other-task" });
+    const response = await request(buatApp()).get(path).set("x-test-user", "reader");
+    expect(response.status).toBe(404);
+  });
+
+  it("requires an issue in the route's project", async () => {
+    jest.mocked(taskRepository.findTaskOwnership).mockResolvedValue(null);
+    const response = await request(buatApp()).get(path).set("x-test-user", "reader");
+    expect(response.status).toBe(404);
+    expect(taskRepository.findTaskOwnership).toHaveBeenCalledWith("task-1", "project-1");
+    expect(taskRepository.findAttachmentById).not.toHaveBeenCalled();
+  });
+
+  it("does not refresh an unverified storage record", async () => {
+    jest.mocked(taskRepository.findAttachmentById).mockResolvedValue({
+      taskId: "task-1",
+      filename: "sample.png",
+      url: "/uploads/sample.png",
+    });
+    const response = await request(buatApp()).get(path).set("x-test-user", "reader");
+    expect(response.status).toBe(403);
   });
 });
