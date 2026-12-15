@@ -50,12 +50,15 @@ export function IssueReferences({ projectId, taskId }: { projectId: string; task
       group.records.push(reference);
       groups.set(meeting, group);
     }
-    return Array.from(groups, ([id, group]) => (
-      <div key={id}>
+    return Array.from(groups, ([id, group], index) => (
+      <div
+        key={id}
+        className={index > 0 ? "mt-1.5 border-t border-border-panel-divider pt-1.5" : undefined}
+      >
         {group.title && (
-          <p className="px-2 py-1 text-xs font-medium text-content-muted">{group.title}</p>
+          <p className="break-words rounded-md bg-surface-muted px-2 py-1.5 text-xs font-semibold text-content-strong">{group.title}</p>
         )}
-        <ul>
+        <ul className={group.title ? "ml-2 divide-y divide-border-panel-divider pl-1" : undefined}>
           {group.records.map((reference) => (
             <li
               key={JSON.stringify([
@@ -66,7 +69,7 @@ export function IssueReferences({ projectId, taskId }: { projectId: string; task
               <button
                 type="button"
                 onClick={() => open({ ...reference, projectId })}
-                className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-2 text-left text-sm text-content-body hover:bg-surface-muted"
+                className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm text-content-body hover:bg-surface-muted"
               >
                 <span className="min-w-0 break-words">
                   {reference.title || t("issueReferences.untitled")}
@@ -152,13 +155,15 @@ export function IssueReferences({ projectId, taskId }: { projectId: string; task
                   {renderRows(section.data.slice(0, previewSize))}
                 </div>
                 {section.data.length > previewSize && (
-                  <button
-                    type="button"
-                    onClick={() => setFull(section.kind)}
-                    className="px-2 py-1 text-sm text-primary hover:underline"
-                  >
-                    {t("issueReferences.all", { count: section.data.length })}
-                  </button>
+                  <footer className="border-t border-border-panel-divider px-3 py-1">
+                    <button
+                      type="button"
+                      onClick={() => setFull(section.kind)}
+                      className="rounded-md px-2 py-1.5 text-sm font-medium text-primary hover:bg-surface-muted hover:underline"
+                    >
+                      {t("issueReferences.all", { count: section.data.length })}
+                    </button>
+                  </footer>
                 )}
               </div>
             </details>

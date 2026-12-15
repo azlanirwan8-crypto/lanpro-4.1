@@ -168,6 +168,8 @@ export const TaskDetailSidebar: React.FC<TaskDetailSidebarProps> = ({
             .map((m) => ({ id: m.label, label: m.label, icon: m.icon, color: m.color }))}
           masterData={masterData}
           type="status"
+          tampilanForm
+          buttonClassName={PEMICU}
           onChange={(val) => updateTaskField(task.id, "status", val)}
           disabled={!isEditable}
           className="w-full"
@@ -229,7 +231,7 @@ export const TaskDetailSidebar: React.FC<TaskDetailSidebarProps> = ({
         </div>
 
         {/* Priority & Points Grid */}
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] items-end gap-2.5">
           <div className="space-y-1">
             <label className={LABEL}>
               <Zap className="w-3 h-3 text-content-subtle" />
@@ -247,6 +249,8 @@ export const TaskDetailSidebar: React.FC<TaskDetailSidebarProps> = ({
                 }))}
               masterData={masterData}
               type="priority"
+              tampilanForm
+              buttonClassName={PEMICU}
               onChange={(val) => updateTaskField(task.id, "priority", val)}
               disabled={!isEditable || blockMember}
               className={cn("w-full", blockMember && "pointer-events-none opacity-80")}
