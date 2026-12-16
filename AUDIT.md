@@ -612,7 +612,7 @@ jadi §1.1 tetap sumber kebenarannya; halaman itu acuan, bukan pengganti.
 
 ---
 
-## §1 PAPAN PRIORITAS — 216 BELUM · 691 SELESAI · 7 ditahan/dibatalkan
+## §1 PAPAN PRIORITAS — 217 BELUM · 691 SELESAI · 7 ditahan/dibatalkan
 
 Tidak ada item yang berada di luar fase. Bila muncul temuan baru, ia **wajib**
 diberi nomor dan dimasukkan ke salah satu fase — bukan ditulis sebagai catatan
@@ -623,7 +623,7 @@ bercampur membuat pertanyaan paling sering — _apa yang belum?_ — hanya bisa
 dijawab dengan membaca seluruhnya. Urutan bagiannya disengaja: **yang belum
 dikerjakan lebih dulu**, sebab itu yang dicari saat membuka dokumen ini.
 
-### 1.1 BELUM SELESAI — 216 item
+### 1.1 BELUM SELESAI — 217 item
 
 Catatan #617: area genggam ujung garis tetap 24 piksel layar, toleransi sasaran 8 piksel, Delete memprioritaskan garis terpilih, dan gerak pan digabung per frame. Enam suite terkait lulus (44 tes). Perbandingan interaksi langsung dengan draw.io pada perangkat fisik belum terverifikasi.
 
@@ -2194,6 +2194,7 @@ Tindak lanjut permintaan pemilik proyek 12 Nov 2026: "review di menu flowchart s
 | 912 | 🟡 | Sedang | `BELUM` | Meeting Point membuka halaman lain. | Tampilkan detail dan komentar di modal, pertahankan navigasi Flowchart. | Tes pencarian, modal, batas proyek dan tujuan node lulus. Edge dengan fixture mempertahankan draf sesudah modal ditutup. Akses dengan sesi nyata belum terverifikasi. | Disetujui pemilik. Verifikasi gabungan #907/#911/#912: 10 tes terkait lulus. Pemilik meminta push setelah diberi tahu bahwa 6 tes juga gagal di main 7f1bedd93 (#891, #150, #135, #602). | F3 | Tidak |
 | 913 | 🟠 | Sedang | `JALAN` — branch `fix/flowchart-import-style-913` | Saat diagram draw.io ditempel, bentuk standar yang polos/putih di sumber dapat menjadi ungu muda di LanPro; tampilan keseluruhan juga tampak lebih tebal dan kurang rapi. Gaya visual sumber harus dipertahankan. | Terapkan nilai bawaan fill, stroke, dan teks draw.io hanya bila nilainya tidak ditulis atau bernilai `default`. Jangan menimpa gaya eksplisit, `fillColor=none`, `strokeColor=none`, atau warna bentuk native LanPro. | Test terarah 5 suite / 90 test lulus, termasuk parse dan paste/render. Suite penuh: 526 suite lulus, 4 gagal; 3.709 test lulus, 6 gagal, 1 dilewati. Kegagalan #891, #150, #135, dan #602 sudah tercatat sebagai baseline di #907. Lint, build, dan audit papan/warna/tema/kelas/navigasi lulus. Doctor gagal karena `.env`, `DATABASE_URL`, dan `JWT_SECRET` tidak tersedia. Tab browser baru menampilkan Sign In; Flowchart setelah login dan payload clipboard asli belum terverifikasi. | Tindak lanjut terpisah dari #657 (hex eksplisit). Jangan ubah palet global. Pemilik akan menguji lalu melakukan push sendiri; branch #913 lokal dan tidak dipush agen. Sebelum push, uji dengan payload draw.io asli dan selesaikan verifikasi visual Flowchart setelah login. | F3 | Tidak |
 | 914 | 🟡 | Sedang | `BELUM` — mini-Roadmap dan tiket terpisah disetujui pemilik | Kartu Epic/Peta Jalan di Dashboard hanya menampilkan baris progress, bukan Roadmap; filter Sprint memotong Epic induk dan task anak sekaligus sehingga Epic lintas Sprint dapat hilang atau hitungan progres tidak sesuai task pada Sprint terpilih. | Ganti widget dengan mini-Roadmap yang menampilkan hierarki Epic/milestone dan rentang waktu memakai data Roadmap yang tersedia. Filter Sprint membatasi task/progres yang dihitung tanpa menghilangkan Epic induk hanya karena Epic tidak memiliki `sprintId`. | Uji All Sprints, Sprint terpilih, Epic tanpa Sprint dengan anak di Sprint, Epic lintas Sprint, tanggal kosong, dan Epic tanpa anak. Pastikan tautan ke Roadmap penuh tetap bekerja serta lingkup proyek/pengguna tetap terjaga. | Jangan mengubah Timeline penuh atau menafsirkan ulang Release. Gunakan hanya tanggal dan status yang tersedia dari sumber data yang benar; jangan menghitung task lintas proyek atau di luar lingkup pengguna. | F3 | Tidak |
+| 915 | 🟠 | Sedang | `JALAN` | Add dan Edit membuka semua kriteria sekaligus dan pengguna melaporkan gagal simpan. | Satu editor per baris. Pertahankan data lama, gambar dan proteksi konflik. | 34 tes terarah lulus. Edge profil bersih dengan simulasi 7 baris: Add satu kolom, gagal simpan tetap menyimpan draf, coba ulang, edit baris 3, baris 8 tetap utuh. Detail hanya boleh menggantikan baris terfilter jika proyek dan ID cocok. Doctor dari akar, lint, build, audit papan/warna/tema lulus. Suite penuh 3713 lulus, 1 dilewati, 6 kegagalan lama (#891, #150, #135, #602). Penyebab galat pengguna dan simpan di produksi belum terverifikasi. | Pemilik menyetujui push jika tidak ada kegagalan baru. | F3 | Tidak |
 
 ### 1.2 SUDAH SELESAI — 691 item
 

@@ -67,9 +67,7 @@ it("saves two images without storing signed URLs and retries without uploading t
   };
   fireEvent.click(screen.getByRole("button", { name: /Close|Tutup/i }));
   rerender(<AcceptanceCriteriaPanel canEdit scope={scope} value={stored} onSave={save} />);
-  fireEvent.click(
-    screen.getByRole("button", { name: /Edit criteria|Edit kriteria|Ubah kriteria/i })
-  );
+  fireEvent.click(screen.getByRole("button", { name: /Edit criterion 1|Edit kriteria 1/i }));
   fireEvent.click(screen.getByRole("button", { name: /\(2\)/ }));
   fireEvent.click(screen.getByRole("button", { name: /Remove image|Lepas gambar/i }));
   fireEvent.click(screen.getByRole("button", { name: /Close|Tutup/i }));

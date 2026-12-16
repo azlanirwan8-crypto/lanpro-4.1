@@ -1,3 +1,5 @@
+import type { Task } from "../../../types";
+
 const MARKER = "<!-- lanpro:acceptance-criteria:v1 -->";
 
 export function readAcceptanceCriteria(value: string): string[] {
@@ -34,4 +36,15 @@ export function writeAcceptanceCriteria(items: string[]): string {
       return [prefix + first, ...rest.map((line) => indent + line)].join("\n");
     }),
   ].join("\n");
+}
+
+// Detail may outlive its row in a filtered list. Never substitute a different project or issue.
+export function criteriaTask(
+  tasks: Task[],
+  detail: Task | null | undefined,
+  projectId: string,
+  taskId: string
+) {
+  const matches = (task: Task) => task.id === taskId && task.projectId === projectId;
+  return tasks.find(matches) ?? (detail && matches(detail) ? detail : undefined);
 }

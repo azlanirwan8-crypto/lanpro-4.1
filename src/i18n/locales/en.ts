@@ -2276,7 +2276,11 @@ export const en = {
     invalidImages: "Select PNG, JPEG, WebP or GIF up to 10 MB per image.",
     unlinkImage: "Remove image from criterion",
     addCriterion: "Add criterion",
-    editCriteria: "Edit criteria",
+    editCriterion: "Edit criterion {{number}}",
+    confirmRemoveCriterion: "Remove criterion {{number}} from this issue?",
+    criteriaForbidden:
+      "You do not have permission to save these changes. Your draft is still here.",
+    criteriaUploadFailed: "Image upload failed. Your draft is still here. Try again.",
     criteriaSave: "Save",
     criteriaSaving: "Saving…",
     criteriaSaveFailed: "Could not save the criteria. Your draft is still here.",

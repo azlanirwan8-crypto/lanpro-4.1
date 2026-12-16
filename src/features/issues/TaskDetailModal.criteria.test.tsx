@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import i18n from "../../i18n";
 import { TaskDetailModal } from "./TaskDetailModal";
 import type { TaskDetailModalProps } from "./types";
-import { writeAcceptanceCriteria } from "./lib/acceptanceCriteria";
+import { criteriaTask, writeAcceptanceCriteria } from "./lib/acceptanceCriteria";
 import { listIssueReferences } from "./services/issueReferences.service";
 
 jest.mock("../../lib/api", () => ({ apiRequest: async () => ({ status: "success", data: [] }) }));
@@ -54,12 +54,13 @@ it("keeps a single editable criteria panel and its draft across issue refreshes"
   fireEvent.click(summary);
   const panel = within(summary.closest("details")!);
   fireEvent.click(panel.getByRole("button", { name: "Add criterion" }));
+  expect(panel.getAllByRole("button", { name: /Edit criterion/ })).toHaveLength(7);
   const fields = panel.getAllByRole("textbox");
-  expect(fields).toHaveLength(8);
-  fireEvent.change(fields[7], { target: { value: "Eighth" } });
+  expect(fields).toHaveLength(1);
+  fireEvent.change(fields[0], { target: { value: "Eighth" } });
   rerender(view("Fourth"));
   expect(screen.getAllByText(/Acceptance Criteria.*\(7\)/i)).toHaveLength(1);
-  expect(panel.getAllByRole("textbox")[7]).toHaveValue("Eighth");
+  expect(panel.getAllByRole("textbox")[0]).toHaveValue("Eighth");
   fireEvent.click(panel.getByRole("button", { name: "Save" }));
   await waitFor(() =>
     expect(updateTaskField).toHaveBeenCalledWith(
@@ -73,8 +74,8 @@ it("keeps a single editable criteria panel and its draft across issue refreshes"
   await waitFor(() => expect(panel.queryByRole("textbox")).toBeNull());
   saved = writeAcceptanceCriteria([...rows, "Eighth"]);
   rerender(view("Saved"));
-  fireEvent.click(panel.getByRole("button", { name: "Edit criteria" }));
-  expect(panel.getAllByRole("textbox")).toHaveLength(8);
+  fireEvent.click(panel.getByRole("button", { name: "Edit criterion 1" }));
+  expect(panel.getAllByRole("textbox")).toHaveLength(1);
   fireEvent.change(panel.getAllByRole("textbox")[0], { target: { value: "Edited" } });
   rerender(view("Fifth"));
   expect(panel.getAllByRole("textbox")[0]).toHaveValue("Edited");
@@ -89,10 +90,19 @@ it("keeps a single editable criteria panel and its draft across issue refreshes"
     )
   );
   await waitFor(() => expect(panel.queryByRole("textbox")).toBeNull());
-  fireEvent.click(panel.getByRole("button", { name: "Edit criteria" }));
+  fireEvent.click(panel.getByRole("button", { name: "Edit criterion 1" }));
   fireEvent.change(panel.getAllByRole("textbox")[0], { target: { value: "Unsaved" } });
   await act(async () => {
     rerender(view("Another", "other"));
   });
   expect(screen.queryByDisplayValue("Unsaved")).toBeNull();
+});
+
+it("only falls back to the matching detail when the row is filtered out", () => {
+  const issue = { id: "issue", projectId: "project" } as NonNullable<TaskDetailModalProps["task"]>;
+  const fresh = { ...issue, title: "updated" };
+  expect(criteriaTask([], issue, "project", "issue")).toBe(issue);
+  expect(criteriaTask([fresh], issue, "project", "issue")).toBe(fresh);
+  expect(criteriaTask([fresh], issue, "other", "issue")).toBeUndefined();
+  expect(criteriaTask([], issue, "project", "another")).toBeUndefined();
 });

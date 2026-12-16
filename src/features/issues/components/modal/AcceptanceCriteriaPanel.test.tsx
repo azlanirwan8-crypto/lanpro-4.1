@@ -9,7 +9,7 @@ function openPanel(container: HTMLElement) {
 const addLabel = /^(Tambah kriteria|Add criterion)$/i;
 const saveLabel = /^(Simpan|Save)$/i;
 
-it("menjaga teks lama tetap utuh dan dapat menambah beberapa item dengan sekali simpan", async () => {
+it("menjaga teks lama tetap utuh dan dapat menambah hanya satu baris tanpa membuka kriteria lain", async () => {
   const original = "Kriteria lama\n\nParagraf kedua\n\n1. Daftar bawaan";
   const onSave = jest.fn().mockResolvedValue(true);
   const { container } = render(
@@ -20,29 +20,22 @@ it("menjaga teks lama tetap utuh dan dapat menambah beberapa item dengan sekali 
   openPanel(container);
 
   fireEvent.click(screen.getByRole("button", { name: addLabel }));
-  let fields = screen.getAllByRole("textbox");
-  expect(fields[1]).toHaveFocus();
+  const field = screen.getByRole("textbox");
+  expect(field).toHaveFocus();
+  expect(field).toHaveValue("");
+  expect(screen.queryByRole("button", { name: addLabel })).toBeNull();
   expect(screen.getByRole("button", { name: saveLabel })).toBeDisabled();
-  expect(fields[0]).toHaveValue(original);
-  fireEvent.change(fields[1], {
-    target: { value: "Kriteria baru pertama\n1. Contoh di dalam item" },
-  });
-
-  fireEvent.click(screen.getByRole("button", { name: addLabel }));
-  fields = screen.getAllByRole("textbox");
-  expect(fields[2]).toHaveFocus();
-  fireEvent.change(fields[2], { target: { value: "Kriteria baru kedua" } });
+  fireEvent.change(field, { target: { value: "Kriteria baru pertama\n1. Contoh di dalam item" } });
   expect(onSave).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: saveLabel }));
 
   await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
   const [stored, expected] = onSave.mock.calls[0];
   expect(expected).toBe(original);
-  expect(stored).toContain("3. Kriteria baru kedua");
+
   expect(readAcceptanceCriteria(stored)).toEqual([
     original,
     "Kriteria baru pertama\n1. Contoh di dalam item",
-    "Kriteria baru kedua",
   ]);
 });
 
@@ -117,9 +110,42 @@ it("mendeteksi kriteria terbaru dari server sambil mempertahankan draf", () => {
   );
   openPanel(container);
   fireEvent.click(screen.getByRole("button", { name: addLabel }));
+  fireEvent.change(screen.getByRole("textbox"), { target: { value: "draft" } });
   rerender(<AcceptanceCriteriaPanel value="Versi baru" canEdit onSave={onSave} />);
   expect(screen.getByRole("alert")).toBeVisible();
   expect(screen.getByRole("button", { name: saveLabel })).toBeDisabled();
-  expect(screen.getAllByRole("textbox")[0]).toHaveValue("Versi awal");
+  expect(screen.getByRole("textbox")).toHaveValue("draft");
   expect(onSave).not.toHaveBeenCalled();
+});
+
+it("edits only the selected row and preserves adjacent image references", async () => {
+  const rows = ["one\n<!-- lanpro:images:11111111-1111-4111-8111-111111111111 -->", "two", "three"];
+  const value = writeAcceptanceCriteria(rows);
+  const onSave = jest.fn().mockRejectedValueOnce({ status: 409 }).mockResolvedValue(true);
+  const { container } = render(<AcceptanceCriteriaPanel value={value} canEdit onSave={onSave} />);
+  openPanel(container);
+  fireEvent.click(screen.getByRole("button", { name: /Edit (criterion|kriteria) 2/i }));
+  const field = screen.getByRole("textbox");
+  expect(field).toHaveValue("two");
+  fireEvent.change(field, { target: { value: "updated" } });
+  fireEvent.click(screen.getByRole("button", { name: saveLabel }));
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(field).toHaveValue("updated");
+  expect(onSave).toHaveBeenCalledWith(
+    writeAcceptanceCriteria([rows[0], "updated", "three"]),
+    value
+  );
+});
+it("requires confirmation and only removes one criterion", async () => {
+  const value = writeAcceptanceCriteria(["one", "two", "three"]);
+  const onSave = jest.fn().mockResolvedValue(true);
+  const { container } = render(<AcceptanceCriteriaPanel value={value} canEdit onSave={onSave} />);
+  openPanel(container);
+  fireEvent.click(screen.getByRole("button", { name: /Edit (criterion|kriteria) 2/i }));
+  fireEvent.click(screen.getByRole("button", { name: /Remove criterion 2|Hapus kriteria 2/i }));
+  expect(onSave).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: /^Delete|^Hapus/i }));
+  await waitFor(() =>
+    expect(onSave).toHaveBeenCalledWith(writeAcceptanceCriteria(["one", "three"]), value)
+  );
 });

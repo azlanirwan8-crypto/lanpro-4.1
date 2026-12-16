@@ -28,6 +28,7 @@ import {
 } from "./types";
 import type { IssueListFilterPayload } from "./types/issueListFilters";
 import { hasPermission, resolveProjectRole } from "./lib/permissions";
+import { criteriaTask } from "./features/issues/lib/acceptanceCriteria";
 import { canDeleteIssue, isUserAssignee, isUserReporter } from "./features/issues/issuePermissions";
 import { adalahWaterfall } from "./lib/methodology";
 import { kunciJenisIsu } from "./lib/jenisIsu";
@@ -2995,10 +2996,10 @@ function AppContainer() {
     expectedAcceptanceCriteria?: string
   ) => {
     if (!selectedProject) return;
-    const previousTasks = tasks;
-
-    // Permission Check using RBAC
-    const taskToUpdate = tasks.find((t) => t.id === taskId);
+    const criteriaSave = waitForServer && field === "acceptanceCriteria";
+    const taskToUpdate = criteriaSave
+      ? criteriaTask(tasks, selectedTaskForDetail, selectedProject.id, taskId)
+      : tasks.find((t) => t.id === taskId);
     if (!taskToUpdate) return;
 
     const permissionContext = {
@@ -3186,7 +3187,6 @@ function AppContainer() {
         };
       }
 
-      const previousTasks = tasks;
       // Optimistic UI update
       suppressTaskDataRefresh(8000);
       if (!waitForServer) {
@@ -3246,13 +3246,12 @@ function AppContainer() {
         if (detail) await logActivity("task_points_updated", detail, taskId);
       }
 
-      if (selectedTaskForDetail?.id === taskId) {
-        setSelectedTaskForDetail((prev) => (prev ? { ...prev, ...updateData } : null));
-      }
+      setSelectedTaskForDetail((prev) => (prev?.id === taskId ? { ...prev, ...updateData } : prev));
       return true;
     } catch (e: any) {
       console.error(e);
       if (waitForServer && committed) return true;
+      if (criteriaSave) throw e;
       if (!waitForServer && field === "status") {
         setTasks((current) =>
           current.map((task) =>
@@ -3260,7 +3259,7 @@ function AppContainer() {
           )
         );
       } else if (!waitForServer) {
-        setTasks(previousTasks || tasks);
+        setTasks(tasks);
       }
       const errMessage = e?.message || "";
       const errCode = e?.data?.code || "";

@@ -1,5 +1,6 @@
 import express from "express";
 import request from "supertest";
+import { writeAcceptanceCriteria } from "../../src/features/issues/lib/acceptanceCriteria";
 
 jest.mock("../../src/lib/db", () => ({
   __esModule: true,
@@ -408,6 +409,32 @@ describe("versi Kriteria Penerimaan (#907)", () => {
       "project-1",
       expect.arrayContaining([expect.objectContaining({ val: "1. Satu\n2. Dua" })]),
       7,
+      undefined
+    );
+  });
+
+  it("preserves the complete Markdown and image IDs through an inline edit (#915)", async () => {
+    const rows = Array.from({ length: 7 }, (_, index) => "Row " + (index + 1));
+    rows[1] += "\n<!-- lanpro:images:11111111-1111-4111-8111-111111111111 -->";
+    const original = writeAcceptanceCriteria(rows);
+    jest.mocked(taskRepository.findTaskWithProjectCategory).mockResolvedValue({
+      ...taskDimiliki,
+      version: 8,
+      acceptanceCriteria: original,
+    });
+    rows[2] = "Updated\n1. First\n2. Second";
+    const updated = writeAcceptanceCriteria(rows);
+    const response = await request(buatApp()).put(path).set("x-test-user", "creator").send({
+      acceptanceCriteria: updated,
+      expectedAcceptanceCriteria: original,
+    });
+    expect(response.status).toBe(200);
+    expect(response.body.data.acceptanceCriteria).toBe(updated);
+    expect(taskRepository.updateTaskWithVersionLock).toHaveBeenCalledWith(
+      "task-1",
+      "project-1",
+      [{ field: "acceptanceCriteria", val: updated }],
+      8,
       undefined
     );
   });
