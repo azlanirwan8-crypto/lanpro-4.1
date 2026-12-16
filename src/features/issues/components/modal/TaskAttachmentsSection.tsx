@@ -1,3 +1,5 @@
+import { readAcceptanceCriteria } from "../../lib/acceptanceCriteria";
+import { splitCriterion } from "./CriterionImages";
 import { useTranslation } from "react-i18next";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -276,7 +278,12 @@ export const TaskAttachmentsSection: React.FC<TaskAttachmentsSectionProps> = ({
     }
   };
 
-  const attachments = task.attachments || [];
+  const linked = new Set(
+    readAcceptanceCriteria(task.acceptanceCriteria ?? "").flatMap(
+      (item) => splitCriterion(item).images
+    )
+  );
+  const attachments = (task.attachments || []).filter((att) => !linked.has(att.id));
 
   return (
     <div className={cn(KARTU_SECTION, "p-4 md:p-5 space-y-4")}>

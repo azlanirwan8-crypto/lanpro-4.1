@@ -1,3 +1,10 @@
+import {
+  CriterionImages,
+  splitCriterion,
+  storeCriterion,
+  type Picture,
+  type ImageScope,
+} from "./CriterionImages";
 import { useId, useRef, useState } from "react";
 import { CheckCircle2, ChevronDown, ChevronRight, Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -10,6 +17,7 @@ import { Button } from "./TaskDetailPrimitives";
 interface DraftItem {
   id: number;
   text: string;
+  images: Picture[];
 }
 
 interface CriteriaDraft {
@@ -18,6 +26,7 @@ interface CriteriaDraft {
 }
 
 interface AcceptanceCriteriaPanelProps {
+  scope?: ImageScope;
   value?: string | null;
   canEdit: boolean;
   disabled?: boolean;
@@ -25,6 +34,7 @@ interface AcceptanceCriteriaPanelProps {
 }
 
 export function AcceptanceCriteriaPanel({
+  scope,
   value,
   canEdit,
   disabled = false,
@@ -40,7 +50,11 @@ export function AcceptanceCriteriaPanel({
   const pending = useRef(false);
   const nextId = useRef(0);
 
-  const createItem = (text: string): DraftItem => ({ id: nextId.current++, text });
+  const uploaded = useRef(new WeakMap<File, string>());
+  const createItem = (text: string): DraftItem => ({
+    id: nextId.current++,
+    ...splitCriterion(text),
+  });
   const conflict = draft !== null && draft.original !== saved && !saving;
   const locked = disabled || saving;
   const beginEdit = (add: boolean) => {
@@ -53,7 +67,15 @@ export function AcceptanceCriteriaPanel({
     setSaveFailed(false);
     setSaving(true);
     try {
-      const items = draft.items.map(({ text }) => text).filter((text) => text.trim());
+      const items: string[] = [];
+      for (const item of draft.items) {
+        if (!item.text.trim()) return;
+        items.push(
+          item.images.length
+            ? await storeCriterion(item.text, item.images, scope, uploaded.current)
+            : item.text
+        );
+      }
       const unchanged =
         items.length === criteria.length && items.every((text, i) => text === criteria[i]);
       if (unchanged || (await onSave(writeAcceptanceCriteria(items), draft.original)))
@@ -84,7 +106,7 @@ export function AcceptanceCriteriaPanel({
         {draft && canEdit ? (
           <>
             <ol className="space-y-3">
-              {draft.items.map(({ id, text }, index) => (
+              {draft.items.map(({ id, text, images }, index) => (
                 <li key={id}>
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <label
@@ -112,6 +134,7 @@ export function AcceptanceCriteriaPanel({
                   <textarea
                     id={`${idPrefix}-criterion-${id}`}
                     value={text}
+                    autoFocus={!text && index === draft.items.length - 1}
                     rows={2}
                     disabled={locked}
                     className={TEXTAREA_ISIAN}
@@ -130,6 +153,25 @@ export function AcceptanceCriteriaPanel({
                       );
                     }}
                   />
+                  {scope && (
+                    <CriterionImages
+                      scope={scope}
+                      images={images}
+                      disabled={locked}
+                      change={(next) =>
+                        setDraft((current) =>
+                          current
+                            ? {
+                                ...current,
+                                items: current.items.map((item) =>
+                                  item.id === id ? { ...item, images: next } : item
+                                ),
+                              }
+                            : current
+                        )
+                      }
+                    />
+                  )}
                 </li>
               ))}
             </ol>
@@ -156,7 +198,10 @@ export function AcceptanceCriteriaPanel({
                 <Button variant="ghost" disabled={locked} onClick={() => setDraft(null)}>
                   {t("common.cancel")}
                 </Button>
-                <Button disabled={locked || conflict} onClick={() => void save()}>
+                <Button
+                  disabled={locked || conflict || draft.items.some((item) => !item.text.trim())}
+                  onClick={() => void save()}
+                >
                   {t(saving ? "issueDetail.criteriaSaving" : "issueDetail.criteriaSave")}
                 </Button>
               </div>
@@ -167,7 +212,8 @@ export function AcceptanceCriteriaPanel({
             {criteria.length ? (
               <ol className="divide-y divide-border-divider">
                 {criteria.map((item, index) => {
-                  const preview = item
+                  const { text, images } = splitCriterion(item);
+                  const preview = text
                     .split(/\r?\n/)
                     .find((line) => line.trim())
                     ?.trim()
@@ -195,7 +241,10 @@ export function AcceptanceCriteriaPanel({
                         </summary>
                         <div className="pb-3 pe-3 ps-10 text-xs leading-relaxed text-content-body sm:ps-12">
                           <div className="markdown-body prose-sm max-w-none break-words">
-                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{item}</ReactMarkdown>
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
+                            {scope && images.length > 0 && (
+                              <CriterionImages scope={scope} images={images} />
+                            )}
                           </div>
                         </div>
                       </details>

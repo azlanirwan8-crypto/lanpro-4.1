@@ -623,7 +623,7 @@ bercampur membuat pertanyaan paling sering — _apa yang belum?_ — hanya bisa
 dijawab dengan membaca seluruhnya. Urutan bagiannya disengaja: **yang belum
 dikerjakan lebih dulu**, sebab itu yang dicari saat membuka dokumen ini.
 
-### 1.1 BELUM SELESAI — 212 item
+### 1.1 BELUM SELESAI — 214 item
 
 Catatan #617: area genggam ujung garis tetap 24 piksel layar, toleransi sasaran 8 piksel, Delete memprioritaskan garis terpilih, dan gerak pan digabung per frame. Enam suite terkait lulus (44 tes). Perbandingan interaksi langsung dengan draw.io pada perangkat fisik belum terverifikasi.
 
@@ -2184,12 +2184,14 @@ Tindak lanjut permintaan pemilik proyek 12 Nov 2026: "review di menu flowchart s
 
 | 906 | 🟡 | Kecil | `BELUM` | Rapikan tombol buka-tutup subtugas Daftar Isu. | Gunakan ikon cabang dan jumlah subtugas yang terlihat setelah judul, serta latar lembut ketika terbuka. | Uji urutan kontrol, jumlah, klik, keadaan terbuka, dan baris tanpa subtugas. | Disetujui pemilik. | F3 | Tidak |
 
-| 907 | 🟡 | Sedang | `BELUM` | Panel Kriteria Penerimaan di detail isu dapat menambah beberapa item. | Panel buka-tutup, penyimpanan batch Markdown di kolom yang sama, dan perlindungan konflik tulis. | Uji data lama, beberapa item, akses baca, dan kegagalan simpan. | Disetujui pemilik. Tampilan baca memakai baris ringkas dengan pratinjau dan bukaan independen per kriteria. | F3 | Tidak |
+| 907 | 🟡 | Sedang | `BELUM` | Panel Kriteria Penerimaan di detail isu dapat menambah beberapa item. | Panel buka-tutup, penyimpanan batch Markdown di kolom yang sama, dan perlindungan konflik tulis. | Uji data lama, beberapa item, akses baca, dan kegagalan simpan. | Fokus otomatis pada baris baru dan cegah simpan baris kosong. Edge profil bersih dengan fixture tujuh baris memfokuskan baris kedelapan dan menyimpan teks. Simpan ke PostgreSQL belum terverifikasi. Disetujui pemilik. Tampilan baca memakai baris ringkas dengan pratinjau dan bukaan independen per kriteria. Verifikasi gabungan #907/#911/#912: 10 tes terkait lulus. Pemilik meminta push setelah diberi tahu bahwa 6 tes juga gagal di main 7f1bedd93 (#891, #150, #135, #602). | F3 | Tidak |
 
 | 908 | 🟠 | Sedang | `BELUM` | Lampiran Daftar Isu bisa hilang dari tampilan saat unggah banyak file atau gagal dibuka saat tautan kedaluwarsa. | Gabungkan lampiran terkonfirmasi ke state terkini, validasi respons, dan buka tautan segar setelah cek akses ke isu serta asal berkas. | Uji unggah ganda, gagal sebagian, dan otorisasi lampiran. | Disetujui pemilik. | F3 | Tidak |
 
 | 909 | 🟡 | Sedang | `BELUM` | Modal daftar isu dari grafik Dashboard terlalu sempit dan belum bisa mengedit Sprint/Release. | Lebarkan modal, gunakan gulir tabel dengan judul tetap terlihat, dan tambah penyunting Sprint serta Release. | 54 tes Dashboard lulus. Edge profil bersih dengan data contoh pada 375 dan 1440 px memverifikasi delapan kolom serta kepala dan judul yang tetap terlihat saat digulir. Produksi belum terverifikasi. | Disetujui pemilik. | F3 | Tidak |
 | 910 | ?? | Sedang | `BELUM` | Dropdown Priority dan Lifecycle Status lebih pendek dari kontrol form lain. Grup Meeting Point sulit dibedakan. | Pakai pemicu form standar, susun Priority dan Points sesuai lebar, serta pisahkan judul rapat, baris Meeting Point, dan footer Lihat semua. | Lint, build, audit papan/warna/tema, dan tes IssueReferences lulus. Edge profil bersih dengan fixture menunjukkan tinggi 29 px untuk Status, Priority, dan Points; layout dua kolom pada 520 px dan satu kolom pada 220 px; pemisah Meeting Point 1 px. Fixture tambahan pada 300 px menampilkan tiga dari empat poin dalam satu rapat, pemisah baris dan footer 1 px, serta tombol membuka daftar lengkap. Suite penuh sebelumnya 524 suite lulus dan 4 gagal. Doctor tertahan karena konfigurasi pengujian belum tersedia. Produksi belum terverifikasi. | Disetujui pemilik. | F3 | Tidak |
+| 911 | 🟡 | Sedang | `BELUM` | Lampiran gambar per kriteria. | Unggah jamak dan pratinjau modal melalui ID lampiran isu. | Tes unggah jamak, coba ulang, lepas gambar dan akses baca lulus. Edge dengan fixture menampilkan dua PNG. Melepas gambar mempertahankan berkas di lampiran isu. Penyimpanan nyata belum terverifikasi. | Disetujui pemilik. Verifikasi gabungan #907/#911/#912: 10 tes terkait lulus. Pemilik meminta push setelah diberi tahu bahwa 6 tes juga gagal di main 7f1bedd93 (#891, #150, #135, #602). | F3 | Tidak |
+| 912 | 🟡 | Sedang | `BELUM` | Meeting Point membuka halaman lain. | Tampilkan detail dan komentar di modal, pertahankan navigasi Flowchart. | Tes pencarian, modal, batas proyek dan tujuan node lulus. Edge dengan fixture mempertahankan draf sesudah modal ditutup. Akses dengan sesi nyata belum terverifikasi. | Disetujui pemilik. Verifikasi gabungan #907/#911/#912: 10 tes terkait lulus. Pemilik meminta push setelah diberi tahu bahwa 6 tes juga gagal di main 7f1bedd93 (#891, #150, #135, #602). | F3 | Tidak |
 
 ### 1.2 SUDAH SELESAI — 691 item
 

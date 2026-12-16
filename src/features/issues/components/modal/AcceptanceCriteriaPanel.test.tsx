@@ -21,6 +21,8 @@ it("menjaga teks lama tetap utuh dan dapat menambah beberapa item dengan sekali 
 
   fireEvent.click(screen.getByRole("button", { name: addLabel }));
   let fields = screen.getAllByRole("textbox");
+  expect(fields[1]).toHaveFocus();
+  expect(screen.getByRole("button", { name: saveLabel })).toBeDisabled();
   expect(fields[0]).toHaveValue(original);
   fireEvent.change(fields[1], {
     target: { value: "Kriteria baru pertama\n1. Contoh di dalam item" },
@@ -28,6 +30,7 @@ it("menjaga teks lama tetap utuh dan dapat menambah beberapa item dengan sekali 
 
   fireEvent.click(screen.getByRole("button", { name: addLabel }));
   fields = screen.getAllByRole("textbox");
+  expect(fields[2]).toHaveFocus();
   fireEvent.change(fields[2], { target: { value: "Kriteria baru kedua" } });
   expect(onSave).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: saveLabel }));

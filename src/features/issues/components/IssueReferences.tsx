@@ -1,3 +1,4 @@
+import { MeetingPointDialog } from "./MeetingPointDialog";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronRight, Link2 } from "lucide-react";
@@ -11,6 +12,7 @@ type Result = Awaited<ReturnType<typeof listIssueReferences>>;
 export function IssueReferences({ projectId, taskId }: { projectId: string; taskId: string }) {
   const { t } = useTranslation();
   const open = useAppStore((store) => store.openIssueReference);
+  const [point, setPoint] = useState<Extract<IssueReference, { kind: "meeting" }>>();
   const [result, setResult] = useState<Result>();
   const [full, setFull] = useState<IssueReference["kind"]>();
   const [search, setSearch] = useState("");
@@ -56,7 +58,9 @@ export function IssueReferences({ projectId, taskId }: { projectId: string; task
         className={index > 0 ? "mt-1.5 border-t border-border-panel-divider pt-1.5" : undefined}
       >
         {group.title && (
-          <p className="break-words rounded-md bg-surface-muted px-2 py-1.5 text-xs font-semibold text-content-strong">{group.title}</p>
+          <p className="break-words rounded-md bg-surface-muted px-2 py-1.5 text-xs font-semibold text-content-strong">
+            {group.title}
+          </p>
         )}
         <ul className={group.title ? "ml-2 divide-y divide-border-panel-divider pl-1" : undefined}>
           {group.records.map((reference) => (
@@ -68,7 +72,11 @@ export function IssueReferences({ projectId, taskId }: { projectId: string; task
             >
               <button
                 type="button"
-                onClick={() => open({ ...reference, projectId })}
+                onClick={() =>
+                  reference.kind === "meeting"
+                    ? setPoint(reference)
+                    : open({ ...reference, projectId })
+                }
                 className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm text-content-body hover:bg-surface-muted"
               >
                 <span className="min-w-0 break-words">
@@ -85,6 +93,13 @@ export function IssueReferences({ projectId, taskId }: { projectId: string; task
 
   return (
     <section className="space-y-2 rounded-lg border border-border-panel-divider bg-surface p-4">
+      {point && (
+        <MeetingPointDialog
+          projectId={projectId}
+          reference={point}
+          onClose={() => setPoint(undefined)}
+        />
+      )}
       <h3 className="flex items-center gap-2 text-sm font-semibold text-content-strong">
         <Link2 className="size-4 text-primary" aria-hidden="true" /> {t("issueReferences.title")}
       </h3>

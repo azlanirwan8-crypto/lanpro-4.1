@@ -320,6 +320,11 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               )}
 
               <AcceptanceCriteriaPanel
+                scope={{
+                  projectId: task.projectId,
+                  taskId: task.id,
+                  added: (attachment) => onAttachmentAdded(task.id, attachment),
+                }}
                 key={task.id}
                 value={task.acceptanceCriteria}
                 canEdit={isEditable}
