@@ -512,6 +512,11 @@ export const parseDrawIoXML = (xmlText: string): ParsedDiagram => {
       // mengirim yang asli sejak awal - ketidaksimetrisan inilah yang membuat
       // nama keluarga huruf tidak bisa dikembalikan apa adanya.
       const gaya = gayaDrawIo(styleAsli);
+      // #913 — mxCell dapat menghilangkan default draw.io; jangan ganti dengan palet LanPro.
+      const fillHex =
+        warnaTeksAman(gaya.fillHex) ?? (tanpaIsian || teksPolos ? undefined : "#ffffff");
+      const strokeHex = warnaTeksAman(gaya.strokeHex) ?? (tanpaTepi ? undefined : "#000000");
+      const fontColor = warnaTeksAman(gaya.fontHex) ?? "#000000";
 
       extractedNodes.push({
         id: `drawio-${id}`,
@@ -524,7 +529,7 @@ export const parseDrawIoXML = (xmlText: string): ParsedDiagram => {
         fontSize: gaya.fontSize ?? 12,
         align: gaya.align ?? "center",
         fontWeight: gaya.bold ? "bold" : undefined,
-        fontColor: warnaTeksAman(gaya.fontHex) ?? undefined,
+        fontColor,
         // #670 - dua bit lagi dan keluarga huruf, selama ini dibuang.
         italic: gaya.italic,
         underline: gaya.underline,
@@ -540,8 +545,8 @@ export const parseDrawIoXML = (xmlText: string): ParsedDiagram => {
         verticalAlign: gaya.verticalAlign,
         // #657 — hex sumber disimpan apa adanya; palet tetap ada untuk bentuk
         // yang dibuat di papan.
-        fillHex: warnaTeksAman(gaya.fillHex) ?? undefined,
-        strokeHex: warnaTeksAman(gaya.strokeHex) ?? undefined,
+        fillHex,
+        strokeHex,
         // #667 — `fillColor=none` berarti TIDAK ada isian, bukan "warna palet".
         fillNone: tanpaIsian || teksPolos || undefined,
         // #669 — empat kunci yang tidak pernah punya jalan masuk. `opacity` dan

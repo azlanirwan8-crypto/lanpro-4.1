@@ -168,6 +168,23 @@ describe("posisi hasil tempel (#626, jangkar diubah oleh #637)", () => {
     expect(Math.round(pusat.y)).toBe(300);
     expect(xAwal(container)).toBe(13);
   });
+
+  it("paste draw.io tanpa warna mempertahankan isian dan garis bawaan sumber", async () => {
+    const { container } = renderPapan();
+    await bukaPapan(container);
+
+    tempelPeramban({ "text/html": htmlDrawio(xmlDrawio) });
+
+    const node = container.querySelector('[id^="val-node-"]')!;
+    const bentuk = Array.from(node.querySelectorAll("div")).find(
+      (el) => !!(el as HTMLElement).style.borderColor
+    ) as HTMLElement;
+    const label = node.querySelector("textarea") as HTMLTextAreaElement;
+
+    expect(bentuk.style.backgroundColor).toBe("rgb(255, 255, 255)");
+    expect(bentuk.style.borderColor).toBe("rgb(0, 0, 0)");
+    expect(label.style.color).toBe("rgb(0, 0, 0)");
+  });
 });
 
 describe("kejernisan bentuk (#627)", () => {

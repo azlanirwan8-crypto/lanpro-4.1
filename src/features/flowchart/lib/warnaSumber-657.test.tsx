@@ -49,6 +49,32 @@ describe("gayaDrawIo membaca fillColor dan strokeColor apa adanya (#657)", () =>
 });
 
 describe("hex sumber disimpan di bentuk hasil impor (#657)", () => {
+  it("draw.io memakai warna bawaan saat fill, stroke, dan teks tidak ditentukan", () => {
+    for (const style of ["rounded=1", "fillColor=default;strokeColor=default"]) {
+      const { nodes } = parseUniversalDiagram(pagar(bentuk("a", style)), "papan.drawio");
+
+      expect(nodes[0]).toMatchObject({
+        fillHex: "#ffffff",
+        strokeHex: "#000000",
+        fontColor: "#000000",
+      });
+    }
+  });
+
+  it("draw.io tanpa fill atau stroke tidak mendapat warna bawaan", () => {
+    const { nodes } = parseUniversalDiagram(
+      pagar(bentuk("a", "fillColor=none;strokeColor=none")),
+      "papan.drawio"
+    );
+
+    expect(nodes[0]).toMatchObject({
+      fillNone: true,
+      borderStyle: "none",
+      fillHex: undefined,
+      strokeHex: undefined,
+    });
+  });
+
   it("draw.io: warna yang bukan anggota palet tetap utuh", () => {
     const { nodes } = parseUniversalDiagram(
       pagar(bentuk("a", "rounded=1;fillColor=#fad992;strokeColor=#d79b00")),

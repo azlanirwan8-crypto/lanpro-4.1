@@ -379,10 +379,14 @@ describe("parseUniversalDiagram draw.io: gaya string style ikut masuk (#650)", (
     const catatan = nodes.find((n) => n.id === "drawio-2");
     expect(catatan?.fontWeight).toBe("bold");
     expect(catatan?.fontColor).toBe("#b85450");
-    // Bentuk kedua tidak menuliskan keduanya: jangan sampai ikut terisi.
+    // Bentuk kedua tanpa style warna memakai nilai bawaan draw.io (#913).
     const selesai = nodes.find((n) => n.id === "drawio-4");
     expect(selesai?.fontWeight).toBeUndefined();
-    expect(selesai?.fontColor).toBeUndefined();
+    expect(selesai).toMatchObject({
+      fillHex: "#ffffff",
+      strokeHex: "#000000",
+      fontColor: "#000000",
+    });
   });
 
   it("setiap baris <div> tetap baris terpisah", () => {
