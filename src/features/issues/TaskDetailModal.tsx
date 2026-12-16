@@ -325,7 +325,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                   taskId: task.id,
                   added: (attachment) => onAttachmentAdded(task.id, attachment),
                 }}
-                key={task.id}
+                key={`criteria-${task.id}`}
                 value={task.acceptanceCriteria}
                 canEdit={isEditable}
                 disabled={isUpdatingTask?.[task.id]}
@@ -337,7 +337,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
 
               {/* Section: Attachments & Files */}
               <TaskAttachmentsSection
-                key={task.id}
+                key={`attachments-${task.id}`}
                 task={task}
                 isEditable={isEditable}
                 isAddingLink={isAddingLink}
