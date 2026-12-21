@@ -511,3 +511,32 @@ describe("TimelinePanel — judul batang wrap di dalam, tidak melewati batas (#7
     await waitFor(() => expect(label.className).not.toContain("invisible"));
   });
 });
+
+describe("Roadmap #916", () => {
+  it("menampilkan PIC dan melipat anak tanpa membuka detail", async () => {
+    const { getByTitle, container, getByText } = render(
+      <TimelinePanel
+        tasks={[epic, { ...tugas, assigneeId: "u1", assignees: ["ani@example.test"] }]}
+        projectMembers={[{ uid: "u1", displayName: "Ani Dewi", email: "ani@example.test" } as any]}
+        selectedProject={{ id: "proj-1", name: "Wondr" } as any}
+        updateTaskField={async () => {}}
+        setSelectedTaskForDetail={setSelectedTaskForDetail}
+        setIsTaskDetailModalOpen={setIsTaskDetailModalOpen}
+      />
+    );
+    getByText("PIC");
+    expect(getByTitle("Ani Dewi").textContent).toBe("AD");
+    expect(container.querySelectorAll(".lucide-user-round")).toHaveLength(1);
+    const toggle = container
+      .querySelector("button[aria-expanded] .lucide-list-tree")!
+      .closest("button")!;
+    expect(toggle.textContent).toBe("1");
+    setSelectedTaskForDetail.mockClear();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    await waitFor(() => expect(container.querySelector('[title="Ani Dewi"]')).toBeNull());
+    fireEvent.click(toggle);
+    getByTitle("Ani Dewi");
+    expect(setSelectedTaskForDetail).not.toHaveBeenCalled();
+  });
+});

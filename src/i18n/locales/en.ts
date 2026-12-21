@@ -2374,6 +2374,7 @@ export const en = {
     exportAs: "EXPORT AS",
     pdfDocument: "PDF Document",
     pngImage: "PNG Image",
+    unassigned: "Unassigned",
     itemHierarchy: "Item & Hierarchy",
     colStatus: "Status",
     colPriority: "Priority",

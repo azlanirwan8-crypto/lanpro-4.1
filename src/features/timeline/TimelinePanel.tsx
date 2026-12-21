@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import React, { useState, useEffect, useRef } from "react";
-import { Task, Project, MasterData } from "../../types";
+import { Task, Project, MasterData, User } from "../../types";
 import {
   format,
   startOfMonth,
@@ -19,7 +19,7 @@ import { exportTimelinePdf } from "./exportTimelinePdf";
 import {
   Download,
   ChevronDown,
-  ChevronRight,
+  ListTree,
   FileText,
   Image as ImageIcon,
   Plus,
@@ -46,7 +46,11 @@ import { TugasScopeToggle } from "../../components/ui/TugasScopeToggle";
 import { useLingkupTugas } from "../../hooks/useLingkupTugas";
 import { indeksAnak, sumbuWaktu, susunBaris } from "./lib/hirarkiBaris";
 
+import { indexMembers, RoadmapPic } from "./RoadmapPic";
+
 interface TimelineProps {
+  projectMembers?: User[];
+  allUsers?: User[];
   tasks: Task[];
   selectedProject: Project | null;
   updateTaskField: (taskId: string, field: string, value: any) => Promise<void>;
@@ -75,6 +79,7 @@ interface TimelineProps {
  *  HP hanya 20 rem (#309) dan memuat empat kolom di sana akan memakan namanya
  *  sendiri. */
 const KOLOM = {
+  pic: "w-[52px] shrink-0 flex justify-center items-center",
   /**
    * #782 — kolom status sempat `w-20` (80 px) sementara chip "IN PROGRESS"
    * butuh ±92 px termasuk padding. Karena chipnya `shrink-0`, ia meluber keluar
@@ -92,6 +97,8 @@ const LABEL_KEPALA = "font-normal text-[11px] text-content-muted uppercase track
 
 export const TimelinePanel: React.FC<TimelineProps> = ({
   tasks: tasksProp,
+  projectMembers,
+  allUsers,
   selectedProject,
   updateTaskField,
   setSelectedTaskForDetail,
@@ -147,7 +154,11 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
 
   // #689 — pertanyaan "baris ini punya anak?" dulu `tasks.some(...)` per baris
   // per render (≈ n×n tiap frame, termasuk setiap langkah seretan tanggal).
-  const indukDikenal = React.useMemo(() => new Set(indeksAnak(tasks).keys()), [tasks]);
+  const indukDikenal = React.useMemo(() => indeksAnak(tasks), [tasks]);
+  const members = React.useMemo(
+    () => indexMembers(projectMembers, allUsers),
+    [projectMembers, allUsers]
+  );
 
   // #689 — `will-change` adalah HINT ke kompositor, bukan hiasan. Ditempel ke
   // SEMUA baris berarti browser menyiapkan layer untuk ratusan elemen yang tidak
@@ -876,7 +887,7 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
               // panjang TIDAK dipotong, ia turun ke baris dua dan barisnya yang
               // tumbuh — lihat `tinggiRow`. Batas bawah/atas (#566) dipertahankan
               // supaya satu judul 200 karakter tidak pernah memakan papan Gantt.
-              "w-[44rem] min-w-[min(32rem,56vw)] max-w-[56vw] shrink-0 border-r border-border-divider/80 flex flex-col z-20 bg-surface relative",
+              "w-[48rem] min-w-[min(32rem,56vw)] max-w-[max(520px,56vw)] shrink-0 border-r border-border-divider/80 flex flex-col z-20 bg-surface relative",
               "max-md:fixed max-md:min-w-0 max-md:max-w-full max-md:inset-y-0 max-md:left-0 max-md:z-50 max-md:w-[min(80vw,20rem)] max-md:shadow-xl max-md:border-y-0 max-md:border-l-0",
               "max-md:transition-transform max-md:duration-200",
               hierarchyOpen ? "max-md:translate-x-0" : "max-md:-translate-x-full"
@@ -886,6 +897,7 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
               <span className={cn(LABEL_KEPALA, "min-w-0 flex-1")}>
                 {t("roadmap.itemHierarchy")}
               </span>
+              <span className={cn(LABEL_KEPALA, KOLOM.pic)}>PIC</span>
               <span className={cn(LABEL_KEPALA, KOLOM.status)}>{t("roadmap.colStatus")}</span>
               <span className={cn(LABEL_KEPALA, KOLOM.prioritas)}>{t("roadmap.colPriority")}</span>
               <span className={cn(LABEL_KEPALA, KOLOM.tanggal)}>{t("roadmap.colStartEnd")}</span>
@@ -905,7 +917,7 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
             >
               <AnimatePresence initial={false}>
                 {renderedRows.map(({ task, isChild, depth }, rowIdx) => {
-                  const hasChildren = indukDikenal.has(task.id);
+                  const count = indukDikenal.get(task.id)?.length ?? 0;
                   const expanded = expandedEpics[task.id] !== false;
                   // #564 — label status DAN batang Gantt memakai hex yang sama:
                   // warna labelnya sendiri (master data, lalu tabel baku).
@@ -966,21 +978,33 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                         className="flex items-center gap-2 min-w-0 flex-1"
                         style={isChild ? { paddingLeft: `${14 + depth * 20}px` } : undefined}
                       >
-                        {hasChildren ? (
+                        {count > 0 ? (
                           <button
                             type="button"
+                            aria-expanded={expanded}
+                            aria-label={
+                              t(
+                                expanded ? "issueRow.collapseSubtasks" : "issueRow.expandSubtasks",
+                                {
+                                  count,
+                                }
+                              ) +
+                              " - " +
+                              task.title
+                            }
                             onClick={() => toggleEpic(task.id)}
-                            className="p-1 rounded hover:bg-surface-muted text-content-subtle hover:text-content-secondary transition-all shrink-0 active:scale-95 z-20 bg-inherit"
+                            className={cn(
+                              "inline-flex min-h-7 min-w-10 shrink-0 items-center justify-center gap-1 rounded-md px-1.5 text-[11px] tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-primary",
+                              expanded
+                                ? "bg-primary/10 text-primary"
+                                : "text-content-subtle hover:bg-surface-muted hover:text-primary"
+                            )}
                           >
-                            <ChevronRight
-                              className={cn(
-                                "w-3.5 h-3.5 transform transition-transform duration-200 ease-in-out",
-                                expanded ? "rotate-90 " : "text-content-subtle"
-                              )}
-                            />
+                            <ListTree className="size-3.5" aria-hidden="true" />
+                            <span>{count}</span>
                           </button>
                         ) : (
-                          <div className="w-[22px] shrink-0" />
+                          <div className="w-10 shrink-0" />
                         )}
                         {/* #700 B3 — ikonnya bukan "folder untuk epik, dokumen
                             untuk tugas" lagi, melainkan ikon jenis isu baris itu
@@ -1020,7 +1044,11 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                         </button>
                       </div>
 
-                      {/* KOLOM 2 dan 3: labelnya tetap `label-chip` + `--lbr`,
+                      <div className={KOLOM.pic}>
+                        <RoadmapPic task={task} members={members} />
+                      </div>
+
+                      {/* Status dan prioritas: labelnya tetap `label-chip` + `--lbr`,
                           jadi warnanya masih dari MasterData (#564). */}
                       <span className={cn(KOLOM.status, "flex items-center min-w-0")}>
                         <span
@@ -1041,7 +1069,7 @@ export const TimelinePanel: React.FC<TimelineProps> = ({
                         )}
                       </span>
 
-                      {/* KOLOM 4: rentang tanggal, sebelumnya hanya ada di
+                      {/* KOLOM 5: rentang tanggal, sebelumnya hanya ada di
                           tooltip batang. */}
                       <span
                         className={cn(

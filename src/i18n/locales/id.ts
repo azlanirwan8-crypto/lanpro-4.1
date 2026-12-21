@@ -2399,6 +2399,7 @@ export const id = {
     exportAs: "EKSPOR SEBAGAI",
     pdfDocument: "Dokumen PDF",
     pngImage: "Gambar PNG",
+    unassigned: "Belum ditugaskan",
     itemHierarchy: "Item & Hierarki",
     colStatus: "Status",
     colPriority: "Prioritas",

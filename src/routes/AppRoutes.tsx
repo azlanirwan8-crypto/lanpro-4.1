@@ -443,6 +443,8 @@ const TampilanTerpilih: React.FC<AppRoutesProps> = (props) => {
       return (
         <div className="flex-1 flex flex-col min-h-0 mobile-nav-pb md:pb-0">
           <TimelinePanel
+            projectMembers={projectMembers}
+            allUsers={allUsers}
             tasks={tasks || []}
             selectedProject={selectedProject}
             updateTaskField={updateTaskField}
