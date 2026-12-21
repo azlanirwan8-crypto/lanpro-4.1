@@ -35,22 +35,6 @@ export async function createTask(
   });
 }
 
-/**
- * Menyimpan urutan baru backlog setelah drag-and-drop.
- *
- * Mengirim seluruh daftar ID terurut sekaligus, bukan satu per satu, sehingga
- * backend dapat menuliskan ulang prioritasnya dalam satu transaksi.
- */
-export async function reorderTasks(
-  projectId: string,
-  orderedIds: string[]
-): Promise<IssuesApiResponse> {
-  return apiRequest(`/api/projects/${projectId}/tasks/reorder`, {
-    method: "PUT",
-    body: { orderedIds },
-  });
-}
-
 /** Menambahkan lampiran ke tugas (#489). */
 export async function addTaskAttachment(
   projectId: string,
@@ -88,4 +72,35 @@ export async function uploadAttachmentDocument(file: File): Promise<{
     method: "POST",
     body: formData,
   });
+}
+
+export type Position = "before" | "inside" | "after";
+export type Target = {
+  id: string;
+  parentId?: string | null;
+  title: string;
+  taskKey?: string;
+  key?: string;
+};
+export type Move = {
+  id: string;
+  parentId: string | null;
+  version?: number;
+  targetId: string | null;
+  targetParentId: string | null;
+  position: Position | "root";
+};
+
+const hierarchyUrl = (projectId: string) =>
+  "/api/projects/" + encodeURIComponent(projectId) + "/issue-hierarchy";
+
+export function listMoveTargets(projectId: string): Promise<{ data: Target[] }> {
+  return apiRequest(hierarchyUrl(projectId));
+}
+
+export function moveIssue(
+  projectId: string,
+  input: Move
+): Promise<{ data: { undo: Move; parentId: string | null } }> {
+  return apiRequest(hierarchyUrl(projectId), { method: "PUT", body: input }, 0);
 }

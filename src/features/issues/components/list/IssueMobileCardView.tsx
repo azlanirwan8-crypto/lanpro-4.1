@@ -1,3 +1,5 @@
+import { indeksAnak, keturunanCocok } from "../../lib/cariKedalaman";
+import { MoveHandle } from "./IssueMove";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import { motion } from "motion/react";
@@ -11,6 +13,7 @@ import { Task, MasterData, UserProfile, Sprint } from "../../../../types";
 
 interface IssueMobileCardViewProps {
   tasks: Task[];
+  tree?: Task[];
   /**
    * #689 butir (d) — kunci kamus per sebab layar kosong, dihitung di
    * `IssueListView`. Diterima sebagai KUNCI, bukan teks jadi, supaya komponen
@@ -34,7 +37,9 @@ interface IssueMobileCardViewProps {
 
 export const IssueMobileCardView: React.FC<IssueMobileCardViewProps> = ({
   tasks,
+  tree,
   kunciKosong,
+  canEditIssue,
   masterData,
   projectMembers,
   sprints,
@@ -45,6 +50,7 @@ export const IssueMobileCardView: React.FC<IssueMobileCardViewProps> = ({
   handleToggleSelectOne,
 }) => {
   const { t } = useTranslation();
+  const groups = React.useMemo(() => indeksAnak(tree ?? []), [tree]);
 
   if (!tasks || tasks.length === 0) {
     const kunci = kunciKosong || { judul: "issues.emptyTitle", petunjuk: "issues.emptyHint" };
@@ -63,6 +69,7 @@ export const IssueMobileCardView: React.FC<IssueMobileCardViewProps> = ({
   return (
     <div className="sm:hidden flex flex-col divide-y divide-border-divider/60 pb-20">
       {tasks.map((task) => {
+        const movable = keturunanCocok(task.id, groups, canEditIssue);
         const isSelected = selectedTaskIds.has(task.id);
         const assignee = projectMembers.find(
           (m) => m.id === task.assigneeId || (m as any).uid === task.assigneeId
@@ -94,6 +101,11 @@ export const IssueMobileCardView: React.FC<IssueMobileCardViewProps> = ({
                   <TypeIcon type={task.type || ""} className="w-4 h-4" masterData={masterData} />
                 </div>
 
+                {canEditIssue(task) && (
+                  <span className="w-8">
+                    <MoveHandle task={task} mobile />
+                  </span>
+                )}
                 {sprint && (
                   <span
                     title={sprint.name}
@@ -132,6 +144,7 @@ export const IssueMobileCardView: React.FC<IssueMobileCardViewProps> = ({
               {task.title}
             </h4>
 
+            {movable.length > 0 && <MobileMoves movable={movable} />}
             {/* Footer info: Priority, Assignee Avatar, Due date */}
             <div className="flex items-center justify-between pt-1 border-t border-border-faint text-xs text-content-muted">
               {/* Priority badge */}
@@ -177,3 +190,28 @@ export const IssueMobileCardView: React.FC<IssueMobileCardViewProps> = ({
     </div>
   );
 };
+
+function MobileMoves({ movable }: { movable: Task[] }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = React.useState(false);
+  return (
+    <details
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onClick={(e) => e.stopPropagation()}
+      className="text-xs text-content-secondary"
+    >
+      <summary className="cursor-pointer py-1">
+        {t("issueMove.children")} ({movable.length})
+      </summary>
+      {open &&
+        movable.map((child) => (
+          <div key={child.id} className="flex items-center justify-between gap-2 py-1">
+            <span className="truncate">{child.title}</span>
+            <span className="w-8 shrink-0">
+              <MoveHandle task={child} mobile />
+            </span>
+          </div>
+        ))}
+    </details>
+  );
+}

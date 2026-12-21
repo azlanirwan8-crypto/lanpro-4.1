@@ -49,7 +49,22 @@ import { kunciPenugasanPemanggil } from "../lib/kunciPenugasanPemanggil";
 import { openTaskAttachment } from "../controllers/task-attachment.controller";
 import { taskFilterController } from "../controllers/task-filter.controller";
 
+import { listMoveTargets, moveBody, moveIssue } from "../controllers/issue-move.controller";
+
 const router = express.Router();
+router.get(
+  "/api/projects/:projectId/issue-hierarchy",
+  authenticateJWT,
+  jagaProyek("list", "R"),
+  listMoveTargets
+);
+router.put(
+  "/api/projects/:projectId/issue-hierarchy",
+  authenticateJWT,
+  jagaProyek("list", "U"),
+  validasiBody(moveBody),
+  moveIssue
+);
 const jagaTautKasusQa = jagaProyek("qa", "U");
 router.get(
   "/api/projects/:projectId/tasks/:taskId/references/meeting-points",

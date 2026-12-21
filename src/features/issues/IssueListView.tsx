@@ -1,11 +1,8 @@
 import { useTranslation } from "react-i18next";
 import React, { useState, useMemo, useEffect } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import { Search, List, RefreshCw } from "lucide-react";
-import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 import { cn } from "../../lib/utils";
-import { reorderTasks } from "./services/issues.service";
-import { susunUrutanAkar } from "./lib/urutanAkar";
 import { akarDaftar } from "./lib/akarDaftar";
 import { keadaanDaftar, kunciPesanKosong } from "./lib/keadaanKosong";
 import { toast } from "sonner";
@@ -17,6 +14,7 @@ import { styles } from "./styles";
 import { ConfigureColumnsModal } from "./ConfigureColumnsModal";
 import { IssueHeaderFiltersToolbar } from "./components/list/IssueHeaderFiltersToolbar";
 import { IssueColumnFilter } from "./components/list/IssueColumnFilter";
+import { IssueMoves } from "./components/list/IssueMove";
 import { IssueTableRow } from "./components/list/IssueTableRow";
 import { IssueQuickCreateBar } from "./components/list/IssueQuickCreateBar";
 import { IssueBulkActionsBar } from "./components/list/IssueBulkActionsBar";
@@ -36,7 +34,11 @@ import { TugasScopeToggle } from "../../components/ui/TugasScopeToggle";
 import { useLingkupTugas } from "../../hooks/useLingkupTugas";
 import { useProjectStore } from "../../store/stores";
 import { terminalStatusValues } from "./lib/issueFilterSnapshot";
-import type { IssueFilterField, IssueDateField, IssueListFilterPayload } from "../../types/issueListFilters";
+import type {
+  IssueFilterField,
+  IssueDateField,
+  IssueListFilterPayload,
+} from "../../types/issueListFilters";
 
 const FILTER_FIELD_BY_COLUMN: Partial<Record<string, IssueFilterField>> = {
   work: "type",
@@ -74,7 +76,6 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
     props.currentUserProfile || props.user
   );
   const {
-    projectRole,
     tasks = [],
     projectMembers = [],
     masterData = [],
@@ -98,16 +99,11 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
     issueListMeta,
   } = props;
 
-  const isProjectMember = projectRole?.toLowerCase() === "member";
-  const canReorderByRole =
-    (userRole === "admin" || userRole === "head" || userRole === "manager") && !isProjectMember;
-
   const {
     displayRoots,
     strictColumnResults,
     handleToggleSelectAll,
     handleToggleSelectOne,
-    dateRanges,
     setDateRange,
     setFilterValues,
     setOverdue,
@@ -121,6 +117,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
     itemsPerPage,
     setItemsPerPage,
     expandedTasks,
+    setExpandedTasks,
     selectedTaskIds,
     setSelectedTaskIds,
     issueTableColumns,
@@ -143,7 +140,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
     handleReorderColumns,
   } = useIssueList({ ...props, updateTaskField });
 
-  const canReorder = canReorderByRole && !strictColumnResults;
+  const canReorder = Boolean(selectedProject?.id) && !strictColumnResults;
   const useServerPaging = Boolean(issueListMeta);
   const effectiveListPage = useServerPaging ? serverListPage || 1 : listPage;
   const effectiveSetListPage = useServerPaging
@@ -215,7 +212,13 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
     if (!setServerListFilters) return;
     setServerListFilters(strictColumnResults ? filterPayload : undefined);
     setServerListPage?.(1);
-  }, [setServerListFilters, setServerListPage, currentFilterSnapshot, props.masterData, strictColumnResults]);
+  }, [
+    setServerListFilters,
+    setServerListPage,
+    currentFilterSnapshot,
+    props.masterData,
+    strictColumnResults,
+  ]);
 
   // #689 butir (d) — empat sebab daftar ini kosong harus bisa dibedakan, jadi
   // keempatnya dibaca dari pipa yang sebenarnya: total menurut server → baris
@@ -281,45 +284,6 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
     setQuickCreateTitle("");
   };
 
-  const handleDragEnd = async (result: DropResult) => {
-    if (!result.destination || strictColumnResults) return;
-    if (result.destination.index === result.source.index) return;
-
-    // #689 — indeks dari perpustakaan seret-dan-lepas itu relatif terhadap apa
-    // yang TAMPIL, sedangkan payload harus memotong array yang sama. Dulu kedua
-    // hal ini dicampur (offset halaman dipakai memotong `displayRoots` yang saat
-    // paging server sudah satu halaman), jadi halaman dua menghasilkan id
-    // `undefined` dan TypeError mentah sampai ke pengguna. Sekarang: kalau tidak
-    // sah, berhenti — mengirim apa pun di sini berarti menulis urutan yang tidak
-    // pernah diminta pengguna.
-    const orderedIds = susunUrutanAkar({
-      daftar: displayRoots,
-      memakaiServerPaging: useServerPaging,
-      halaman: effectiveListPage,
-      perHalaman: effectiveItemsPerPage,
-      sumber: result.source.index,
-      tujuan: result.destination.index,
-    });
-    if (!orderedIds) return;
-
-    const toastId = toast.loading(t("toast.reorderingBacklog"));
-    try {
-      const response = await reorderTasks(selectedProject.id, orderedIds);
-
-      if (response.status === "success") {
-        toast.success(t("toast.backlogPrioritized"), { id: toastId });
-      } else {
-        throw new Error(response.message || "Failed to reorder");
-      }
-    } catch (err: any) {
-      console.error("Failed to reorder tasks:", err);
-      // #689 — `err.message` pernah tampil utuh di toast (pesan internal React:
-      // "Cannot read properties of undefined"). Detailnya sudah ada di konsol;
-      // yang dilihat pengguna hanya kegagalan yang bisa ia ulangi.
-      toast.error(t("toast.reorderGagal"), { id: toastId });
-    }
-  };
-
   const hasActiveFilters = strictColumnResults || Boolean(currentFilterSnapshot.search.trim());
 
   const filterableColumns = issueTableColumns.filter(
@@ -341,9 +305,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
         onValuesChange={field ? (values) => setFilterValues(field, values) : undefined}
         dateField={dateField}
         dateRange={dateField ? currentFilterSnapshot.dateRanges[dateField] : undefined}
-        onDateRangeChange={
-          dateField ? (from, to) => setDateRange(dateField, from, to) : undefined
-        }
+        onDateRangeChange={dateField ? (from, to) => setDateRange(dateField, from, to) : undefined}
         overdue={dateField === "dueDate" && currentFilterSnapshot.overdue}
         onOverdueChange={dateField === "dueDate" ? setOverdue : undefined}
         masterData={mArr}
@@ -354,328 +316,315 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
   };
 
   return (
-    <ListPageShell
-      className="h-full"
-      header={
-        <PageHeader
-          title={t("sidebar.issueList")}
-          actions={<TugasScopeToggle value={lingkup} onChange={setLingkup} />}
-        />
+    <IssueMoves
+      key={selectedProject?.id}
+      projectId={selectedProject?.id}
+      tasks={rawTasks}
+      master={mArr}
+      refresh={cobaMuatUlang}
+      expand={(id) =>
+        setExpandedTasks((previous) => (previous.has(id) ? previous : new Set(previous).add(id)))
       }
     >
-      <div className={cn(styles.container, "rounded-none border-0 shadow-none flex-auto min-h-0")}>
-        <IssueHeaderFiltersToolbar
-          search={issueSearch}
-          setSearch={setIssueSearch}
-          projectId={selectedProject?.id}
-          snapshot={currentFilterSnapshot}
-          onApplySavedFilter={applyFilterSnapshot}
-          hasActiveFilters={hasActiveFilters}
-          clearAll={clearAllFilters}
-          openColumnSettings={() => setIsConfigureColumnsOpen(true)}
-        />
-        <div className="flex sm:hidden items-center gap-2 overflow-x-auto border-b border-border-faint py-1">
-          {filterableColumns.map((column) => (
-            <div
-              key={column.id}
-              className="flex shrink-0 items-center gap-1 rounded border border-border-faint bg-surface px-2 py-1"
-            >
-              <span className="text-[11px] text-content-secondary">{t(column.label)}</span>
-              {renderColumnFilter(column)}
-            </div>
-          ))}
-        </div>
+      <ListPageShell
+        className="h-full"
+        header={
+          <PageHeader
+            title={t("sidebar.issueList")}
+            actions={<TugasScopeToggle value={lingkup} onChange={setLingkup} />}
+          />
+        }
+      >
+        <div
+          className={cn(styles.container, "rounded-none border-0 shadow-none flex-auto min-h-0")}
+        >
+          <IssueHeaderFiltersToolbar
+            search={issueSearch}
+            setSearch={setIssueSearch}
+            projectId={selectedProject?.id}
+            snapshot={currentFilterSnapshot}
+            onApplySavedFilter={applyFilterSnapshot}
+            hasActiveFilters={hasActiveFilters}
+            clearAll={clearAllFilters}
+            openColumnSettings={() => setIsConfigureColumnsOpen(true)}
+          />
+          <div className="flex sm:hidden items-center gap-2 overflow-x-auto border-b border-border-faint py-1">
+            {filterableColumns.map((column) => (
+              <div
+                key={column.id}
+                className="flex shrink-0 items-center gap-1 rounded border border-border-faint bg-surface px-2 py-1"
+              >
+                <span className="text-[11px] text-content-secondary">{t(column.label)}</span>
+                {renderColumnFilter(column)}
+              </div>
+            ))}
+          </div>
 
-        {/* #689 butir (d) — permintaan yang sedang jalan atau yang gagal harus
+          {/* #689 butir (d) — permintaan yang sedang jalan atau yang gagal harus
             kelihatan. Sebelum ini `fetchTasks` menelan galatnya (`catch` isi
             `console` saja), jadi halaman yang gagal dimuat tetap menampilkan
             baris respons sebelumnya seolah-olah itu data baru. */}
-        {muatDaftarIsu === "galat" ? (
-          <div
-            role="alert"
-            data-testid="isu-galat-muat"
-            className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 mb-2 rounded-md border border-border-panel-divider bg-surface-sunken"
-          >
-            <div>
-              <p className="text-xs font-medium text-content-strong">
-                {t("issues.loadFailedTitle")}
-              </p>
-              <p className="text-[11px] text-content-subtle">{t("issues.loadFailedHint")}</p>
-            </div>
-            <button
-              type="button"
-              data-testid="isu-coba-lgi"
-              onClick={cobaMuatUlang}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border-panel-divider bg-surface text-xs font-medium text-content-strong hover:bg-surface-muted cursor-pointer"
+          {muatDaftarIsu === "galat" ? (
+            <div
+              role="alert"
+              data-testid="isu-galat-muat"
+              className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 mb-2 rounded-md border border-border-panel-divider bg-surface-sunken"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              {t("issues.retry")}
-            </button>
-          </div>
-        ) : muatDaftarIsu === "memuat" ? (
-          <p data-testid="isu-memuat" className="py-2 mb-2 text-[11px] text-content-subtle">
-            {t("issues.refreshPending")}
-          </p>
-        ) : null}
-
-        {/* Mobile View: Card List (< 640px) */}
-        <IssueMobileCardView
-          tasks={pageRoots}
-          kunciKosong={pesanKosong}
-          masterData={mArr}
-          projectMembers={projectMembers}
-          sprints={sprints}
-          isUserReporter={isUserReporter}
-          canDeleteIssue={canDeleteIssue}
-          canEditIssue={canEditIssue}
-          canManageIssue={canManageIssue}
-          deleteTask={deleteTask}
-          setSelectedTaskForDetail={setSelectedTaskForDetail}
-          setIsTaskDetailModalOpen={setIsTaskDetailModalOpen}
-          updateTaskField={updateTaskField}
-          selectedTaskIds={selectedTaskIds}
-          handleToggleSelectOne={handleToggleSelectOne}
-        />
-
-        {/* Desktop Table Content Area (>= 640px) */}
-        <div className="hidden sm:flex overflow-x-auto w-full flex-auto flex-col min-h-0">
-          <div className={styles.tableWrapper}>
-            <DragDropContext onDragEnd={handleDragEnd}>
-              <div className="min-w-max flex flex-col">
-                <Droppable droppableId="backlog-droppable" type="backlog-tasks">
-                  {(providedDroppable) => (
-                    <table
-                      className={cn("data-table", styles.table, !isCompact && "table-compact")}
-                      style={{
-                        minWidth: issueTableColumns
-                          .filter((c) => c.visible)
-                          .reduce(
-                            (acc: number, c: any) => acc + (acc > 0 ? c.width || 100 : 0),
-                            100
-                          ),
-                      }}
-                      ref={providedDroppable.innerRef}
-                      {...providedDroppable.droppableProps}
-                    >
-                      <thead>
-                        <tr className={styles.tableHeader}>
-                          {canReorder && <th className="w-8 px-1 text-center bg-surface-sunken" />}
-                          <th className={cn("w-12", isCompact && "py-1")}>
-                            <div className="flex justify-center">
-                              <input
-                                type="checkbox"
-                                checked={
-                                  selectedTaskIds.size === displayRoots.length &&
-                                  displayRoots.length > 0
-                                }
-                                onChange={handleToggleSelectAll}
-                                className="w-4 h-4 rounded border-border-subtle text-primary focus:ring-primary shadow-soft transition-all cursor-pointer"
-                              />
-                            </div>
-                          </th>
-                          {issueTableColumns
-                            .filter((c: any) => c.visible)
-                            .map((col: any) => (
-                              <th
-                                key={col.id}
-                                className={cn(styles.tableHeaderCell, isCompact && "py-1")}
-                                style={{ width: col.width }}
-                              >
-                                <div className="flex items-center justify-between gap-1">
-                                  <span className="min-w-0 truncate">{t(col.label)}</span>
-                                  {renderColumnFilter(col)}
-                                </div>
-                              </th>
-                            ))}
-                          <th
-                            className={cn(
-                              "w-12 sticky right-0 bg-surface-sunken z-[30]",
-                              isCompact && "py-1"
-                            )}
-                          >
-                            <List className="w-4 h-4 text-content-subtle mx-auto" />
-                          </th>
-                        </tr>
-                      </thead>
-                      {pageRoots.length === 0 ? (
-                        <tbody className="divide-y divide-border-faint italic-rows text-xs font-normal">
-                          <tr>
-                            <td
-                              colSpan={
-                                issueTableColumns.filter((c: any) => c.visible).length +
-                                2 +
-                                (canReorder ? 1 : 0)
-                              }
-                              className="px-10 py-20 text-center"
-                            >
-                              <div className="flex flex-col items-center gap-3 opacity-40">
-                                <Search className="w-8 h-8 text-content-subtle" />
-                                {/* #689 — empat sebab layar kosong sekarang punya
-                                    nama sendiri. Yang lama cuma membedakan
-                                    "mine", jadi filter yang terlalu sempit
-                                    masih disebut "tidak ada tugas untukmu". */}
-                                <p
-                                  data-testid={`isu-kosong-${keadaan}`}
-                                  className="text-xs font-normal text-content-muted uppercase tracking-normal"
-                                >
-                                  {t(pesanKosong.judul)}
-                                </p>
-                                <p className="text-[11px] font-normal text-content-subtle normal-case max-w-md">
-                                  {t(pesanKosong.petunjuk)}
-                                </p>
-                                {lingkup === "mine" && !punyaIdentitas && (
-                                  <p className="text-[11px] font-normal text-content-subtle normal-case">
-                                    {t("filters.myTasksTanpaLogin")}
-                                  </p>
-                                )}
-                                {keadaan === "halamanLewat" && (
-                                  <button
-                                    type="button"
-                                    data-testid="isu-ke-halaman-pertama"
-                                    onClick={() => effectiveSetListPage(1)}
-                                    className="px-3 py-1.5 rounded-md border border-border-panel-divider bg-surface text-[11px] font-medium text-content-strong hover:bg-surface-muted cursor-pointer"
-                                  >
-                                    {t("issues.backToFirstPage")}
-                                  </button>
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        </tbody>
-                      ) : (
-                        <AnimatePresence mode="popLayout" initial={false}>
-                          {pageRoots.map((root: Task, index: number) => (
-                            <Draggable
-                              key={root.id ? `drag-${root.id}-${index}` : `drag-${index}`}
-                              draggableId={root.id || `drag-${index}`}
-                              index={index}
-                              isDragDisabled={!canReorder}
-                            >
-                              {(providedDraggable, snapshot) => (
-                                <tbody
-                                  ref={providedDraggable.innerRef}
-                                  {...providedDraggable.draggableProps}
-                                  className={cn(
-                                    "divide-y divide-border-faint italic-rows text-xs font-normal",
-                                    snapshot.isDragging &&
-                                      "bg-surface-muted/50 shadow-soft border border-primary/30"
-                                  )}
-                                  style={providedDraggable.draggableProps.style}
-                                >
-                                  <IssueTableRow
-                                    task={root}
-                                    depth={0}
-                                    dragHandleProps={providedDraggable.dragHandleProps}
-                                    canReorder={canReorder}
-                                    isCompact={isCompact}
-                                    isSelected={selectedTaskIds.has(root.id)}
-                                    handleToggleSelectOne={handleToggleSelectOne}
-                                    issueTableColumns={issueTableColumns}
-                                    expandedTasks={expandedTasks}
-                                    toggleTaskExpansion={toggleTaskExpansion}
-                                    inlineAddingTaskId={inlineAddingTaskId}
-                                    setInlineAddingTaskId={setInlineAddingTaskId}
-                                    inlineTitleMap={inlineTitleMap}
-                                    setInlineTitleMap={setInlineTitleMap}
-                                    isInlineTypeOpen={isInlineTypeOpen}
-                                    setIsInlineTypeOpen={setIsInlineTypeOpen}
-                                    inlineAddPriority={inlineAddPriority}
-                                    setInlineAddPriority={setInlineAddPriority}
-                                    inlineAddAssigneeId={inlineAddAssigneeId}
-                                    setInlineAddAssigneeId={setInlineAddAssigneeId}
-                                    isCreating={isCreating}
-                                    createSubtask={createSubtask}
-                                    tasks={strictColumnResults ? [] : rawTasks}
-                                    masterData={mArr}
-                                    projectMembers={projectMembers}
-                                    sprints={sprints}
-                                    isUserReporter={isUserReporter}
-                                    canDeleteIssue={canDeleteIssue}
-                                    canEditIssue={canEditIssue}
-                                    canManageIssue={canManageIssue}
-                                    canChangeReporter={canChangeReporter}
-                                    deleteTask={deleteTask}
-                                    setSelectedTaskForDetail={setSelectedTaskForDetail}
-                                    setIsTaskDetailModalOpen={setIsTaskDetailModalOpen}
-                                    setCurrentView={setCurrentView}
-                                    updateTaskField={updateTaskField}
-                                    activeContextMenuTaskId={activeContextMenuTaskId}
-                                    setActiveContextMenuTaskId={setActiveContextMenuTaskId}
-                                    filterSnapshot={currentFilterSnapshot}
-                                    skipClientFiltering={useServerPaging && !currentFilterSnapshot.search.trim()}
-                                  />
-                                </tbody>
-                              )}
-                            </Draggable>
-                          ))}
-                        </AnimatePresence>
-                      )}
-
-                      {providedDroppable.placeholder}
-                    </table>
-                  )}
-                </Droppable>
+              <div>
+                <p className="text-xs font-medium text-content-strong">
+                  {t("issues.loadFailedTitle")}
+                </p>
+                <p className="text-[11px] text-content-subtle">{t("issues.loadFailedHint")}</p>
               </div>
-            </DragDropContext>
-          </div>
-        </div>
+              <button
+                type="button"
+                data-testid="isu-coba-lgi"
+                onClick={cobaMuatUlang}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border-panel-divider bg-surface text-xs font-medium text-content-strong hover:bg-surface-muted cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                {t("issues.retry")}
+              </button>
+            </div>
+          ) : muatDaftarIsu === "memuat" ? (
+            <p data-testid="isu-memuat" className="py-2 mb-2 text-[11px] text-content-subtle">
+              {t("issues.refreshPending")}
+            </p>
+          ) : null}
 
-        {/* #689 — kolom tambah cepat hanya untuk yang berhak membuat. Penjaga
-            `canCreateIssue` sudah dihitung di :176 tetapi sebelumnya cuma dipakai
-            aksi mobile, jadi pengguna tanpa hak tetap melihat baris ini dan baru
-            tahu ia ditolak setelah server membalas galat. */}
-        {canCreateIssue && (
-          <IssueQuickCreateBar
-            quickCreateTitle={quickCreateTitle}
-            setQuickCreateTitle={setQuickCreateTitle}
-            createGlobalIssue={createGlobalIssue}
-            isCreating={isCreating}
-            inlineAddType={inlineAddType}
-            setInlineAddType={setInlineAddType}
-            isInlineTypeOpen={isInlineTypeOpen}
-            setIsInlineTypeOpen={setIsInlineTypeOpen}
-            inlineAddPriority={inlineAddPriority}
-            setInlineAddPriority={setInlineAddPriority}
-            inlineAddAssigneeId={inlineAddAssigneeId}
-            setInlineAddAssigneeId={setInlineAddAssigneeId}
-            inlineAddSprintId={inlineAddSprintId}
-            setInlineAddSprintId={setInlineAddSprintId}
+          {/* Mobile View: Card List (< 640px) */}
+          <IssueMobileCardView
+            tasks={pageRoots}
+            tree={hasActiveFilters ? undefined : rawTasks}
+            kunciKosong={pesanKosong}
             masterData={mArr}
             projectMembers={projectMembers}
             sprints={sprints}
+            isUserReporter={isUserReporter}
+            canDeleteIssue={canDeleteIssue}
+            canEditIssue={canEditIssue}
+            canManageIssue={canManageIssue}
+            deleteTask={deleteTask}
+            setSelectedTaskForDetail={setSelectedTaskForDetail}
+            setIsTaskDetailModalOpen={setIsTaskDetailModalOpen}
+            updateTaskField={updateTaskField}
+            selectedTaskIds={selectedTaskIds}
+            handleToggleSelectOne={handleToggleSelectOne}
           />
-        )}
 
-        {/* Pagination & Bulk Action Bar */}
-        <IssueBulkActionsBar
-          displayRoots={displayRoots}
-          listPage={effectiveListPage}
-          setListPage={effectiveSetListPage}
-          itemsPerPage={effectiveItemsPerPage}
-          setItemsPerPage={setItemsPerPage}
-          selectedTaskIds={selectedTaskIds}
-          setSelectedTaskIds={setSelectedTaskIds}
-          tasks={rawTasks}
-          masterData={mArr}
-          projectMembers={projectMembers}
-          sprints={sprints}
-          updateTaskField={updateTaskField}
-          deleteTask={deleteTask}
-          bulkDeleteTasks={bulkDeleteTasks}
-          canDeleteIssue={canDeleteIssue}
-          totalRoots={issueListMeta?.total}
-          serverPaged={useServerPaging}
-        />
+          {/* Desktop Table Content Area (>= 640px) */}
+          <div className="hidden sm:flex overflow-x-auto w-full flex-auto flex-col min-h-0">
+            <div className={styles.tableWrapper} data-issue-scroll="">
+              <div className="min-w-max flex flex-col">
+                <table
+                  className={cn("data-table", styles.table, !isCompact && "table-compact")}
+                  style={{
+                    minWidth: issueTableColumns
+                      .filter((c) => c.visible)
+                      .reduce((acc: number, c: any) => acc + (acc > 0 ? c.width || 100 : 0), 100),
+                  }}
+                >
+                  <thead>
+                    <tr className={styles.tableHeader}>
+                      {canReorder && <th className="w-8 px-1 text-center bg-surface-sunken" />}
+                      <th className={cn("w-12", isCompact && "py-1")}>
+                        <div className="flex justify-center">
+                          <input
+                            type="checkbox"
+                            checked={
+                              selectedTaskIds.size === displayRoots.length &&
+                              displayRoots.length > 0
+                            }
+                            onChange={handleToggleSelectAll}
+                            className="w-4 h-4 rounded border-border-subtle text-primary focus:ring-primary shadow-soft transition-all cursor-pointer"
+                          />
+                        </div>
+                      </th>
+                      {issueTableColumns
+                        .filter((c: any) => c.visible)
+                        .map((col: any) => (
+                          <th
+                            key={col.id}
+                            className={cn(styles.tableHeaderCell, isCompact && "py-1")}
+                            style={{ width: col.width }}
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="min-w-0 truncate">{t(col.label)}</span>
+                              {renderColumnFilter(col)}
+                            </div>
+                          </th>
+                        ))}
+                      <th
+                        className={cn(
+                          "w-12 sticky right-0 bg-surface-sunken z-[30]",
+                          isCompact && "py-1"
+                        )}
+                      >
+                        <List className="w-4 h-4 text-content-subtle mx-auto" />
+                      </th>
+                    </tr>
+                  </thead>
+                  {pageRoots.length === 0 ? (
+                    <tbody className="divide-y divide-border-faint italic-rows text-xs font-normal">
+                      <tr>
+                        <td
+                          colSpan={
+                            issueTableColumns.filter((c: any) => c.visible).length +
+                            2 +
+                            (canReorder ? 1 : 0)
+                          }
+                          className="px-10 py-20 text-center"
+                        >
+                          <div className="flex flex-col items-center gap-3 opacity-40">
+                            <Search className="w-8 h-8 text-content-subtle" />
+                            {/* #689 — empat sebab layar kosong sekarang punya
+                                    nama sendiri. Yang lama cuma membedakan
+                                    "mine", jadi filter yang terlalu sempit
+                                    masih disebut "tidak ada tugas untukmu". */}
+                            <p
+                              data-testid={`isu-kosong-${keadaan}`}
+                              className="text-xs font-normal text-content-muted uppercase tracking-normal"
+                            >
+                              {t(pesanKosong.judul)}
+                            </p>
+                            <p className="text-[11px] font-normal text-content-subtle normal-case max-w-md">
+                              {t(pesanKosong.petunjuk)}
+                            </p>
+                            {lingkup === "mine" && !punyaIdentitas && (
+                              <p className="text-[11px] font-normal text-content-subtle normal-case">
+                                {t("filters.myTasksTanpaLogin")}
+                              </p>
+                            )}
+                            {keadaan === "halamanLewat" && (
+                              <button
+                                type="button"
+                                data-testid="isu-ke-halaman-pertama"
+                                onClick={() => effectiveSetListPage(1)}
+                                className="px-3 py-1.5 rounded-md border border-border-panel-divider bg-surface text-[11px] font-medium text-content-strong hover:bg-surface-muted cursor-pointer"
+                              >
+                                {t("issues.backToFirstPage")}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  ) : (
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      {pageRoots.map((root: Task) => (
+                        <tbody
+                          key={root.id}
+                          className="divide-y divide-border-faint italic-rows text-xs font-normal"
+                        >
+                          <IssueTableRow
+                            task={root}
+                            depth={0}
+                            canReorder={canReorder}
+                            isCompact={isCompact}
+                            isSelected={selectedTaskIds.has(root.id)}
+                            handleToggleSelectOne={handleToggleSelectOne}
+                            issueTableColumns={issueTableColumns}
+                            expandedTasks={expandedTasks}
+                            toggleTaskExpansion={toggleTaskExpansion}
+                            inlineAddingTaskId={inlineAddingTaskId}
+                            setInlineAddingTaskId={setInlineAddingTaskId}
+                            inlineTitleMap={inlineTitleMap}
+                            setInlineTitleMap={setInlineTitleMap}
+                            isInlineTypeOpen={isInlineTypeOpen}
+                            setIsInlineTypeOpen={setIsInlineTypeOpen}
+                            inlineAddPriority={inlineAddPriority}
+                            setInlineAddPriority={setInlineAddPriority}
+                            inlineAddAssigneeId={inlineAddAssigneeId}
+                            setInlineAddAssigneeId={setInlineAddAssigneeId}
+                            isCreating={isCreating}
+                            createSubtask={createSubtask}
+                            tasks={strictColumnResults ? [] : rawTasks}
+                            masterData={mArr}
+                            projectMembers={projectMembers}
+                            sprints={sprints}
+                            isUserReporter={isUserReporter}
+                            canDeleteIssue={canDeleteIssue}
+                            canEditIssue={canEditIssue}
+                            canManageIssue={canManageIssue}
+                            canChangeReporter={canChangeReporter}
+                            deleteTask={deleteTask}
+                            setSelectedTaskForDetail={setSelectedTaskForDetail}
+                            setIsTaskDetailModalOpen={setIsTaskDetailModalOpen}
+                            setCurrentView={setCurrentView}
+                            updateTaskField={updateTaskField}
+                            activeContextMenuTaskId={activeContextMenuTaskId}
+                            setActiveContextMenuTaskId={setActiveContextMenuTaskId}
+                            filterSnapshot={currentFilterSnapshot}
+                            skipClientFiltering={
+                              useServerPaging && !currentFilterSnapshot.search.trim()
+                            }
+                          />
+                        </tbody>
+                      ))}
+                    </AnimatePresence>
+                  )}
+                </table>
+              </div>
+            </div>
+          </div>
 
-        <ConfigureColumnsModal
-          isOpen={isConfigureColumnsOpen}
-          onClose={() => setIsConfigureColumnsOpen(false)}
-          issueTableColumns={issueTableColumns}
-          setIssueTableColumns={setIssueTableColumns}
-          handleReorderColumns={handleReorderColumns}
-        />
-      </div>
-    </ListPageShell>
+          {/* #689 — kolom tambah cepat hanya untuk yang berhak membuat. Penjaga
+            `canCreateIssue` sudah dihitung di :176 tetapi sebelumnya cuma dipakai
+            aksi mobile, jadi pengguna tanpa hak tetap melihat baris ini dan baru
+            tahu ia ditolak setelah server membalas galat. */}
+          {canCreateIssue && (
+            <IssueQuickCreateBar
+              quickCreateTitle={quickCreateTitle}
+              setQuickCreateTitle={setQuickCreateTitle}
+              createGlobalIssue={createGlobalIssue}
+              isCreating={isCreating}
+              inlineAddType={inlineAddType}
+              setInlineAddType={setInlineAddType}
+              isInlineTypeOpen={isInlineTypeOpen}
+              setIsInlineTypeOpen={setIsInlineTypeOpen}
+              inlineAddPriority={inlineAddPriority}
+              setInlineAddPriority={setInlineAddPriority}
+              inlineAddAssigneeId={inlineAddAssigneeId}
+              setInlineAddAssigneeId={setInlineAddAssigneeId}
+              inlineAddSprintId={inlineAddSprintId}
+              setInlineAddSprintId={setInlineAddSprintId}
+              masterData={mArr}
+              projectMembers={projectMembers}
+              sprints={sprints}
+            />
+          )}
+
+          {/* Pagination & Bulk Action Bar */}
+          <IssueBulkActionsBar
+            displayRoots={displayRoots}
+            listPage={effectiveListPage}
+            setListPage={effectiveSetListPage}
+            itemsPerPage={effectiveItemsPerPage}
+            setItemsPerPage={setItemsPerPage}
+            selectedTaskIds={selectedTaskIds}
+            setSelectedTaskIds={setSelectedTaskIds}
+            tasks={rawTasks}
+            masterData={mArr}
+            projectMembers={projectMembers}
+            sprints={sprints}
+            updateTaskField={updateTaskField}
+            deleteTask={deleteTask}
+            bulkDeleteTasks={bulkDeleteTasks}
+            canDeleteIssue={canDeleteIssue}
+            totalRoots={issueListMeta?.total}
+            serverPaged={useServerPaging}
+          />
+
+          <ConfigureColumnsModal
+            isOpen={isConfigureColumnsOpen}
+            onClose={() => setIsConfigureColumnsOpen(false)}
+            issueTableColumns={issueTableColumns}
+            setIssueTableColumns={setIssueTableColumns}
+            handleReorderColumns={handleReorderColumns}
+          />
+        </div>
+      </ListPageShell>
+    </IssueMoves>
   );
 };
 

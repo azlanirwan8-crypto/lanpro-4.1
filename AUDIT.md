@@ -623,7 +623,7 @@ bercampur membuat pertanyaan paling sering — _apa yang belum?_ — hanya bisa
 dijawab dengan membaca seluruhnya. Urutan bagiannya disengaja: **yang belum
 dikerjakan lebih dulu**, sebab itu yang dicari saat membuka dokumen ini.
 
-### 1.1 BELUM SELESAI — 218 item
+### 1.1 BELUM SELESAI — 219 item
 
 Catatan #617: area genggam ujung garis tetap 24 piksel layar, toleransi sasaran 8 piksel, Delete memprioritaskan garis terpilih, dan gerak pan digabung per frame. Enam suite terkait lulus (44 tes). Perbandingan interaksi langsung dengan draw.io pada perangkat fisik belum terverifikasi.
 
@@ -2197,6 +2197,8 @@ Tindak lanjut permintaan pemilik proyek 12 Nov 2026: "review di menu flowchart s
 | 915 | 🟠 | Sedang | `JALAN` | Add dan Edit membuka semua kriteria sekaligus dan pengguna melaporkan gagal simpan. | Satu editor per baris. Pertahankan data lama, gambar dan proteksi konflik. | 34 tes terarah lulus. Edge profil bersih dengan simulasi 7 baris: Add satu kolom, gagal simpan tetap menyimpan draf, coba ulang, edit baris 3, baris 8 tetap utuh. Detail hanya boleh menggantikan baris terfilter jika proyek dan ID cocok. Doctor dari akar, lint, build, audit papan/warna/tema lulus. Suite penuh 3713 lulus, 1 dilewati, 6 kegagalan lama (#891, #150, #135, #602). Penyebab galat pengguna dan simpan di produksi belum terverifikasi. | Pemilik menyetujui push jika tidak ada kegagalan baru. | F3 | Tidak |
 
 | 916 | 🟡 | Kecil | `JALAN` | Roadmap belum menampilkan PIC dan kontrol anak berbeda dengan Issue List. | Opsi A disetujui 21 Des 2026. Kolom avatar setelah hierarki dan tombol jumlah anak seperti #906. | Edge profil bersih, data contoh, tema terang dan gelap. Panel 390, 768, 900 dan 1366 px diperiksa. Pada 768 px lebar tabel disesuaikan agar nama anak terbaca. Judul halaman masih bertumpuk dengan toolbar pada 768 px. Login pemilik belum terverifikasi. Doctor di akar, lint, build dan audit papan/warna/tema lulus. Uji ulang 7 suite Timeline lulus. Suite penuh 3714 lulus, 1 dilewati, 6 gagal. Keenam tes yang sama juga gagal di salinan bersih origin/main e661cdb13 (#891, #150, #135, #602). Sepuluh audit hook lulus. Pemilik menyetujui push ke main dengan enam kegagalan lama tersebut. | Tanpa perubahan assignment. | F3 | Tidak |
+
+| 917 | 🟠 | Sedang | `JALAN` | Pengelompokan Issue List lintas induk dalam satu proyek. | Opsi B disetujui. Seret sebelum, sesudah atau ke dalam, menu pindah dan urungkan. Epic tetap di akar. | Edge profil bersih dengan API simulasi: drag Checkout ke Dashboard, buka otomatis, Undo, dan pindah ke Reporting dari menu HP tema gelap. Doctor di akar, lint dan build lulus. Suite penuh 3734 lulus, 1 dilewati, 7 gagal. Setelah koreksi penjaga PUT dan daftar HP, uji ulang 9 suite mencatat 43 lulus termasuk 19 tes #917 dan 6 gagal identik dengan main 6087a9252 (#891, #150, #135, #602). Penyimpanan PostgreSQL sesudah login belum terverifikasi. | Pertahankan tipe, sprint, anak, hak akses dan riwayat. | F3 | Tidak |
 
 ### 1.2 SUDAH SELESAI — 691 item
 

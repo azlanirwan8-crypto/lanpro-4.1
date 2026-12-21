@@ -1,7 +1,8 @@
+import { MoveHandle } from "./IssueMove";
 import { useTranslation } from "react-i18next";
 import React from "react";
 import { motion, AnimatePresence } from "motion/react";
-import { ListTree, Plus, MoreVertical, Trash, ShieldAlert, LayoutGrid, Eye, X } from "lucide-react";
+import { ListTree, Plus, MoreVertical, Trash, ShieldAlert, Eye, X } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { cn, ensureDate } from "../../../../lib/utils";
 import {
@@ -22,7 +23,6 @@ import type { IssueFilterSnapshot } from "../../lib/issueFilterSnapshot";
 interface IssueTableRowProps {
   task: Task;
   depth?: number;
-  dragHandleProps?: any;
   canReorder: boolean;
   isCompact: boolean;
   isSelected: boolean;
@@ -83,7 +83,6 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
   const {
     task,
     depth = 0,
-    dragHandleProps,
     canReorder,
     isCompact,
     isSelected,
@@ -218,6 +217,7 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
         geser 6px selama 120 ms, sama persis rasanya dengan animate-dropdown.
       */}
       <motion.tr
+        data-issue-id={task.id}
         initial={{ opacity: 0, y: -6 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: -6 }}
@@ -227,6 +227,7 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
         }}
         className={cn(
           styles.tableRow,
+          "data-[drop=inside]:[&>td]:bg-primary/10 data-[drop=before]:[&>td]:border-t-2 data-[drop=before]:[&>td]:border-t-primary data-[drop=after]:[&>td]:border-b-2 data-[drop=after]:[&>td]:border-b-primary",
           // #699 butir-A — latar hover hanya satu sumber, yaitu
           // `styles.tableRow`. Di sini dulu ada `hover:bg-primary-surface/5`
           // KEDUA: `cn()` di repo ini hanyalah gabung spasi
@@ -239,14 +240,11 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
       >
         {canReorder && (
           <td className="w-8 px-1 text-center border-r border-border-faint/50 bg-surface">
-            {depth === 0 && dragHandleProps ? (
-              <div
-                {...dragHandleProps}
-                className="cursor-grab active:cursor-grabbing text-content-subtle hover:text-content-secondary flex justify-center py-1 outline-none"
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
+            {isEditable && (
+              <div className="opacity-50 hover:opacity-100 group-hover:opacity-100 focus-within:opacity-100">
+                <MoveHandle task={task} />
               </div>
-            ) : null}
+            )}
           </td>
         )}
         <td className={cn("w-12 border-r border-border-faint/50", isCompact && "py-0.5")}>
@@ -721,6 +719,9 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
                       <Eye className="w-3.5 h-3.5 text-content-subtle" />
                       <span>{t("issueRow.viewDetails")}</span>
                     </button>
+                    {isEditable && (
+                      <MoveHandle task={task} onChoose={() => setActiveContextMenuTaskId(null)} />
+                    )}
                     {canDelete && (
                       <button
                         onClick={(e) => {
@@ -776,7 +777,6 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
               task={s}
               depth={depth + 1}
               isSelected={props.isSelected}
-              dragHandleProps={undefined}
             />
           ))}
       </AnimatePresence>
