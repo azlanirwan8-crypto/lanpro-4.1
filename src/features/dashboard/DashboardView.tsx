@@ -16,7 +16,6 @@ import {
   Minus,
   AlertTriangle,
   ShieldAlert,
-  Target,
   RefreshCw,
 } from "lucide-react";
 import {
@@ -67,6 +66,7 @@ import {
   updateCoveragePicSelection,
 } from "./lib/filterCoveragePic";
 import type { CoveragePicCard, CoveragePicSelection } from "./lib/filterCoveragePic";
+import { MiniRoadmap } from "./components/MiniRoadmap";
 import { SprintDurationCard } from "./components/SprintDurationCard";
 import { CoverageChart } from "./components/CoverageChart";
 import { summarizeCoverage } from "./lib/summarizeCoverage";
@@ -650,46 +650,6 @@ export function DashboardView(props: DashboardViewProps) {
       color: warnaDariMaster(props.masterData, "status", name),
     }));
   }, [tasks, props.masterData, statusPic]);
-
-  const epicsList = useMemo(() => {
-    const epicTasks = tasks.filter(
-      (t) => t.type?.toLowerCase() === "epic" || t.category?.toLowerCase() === "epic"
-    );
-    return epicTasks.map((epic) => {
-      const epicIdStr = String(epic.id || "").toLowerCase();
-      const epicKeyStr = String(epic.key || "").toLowerCase();
-      const childTasks = tasks.filter((t) => {
-        const pId = String(t.parentId || "").toLowerCase();
-        const eId = String((t as any).epicId || "").toLowerCase();
-        const lId = String((t as any).linkedEpicId || "").toLowerCase();
-        return (
-          (pId && (pId === epicIdStr || pId === epicKeyStr)) ||
-          (eId && (eId === epicIdStr || eId === epicKeyStr)) ||
-          (lId && (lId === epicIdStr || lId === epicKeyStr))
-        );
-      });
-      const childTotal = childTasks.length;
-      const childCompleted = childTasks.filter(
-        (t) => t.status === "Done" || t.status === "Selesai"
-      ).length;
-      const progress =
-        childTotal === 0
-          ? epic.status === "Done" || epic.status === "Selesai"
-            ? 100
-            : 0
-          : Math.round((childCompleted / childTotal) * 100);
-      return {
-        id: epic.id,
-        key: epic.key,
-        title: epic.title,
-        status: epic.status,
-        endDate: epic.endDate,
-        childTotal,
-        childCompleted,
-        progress,
-      };
-    });
-  }, [tasks]);
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -1368,65 +1328,15 @@ export function DashboardView(props: DashboardViewProps) {
                 </div>
               </Card>
 
-              {/* Widget 4: Epic & Roadmap Delivery Status (Waterfall & Agile Milestone Tracker) */}
-              <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border-faint pb-3 gap-2">
-                  <div>
-                    <h3 className="text-xs font-normal text-content-strong uppercase tracking-normal flex items-center gap-2">
-                      <Target className="w-4 h-4 text-primary" />
-                      {t("dashboard.epicTitle")}
-                    </h3>
-                    <p className="text-[11px] text-content-subtle mt-0.5 font-medium">
-                      {t("dashboard.epicSubtitle")}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => props.setCurrentView("timeline")}
-                    className="text-xs font-medium text-primary hover:underline inline-flex items-center min-h-11 py-2"
-                  >
-                    {t("dashboard.viewRoadmap")}
-                  </button>
-                </div>
-
-                <div className="space-y-3">
-                  {epicsList.length > 0 ? (
-                    epicsList.slice(0, 4).map((epic, idx) => (
-                      <div
-                        key={idx}
-                        className="p-3 bg-surface-sunken/70 rounded-lg border border-border-divider/60 space-y-2"
-                      >
-                        <div className="flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-2 min-w-0">
-                            <span className="text-[10px] leading-none font-mono font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded border border-primary/30">
-                              {epic.key || "EPIC"}
-                            </span>
-                            <span className="font-medium text-content-strong truncate">
-                              {epic.title}
-                            </span>
-                          </div>
-                          <span className="text-[11px] font-medium text-content-muted shrink-0">
-                            {epic.childCompleted}/{epic.childTotal} {t("dashboard.childTasks")} (
-                            {epic.progress}%)
-                          </span>
-                        </div>
-                        <div className="w-full h-2 bg-surface-strong/80 rounded-full overflow-hidden">
-                          <div
-                            className={cn(
-                              "h-full rounded-full transition-all duration-500 motion-reduce:transition-none",
-                              epic.progress === 100 ? "bg-success" : "bg-primary"
-                            )}
-                            style={{ width: `${epic.progress}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="p-4 text-center bg-surface-sunken/50 rounded-lg border border-dashed border-border-divider text-xs text-content-subtle">
-                      {t("dashboard.noEpicsConfiguredYetCreate")}
-                    </div>
-                  )}
-                </div>
-              </Card>
+              <MiniRoadmap
+                key={projectId}
+                projectId={projectId}
+                tasks={tasksDalamLingkup}
+                sprintId={sprintIdTerpilih}
+                mine={lingkup === "mine"}
+                master={props.masterData ?? []}
+                onOpen={() => props.setCurrentView("timeline")}
+              />
 
               {/* Widget 6: 7-Day Activity Trend & Task Creation Rate */}
               <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
