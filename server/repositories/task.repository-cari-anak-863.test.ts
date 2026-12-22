@@ -176,3 +176,37 @@ describe("#863 pencarian Daftar Isu menemukan isu lewat judul anak", () => {
     expect(panggilan.some((p) => /WITH RECURSIVE naik/i.test(p.sql))).toBe(false);
   });
 });
+
+describe("#917 refresh hierarchy", () => {
+  it("keeps the complete parent tree on page two even with an empty filter payload", async () => {
+    const rows = [{ id: "epic" }, { id: "bug" }, { id: "subbug" }];
+    const calls = pasang({ total: [{ total: 26 }], akar: [rows[0]], tree: rows });
+    const selected = tangkapTerpilih();
+    const result = await taskRepository.findIssueListPage(
+      "p1",
+      { ...pagination, page: 2, offset: 25 },
+      undefined,
+      undefined,
+      {
+        filters: { status: [] },
+        dateRanges: { startDate: { from: "", to: "" } },
+        overdue: false,
+        terminalStatuses: ["complete"],
+      }
+    );
+    expect(result.total).toBe(26);
+    expect(selected.ids).toEqual(new Set(["epic", "bug", "subbug"]));
+    const page = calls.find((c) => c.sql.includes("LIMIT"))!;
+    expect(page.sql).toContain("parentId IS NULL");
+    expect(page.params.slice(-2)).toEqual([25, 25]);
+  });
+  it("still filters individual rows with an active column filter", async () => {
+    const calls = pasang({ total: [{ total: 1 }], akar: [{ id: "subbug" }] });
+    const selected = tangkapTerpilih();
+    await taskRepository.findIssueListPage("p1", pagination, undefined, undefined, {
+      filters: { type: ["bug"] },
+    });
+    expect(selected.ids).toEqual(new Set(["subbug"]));
+    expect(calls.some((c) => c.sql.includes("parentId IS NULL"))).toBe(false);
+  });
+});

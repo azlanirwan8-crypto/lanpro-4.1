@@ -44,7 +44,7 @@ export function MoveHandle({
   return (
     <button
       type="button"
-      title={label}
+      title={mobile || onChoose ? label : t("issueMove.hint")}
       aria-label={label}
       disabled={context.busy}
       draggable={!onChoose && !mobile && !context.busy}
@@ -69,16 +69,12 @@ export function MoveHandle({
       ) : mobile ? (
         <MoveRight className="size-4" />
       ) : (
-        <GripVertical className="size-4" />
+        <GripVertical className="size-[17px]" />
       )}
     </button>
   );
 }
 
-function dropPosition(y: number, top: number, height: number): Position {
-  const ratio = (y - top) / height;
-  return ratio < 0.25 ? "before" : ratio > 0.75 ? "after" : "inside";
-}
 function validTarget(
   source: Target,
   target: Target,
@@ -107,6 +103,7 @@ export function IssueMoves({ projectId, tasks, master, expand, refresh, children
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const drag = useRef<Task | null>(null);
+  const startX = useRef(0);
   const row = useRef<HTMLElement | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const frame = useRef<number | undefined>(undefined);
@@ -221,6 +218,7 @@ export function IssueMoves({ projectId, tasks, master, expand, refresh, children
       return;
     }
     drag.current = task;
+    startX.current = event.clientX || 0;
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", task.key || task.title);
     const tr = event.currentTarget.closest("tr");
@@ -232,7 +230,14 @@ export function IssueMoves({ projectId, tasks, master, expand, refresh, children
     const task = drag.current;
     if (!tr || !target || !task) return null;
     const rect = tr.getBoundingClientRect();
-    const where = dropPosition(event.clientY, rect.top, rect.height);
+    // Straight up/down can only reorder siblings. Drag right from the grip to nest.
+    const nest = !epic(task) && event.clientX - startX.current >= 72;
+    if (!nest && (task.parentId || null) !== (target.parentId || null)) return null;
+    const where: Position = nest
+      ? "inside"
+      : event.clientY < rect.top + rect.height / 2
+        ? "before"
+        : "after";
     return validTarget(task, target, where, local, epic(task)) ? { tr, target, task, where } : null;
   }
   function over(event: React.DragEvent<HTMLDivElement>, box: HTMLElement) {

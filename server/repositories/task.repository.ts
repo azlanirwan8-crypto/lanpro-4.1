@@ -10,7 +10,7 @@ import {
   issueFilterOptionValues,
   type IssueListFilterQuery,
 } from "../lib/issueListFilters";
-import type { IssueFilterField } from "../../src/types/issueListFilters";
+import { hasIssueColumnFilters, type IssueFilterField } from "../../src/types/issueListFilters";
 
 /**
  * #469 — hapus anak opsional di dalam transaksi PG.
@@ -444,18 +444,25 @@ export class TaskRepository {
     let total = 0;
     let allowedIds = new Set<string>();
     try {
-      const hasil = filters
-        ? await this.halamanFilterIssueList(
-            connection,
-            projectId,
-            pagination,
-            search,
-            filters,
-            penugasanKepada
-          )
-        : penugasanKepada === undefined
-          ? await this.halamanAkar(connection, projectId, pagination, search)
-          : await this.rantaiTugasSaya(connection, projectId, pagination, search, penugasanKepada);
+      const hasil =
+        filters && hasIssueColumnFilters(filters)
+          ? await this.halamanFilterIssueList(
+              connection,
+              projectId,
+              pagination,
+              search,
+              filters,
+              penugasanKepada
+            )
+          : penugasanKepada === undefined
+            ? await this.halamanAkar(connection, projectId, pagination, search)
+            : await this.rantaiTugasSaya(
+                connection,
+                projectId,
+                pagination,
+                search,
+                penugasanKepada
+              );
       allowedIds = hasil.allowedIds;
       total = hasil.total;
     } finally {

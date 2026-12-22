@@ -227,7 +227,7 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
         }}
         className={cn(
           styles.tableRow,
-          "data-[drop=inside]:[&>td]:bg-primary/10 data-[drop=before]:[&>td]:border-t-2 data-[drop=before]:[&>td]:border-t-primary data-[drop=after]:[&>td]:border-b-2 data-[drop=after]:[&>td]:border-b-primary",
+          "data-[drop=inside]:[&>td]:bg-primary/10 data-[drop=before]:[&>td]:inset-shadow-[0_2px_0_var(--color-primary)] data-[drop=after]:[&>td]:inset-shadow-[0_-2px_0_var(--color-primary)]",
           // #699 butir-A — latar hover hanya satu sumber, yaitu
           // `styles.tableRow`. Di sini dulu ada `hover:bg-primary-surface/5`
           // KEDUA: `cn()` di repo ini hanyalah gabung spasi
@@ -241,7 +241,7 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
         {canReorder && (
           <td className="w-8 px-1 text-center border-r border-border-faint/50 bg-surface">
             {isEditable && (
-              <div className="opacity-50 hover:opacity-100 group-hover:opacity-100 focus-within:opacity-100">
+              <div className="-mx-1 opacity-70 hover:opacity-100 group-hover:opacity-100 focus-within:opacity-100">
                 <MoveHandle task={task} />
               </div>
             )}
@@ -269,8 +269,11 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
                 content = (
                   <div
                     className="flex items-center gap-2 min-w-0"
-                    style={{ paddingLeft: `${depth * 24}px` }}
+                    style={{ position: "relative", paddingLeft: `${depth * 24}px` }}
                   >
+                    <span className="pointer-events-none absolute right-0 hidden max-w-full truncate rounded bg-surface px-2 py-1 text-[11px] font-medium text-primary shadow-xs group-data-[drop=inside]:block">
+                      {t("issueMove.nestHint")}
+                    </span>
                     {/*
                       #604 — Hapus dulu duduk di sel PALING UJUNG baris, jadi pada
                       layar sempit ia baru terlihat setelah tabel digulir ke kanan:

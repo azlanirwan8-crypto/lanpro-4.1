@@ -224,6 +224,8 @@ describe("#689 keadaan kosong Issue List", () => {
     expect(fetchTasks).toHaveBeenCalledWith(
       expect.objectContaining({ rootsOnly: true, page: 1, limit: 25 })
     );
+    // #917: retry and successful moves share the same tree refresh.
+    expect(fetchTasks.mock.calls[0][0].filters).toBeUndefined();
   });
 
   it("baris yang tampil tidak memunculkan pesan kosong sama sekali", async () => {

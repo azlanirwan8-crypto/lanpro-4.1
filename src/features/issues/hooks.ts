@@ -1,3 +1,4 @@
+import { hasIssueColumnFilters } from "../../types/issueListFilters";
 import i18n from "../../i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Task } from "../../types";
@@ -8,15 +9,11 @@ import { useAppStore } from "../../store/useAppStore";
 import { suppressTaskDataRefresh } from "../../lib/taskRefreshControl";
 import {
   DEFAULT_ISSUE_FILTER_SNAPSHOT,
-  hasIssueColumnFilters,
   loadSessionFilters,
   saveSessionFilters,
   type IssueFilterSnapshot,
 } from "./lib/issueFilterSnapshot";
-import type {
-  IssueDateField,
-  IssueFilterField,
-} from "../../types/issueListFilters";
+import type { IssueDateField, IssueFilterField } from "../../types/issueListFilters";
 import { kunciJenisIsu } from "../../lib/jenisIsu";
 import { indeksAnak, indeksId, keturunanCocok, rantaiLeluhur } from "./lib/cariKedalaman";
 import { matchesIssueFilters } from "./lib/matchesIssueFilters";
@@ -210,8 +207,8 @@ export const useIssueList = (props: IssueListViewProps) => {
       Object.values(filterSnapshot.dateRanges).some((range) => range.from || range.to) ||
       Boolean(
         filterSnapshot.legacyDateRange?.from ||
-          filterSnapshot.legacyDateRange?.to ||
-          filterSnapshot.overdue ||
+        filterSnapshot.legacyDateRange?.to ||
+        filterSnapshot.overdue ||
         currentFilterSnapshot.search.trim()
       );
     if (!props.issueListMeta || !hasFilters || strictColumnResults) return;

@@ -36,3 +36,14 @@ export type IssueListFilterPayload = {
   overdue?: boolean;
   terminalStatuses?: string[];
 };
+
+// A payload with only terminal status metadata must still page by complete trees.
+export function hasIssueColumnFilters(snapshot: IssueListFilterPayload): boolean {
+  return Boolean(
+    Object.values(snapshot.filters ?? {}).some((values) => values?.length) ||
+    Object.values(snapshot.dateRanges ?? {}).some((range) => range?.from || range?.to) ||
+    snapshot.legacyDateRange?.from ||
+    snapshot.legacyDateRange?.to ||
+    snapshot.overdue
+  );
+}

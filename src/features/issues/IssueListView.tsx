@@ -254,7 +254,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
             page: effectiveListPage,
             limit: effectiveItemsPerPage,
             search: issueSearch,
-            filters: filterPayload,
+            filters: strictColumnResults ? filterPayload : undefined,
           }
         : { rootsOnly: false }
     );
@@ -387,7 +387,11 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
               </button>
             </div>
           ) : muatDaftarIsu === "memuat" ? (
-            <p data-testid="isu-memuat" className="py-2 mb-2 text-[11px] text-content-subtle">
+            <p
+              data-testid="isu-memuat"
+              role="status"
+              className={rawTasks.length ? "sr-only" : "py-2 mb-2 text-[11px] text-content-subtle"}
+            >
               {t("issues.refreshPending")}
             </p>
           ) : null}
@@ -414,7 +418,7 @@ export const IssueListView: React.FC<IssueListViewProps> = (props) => {
 
           {/* Desktop Table Content Area (>= 640px) */}
           <div className="hidden sm:flex overflow-x-auto w-full flex-auto flex-col min-h-0">
-            <div className={styles.tableWrapper} data-issue-scroll="">
+            <div className={cn(styles.tableWrapper, "[overflow-anchor:none]")} data-issue-scroll="">
               <div className="min-w-max flex flex-col">
                 <table
                   className={cn("data-table", styles.table, !isCompact && "table-compact")}
