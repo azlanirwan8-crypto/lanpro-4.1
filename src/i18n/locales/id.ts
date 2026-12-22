@@ -3252,7 +3252,8 @@ export const id = {
       "Gunakan pintasan global ini untuk berpindah dan menjalankan tindakan umum lebih cepat.",
   },
   issueMove: {
-    hint: "Geser atas/bawah untuk mengurutkan, ke kanan untuk menjadikan anak. Klik untuk memilih tujuan.",
+    hint: "Geser atas/bawah untuk mengurutkan, kiri untuk naik satu tingkat, kanan untuk menjadikan anak. Klik untuk memilih tujuan.",
+    lift: "Naik satu tingkat",
     nestHint: "Jadikan anak di sini",
     menu: "Pindahkan…",
     children: "Pindahkan subtugas",

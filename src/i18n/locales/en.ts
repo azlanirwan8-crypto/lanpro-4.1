@@ -3223,7 +3223,8 @@ export const en = {
       "Use these global shortcuts to navigate and perform common actions more efficiently.",
   },
   issueMove: {
-    hint: "Drag up or down to reorder, right to nest. Click to choose a destination.",
+    hint: "Drag up or down to reorder, left to move up one level, right to nest. Click to choose a destination.",
+    lift: "Move up one level",
     nestHint: "Move inside",
     menu: "Move to…",
     children: "Move subtasks",

@@ -271,6 +271,9 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
                     className="flex items-center gap-2 min-w-0"
                     style={{ position: "relative", paddingLeft: `${depth * 24}px` }}
                   >
+                    <span className="pointer-events-none absolute right-0 hidden max-w-full truncate rounded bg-surface px-2 py-1 text-[11px] font-medium text-primary shadow-xs group-data-[drop=lift]:block">
+                      {t("issueMove.lift")}
+                    </span>
                     <span className="pointer-events-none absolute right-0 hidden max-w-full truncate rounded bg-surface px-2 py-1 text-[11px] font-medium text-primary shadow-xs group-data-[drop=inside]:block">
                       {t("issueMove.nestHint")}
                     </span>
@@ -352,14 +355,18 @@ export const IssueTableRow: React.FC<IssueTableRowProps> = (props) => {
                         style={gayaLabel(hexJenis)}
                         className="label-chip text-[11px] font-normal px-1.5 py-0.5 rounded border shrink-0"
                       >
-                        {t(
-                          `issueRow.type${
-                            task.type
-                              ? task.type.charAt(0).toUpperCase() + task.type.slice(1).toLowerCase()
-                              : "Subtask"
-                          }`,
-                          { defaultValue: task.type || "Subtask" }
-                        )}
+                        {cariMaster(mArr, "issue_type", task.type)?.label ||
+                          t(
+                            `issueRow.type${task.type ? task.type.charAt(0).toUpperCase() + task.type.slice(1).toLowerCase() : "Subtask"}`,
+                            {
+                              defaultValue:
+                                task.type
+                                  ?.replace(/_\d+$/, "")
+                                  .replace(/_/g, " ")
+                                  .replace(/\b\w/g, (c) => c.toUpperCase()) ||
+                                t("issueRow.typeSubtask"),
+                            }
+                          )}
                       </span>
                     )}
 

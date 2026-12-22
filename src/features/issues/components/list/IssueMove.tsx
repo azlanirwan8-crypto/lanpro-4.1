@@ -103,6 +103,7 @@ export function IssueMoves({ projectId, tasks, master, expand, refresh, children
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const drag = useRef<Task | null>(null);
+  const origin = useRef<HTMLElement | null>(null);
   const startX = useRef(0);
   const row = useRef<HTMLElement | null>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -114,6 +115,7 @@ export function IssueMoves({ projectId, tasks, master, expand, refresh, children
   const epic = (task: Task) => kunciJenisIsu(master, task.type) === "epic";
   const local = React.useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
   const byId = React.useMemo(() => new Map(options?.map((item) => [item.id, item])), [options]);
+  const parentOption = source?.parentId ? byId.get(source.parentId) : undefined;
   const reset = () => {
     if (row.current) delete row.current.dataset.drop;
     row.current = null;
@@ -124,6 +126,7 @@ export function IssueMoves({ projectId, tasks, master, expand, refresh, children
   const stop = () => {
     reset();
     drag.current = null;
+    origin.current = null;
   };
   useEffect(() => {
     alive.current = true;
@@ -222,13 +225,36 @@ export function IssueMoves({ projectId, tasks, master, expand, refresh, children
     event.dataTransfer.effectAllowed = "move";
     event.dataTransfer.setData("text/plain", task.key || task.title);
     const tr = event.currentTarget.closest("tr");
+    origin.current = tr;
     if (tr) event.dataTransfer.setDragImage(tr, 12, 12);
   }
   function hit(event: React.DragEvent) {
-    const tr = (event.target as HTMLElement).closest<HTMLElement>("[data-issue-id]");
+    let tr = (event.target as HTMLElement).closest<HTMLElement>("[data-issue-id]");
+    // Include the page gutter beside the original row, even outside the scroll box.
+    if (!tr && origin.current && drag.current?.parentId) {
+      const bounds = origin.current.getBoundingClientRect();
+      if (
+        event.clientX >= bounds.left - 48 &&
+        event.clientX <= bounds.left &&
+        event.clientY >= bounds.top &&
+        event.clientY < bounds.bottom &&
+        startX.current - event.clientX >= 10
+      )
+        tr = origin.current;
+    }
     const target = tr && local.get(tr.dataset.issueId || "");
     const task = drag.current;
     if (!tr || !target || !task) return null;
+    if (startX.current - event.clientX >= 10 && task.parentId) {
+      const parent = local.get(task.parentId);
+      if (
+        !parent ||
+        (target.id !== task.id && target.id !== parent.id) ||
+        !validTarget(task, parent, "after", local, epic(task))
+      )
+        return null;
+      return { tr, target: parent, task, where: "after" as const, lift: true };
+    }
     const rect = tr.getBoundingClientRect();
     // Straight up/down can only reorder siblings. Drag right from the grip to nest.
     const nest = !epic(task) && event.clientX - startX.current >= 72;
@@ -250,10 +276,11 @@ export function IssueMoves({ projectId, tasks, master, expand, refresh, children
     event.preventDefault();
     event.dataTransfer.dropEffect = "move";
     const { tr, target, where } = found;
-    if (row.current !== tr || tr.dataset.drop !== where) {
+    const marker = found.lift ? "lift" : where;
+    if (row.current !== tr || tr.dataset.drop !== marker) {
       reset();
       row.current = tr;
-      tr.dataset.drop = where;
+      tr.dataset.drop = marker;
       if (where === "inside") timer.current = window.setTimeout(() => expand(target.id), 600);
     }
     last.current = Date.now();
@@ -262,7 +289,7 @@ export function IssueMoves({ projectId, tasks, master, expand, refresh, children
     const step =
       event.clientY < bounds.top + 52 ? -10 : event.clientY > bounds.bottom - 44 ? 10 : 0;
     if (frame.current !== undefined) cancelAnimationFrame(frame.current);
-    if (step) {
+    if (step && !found.lift) {
       const scroll = () => {
         if (!drag.current || Date.now() - last.current > 400) return;
         box.scrollTop += step;
@@ -305,7 +332,9 @@ export function IssueMoves({ projectId, tasks, master, expand, refresh, children
       <div
         className="contents"
         onDragOver={(event) => {
-          const box = (event.target as HTMLElement).closest<HTMLElement>("[data-issue-scroll]");
+          const box =
+            (event.target as HTMLElement).closest<HTMLElement>("[data-issue-scroll]") ??
+            origin.current?.closest<HTMLElement>("[data-issue-scroll]");
           if (box) over(event, box);
           else if (drag.current) reset();
         }}
@@ -327,6 +356,17 @@ export function IssueMoves({ projectId, tasks, master, expand, refresh, children
           onClose={() => choose(null)}
         >
           <div className="space-y-3">
+            {parentOption && validTarget(source, parentOption, "after", byId, epic(source)) && (
+              <button
+                type="button"
+                disabled={busy}
+                className="flex items-center gap-2 text-primary"
+                onClick={() => move(source, parentOption, "after")}
+              >
+                <ArrowUpToLine className="size-4" />
+                {t("issueMove.lift")}
+              </button>
+            )}
             {source.parentId && (
               <button
                 type="button"

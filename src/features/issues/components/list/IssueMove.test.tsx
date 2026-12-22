@@ -11,13 +11,13 @@ const a = { id: "a", title: "Design", type: "task", parentId: "epic" } as Task;
 const child = { ...a, id: "child", parentId: "a", title: "Sketch" };
 const b = { ...a, id: "b", parentId: "epic2", title: "Review" };
 const undo = { id: "a", position: "inside", targetId: "epic" };
-function setup(targetTask: Task = b) {
+function setup(targetTask: Task = b, source: Task = a) {
   const refresh = jest.fn(),
     expand = jest.fn();
   render(
     <IssueMoves
       projectId="p"
-      tasks={[a, targetTask, child]}
+      tasks={[source, targetTask, child]}
       master={[]}
       refresh={refresh}
       expand={expand}
@@ -27,7 +27,7 @@ function setup(targetTask: Task = b) {
           <tbody>
             <tr data-issue-id="a">
               <td>
-                <MoveHandle task={a} />
+                <MoveHandle task={source} />
               </td>
             </tr>
             <tr data-issue-id="b">
@@ -104,6 +104,33 @@ it("nests only after a deliberate move to the right", async () => {
   drag(150, 20);
   await waitFor(() => expect(refresh).toHaveBeenCalled());
   expect(api.mock.calls[0][1].body).toMatchObject({ position: "inside", targetId: "b" });
+});
+it("lifts one level after the former parent on a left drag", async () => {
+  const { refresh } = setup(b, { ...a, parentId: b.id });
+  api.mockResolvedValueOnce({ data: { undo, parentId: b.parentId } });
+  drag(15, 20);
+  await waitFor(() => expect(refresh).toHaveBeenCalled());
+  expect(api.mock.calls[0][1].body).toMatchObject({
+    id: "a",
+    parentId: "b",
+    targetId: "b",
+    targetParentId: b.parentId,
+    position: "after",
+  });
+});
+it("uses the immediate parent from the move menu even when filtered out", async () => {
+  const { refresh } = setup();
+  api
+    .mockResolvedValueOnce({ data: [{ ...b, id: "epic" }] })
+    .mockResolvedValueOnce({ data: { undo, parentId: b.parentId } });
+  fireEvent.click(screen.getByRole("button", { name: "Move Design" }));
+  fireEvent.click(await screen.findByText("Move up one level"));
+  await waitFor(() => expect(refresh).toHaveBeenCalled());
+  expect(api.mock.calls[1][1].body).toMatchObject({
+    targetId: "epic",
+    targetParentId: b.parentId,
+    position: "after",
+  });
 });
 it("cancels with Escape before a drop", () => {
   setup();
