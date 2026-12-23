@@ -57,6 +57,7 @@ import { useProjectStore } from "../../store/stores";
 import { keadaanDashboard } from "./lib/keadaanDashboard";
 import { BreakdownIssueBar } from "./components/BreakdownIssueBar";
 import { Modal } from "../../components/ui/Modal";
+import { BugOverview } from "./components/BugOverview";
 import { CoverageIssueTable } from "./components/CoverageIssueTable";
 import { CoveragePicFilter } from "./components/CoveragePicFilter";
 import {
@@ -977,7 +978,7 @@ export function DashboardView(props: DashboardViewProps) {
               </Card>
             ))}
           </div>
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-6 md:grid-cols-2 2xl:grid-cols-4">
             {/* Priority Breakdown */}
             <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
               <div className="flex items-center sm:min-h-16 justify-between border-b border-border-faint pb-3 gap-2">
@@ -1026,6 +1027,16 @@ export function DashboardView(props: DashboardViewProps) {
                 })}
               </div>
             </Card>
+            <BugOverview
+              key={JSON.stringify([projectId, sprintIdTerpilih])}
+              tasks={tasks}
+              projectMembers={projectMembers}
+              masterData={props.masterData}
+              sprints={projectSprints}
+              canViewCoverageIssues={props.canViewCoverageIssues}
+              saveCoverageIssue={props.saveCoverageIssue}
+              canEditCoverageIssue={props.canEditCoverageIssue}
+            />
             {/* {t("dashboard.breakdownByType")} (Epic, Story, Task, Bug, Subtask) */}
             <Card variant="panel" hoverLift className="p-5 shadow-2xs space-y-4">
               <div className="flex items-center sm:min-h-16 justify-between border-b border-border-faint pb-3 gap-2">
