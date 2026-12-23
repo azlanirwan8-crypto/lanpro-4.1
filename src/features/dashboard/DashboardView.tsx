@@ -1347,6 +1347,14 @@ export function DashboardView(props: DashboardViewProps) {
                 mine={lingkup === "mine"}
                 master={props.masterData ?? []}
                 onOpen={() => props.setCurrentView("timeline")}
+                onOpenTask={
+                  props.canViewCoverageIssues
+                    ? (task) => {
+                        props.setSelectedTaskForDetail(task);
+                        props.setIsTaskDetailModalOpen(true);
+                      }
+                    : undefined
+                }
               />
 
               {/* Widget 6: 7-Day Activity Trend & Task Creation Rate */}

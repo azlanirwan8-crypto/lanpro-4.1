@@ -82,7 +82,21 @@ it("shows a linked milestone and opens the full timeline", async () => {
   const open = jest.fn();
   render(<MiniRoadmap {...scope} onOpen={open} />);
   expect(await screen.findByText("Pilot")).toBeVisible();
+  expect(screen.queryByText("DEMO-1")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Checkout" })).toBeNull();
   expect(screen.getByText("No dates set")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: /View Roadmap/ }));
   expect(open).toHaveBeenCalledTimes(1);
+});
+
+it("opens the original epic by title without displaying its key (#919)", async () => {
+  jest.mocked(fetchMilestones).mockResolvedValue([milestone]);
+  const openTask = jest.fn();
+  const open = jest.fn();
+  render(<MiniRoadmap {...scope} onOpen={open} onOpenTask={openTask} />);
+  await screen.findByText("Pilot");
+  expect(screen.queryByText(/^DEMO-/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Checkout" }));
+  expect(openTask).toHaveBeenCalledWith(epic);
+  expect(open).not.toHaveBeenCalled();
 });

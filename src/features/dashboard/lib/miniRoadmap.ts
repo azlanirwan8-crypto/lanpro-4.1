@@ -14,7 +14,7 @@ export interface RoadmapScope {
 export interface RoadmapRow {
   id: string;
   name: string;
-  key?: string;
+  epic?: Task;
   start?: Date;
   end?: Date;
   progress: number | null;
@@ -93,7 +93,7 @@ export function roadmapRows(
     const end = calendarDate(epic.endDate ?? epic.dueDate) ?? dates[dates.length - 1];
     rows.push({
       id: "epic:" + epic.id,
-      key: epic.key,
+      epic,
       name: epic.title,
       start,
       end,

@@ -6,7 +6,14 @@ import { Card } from "../../../components/ui/CoreUI";
 import { fetchMilestones, type Milestone } from "../../timeline/milestone.service";
 import { calendarDate, roadmapRows, type RoadmapScope } from "../lib/miniRoadmap";
 
-export function MiniRoadmap({ onOpen, ...scope }: RoadmapScope & { onOpen: () => void }) {
+export function MiniRoadmap({
+  onOpen,
+  onOpenTask,
+  ...scope
+}: RoadmapScope & {
+  onOpen: () => void;
+  onOpenTask?: (task: RoadmapScope["tasks"][number]) => void;
+}) {
   const { t, i18n } = useTranslation();
   const { projectId, tasks, master, sprintId, mine } = scope;
   const [marks, setMarks] = useState<Milestone[]>([]);
@@ -146,17 +153,23 @@ export function MiniRoadmap({ onOpen, ...scope }: RoadmapScope & { onOpen: () =>
                 <div className={layout}>
                   <div className="min-w-0 py-3">
                     <div className="flex items-center gap-2 text-xs">
-                      {row.key && (
-                        <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 font-mono text-primary">
-                          {row.key}
-                        </span>
-                      )}
                       {row.progress === null && (
                         <Diamond className="size-3 shrink-0 text-primary" />
                       )}
-                      <span className="truncate font-medium text-content-strong" title={row.name}>
-                        {row.name}
-                      </span>
+                      {row.epic && onOpenTask ? (
+                        <button
+                          type="button"
+                          title={row.name}
+                          className="truncate text-left font-medium text-content-strong hover:underline focus-visible:underline"
+                          onClick={() => row.epic && onOpenTask(row.epic)}
+                        >
+                          {row.name}
+                        </button>
+                      ) : (
+                        <span className="truncate font-medium text-content-strong" title={row.name}>
+                          {row.name}
+                        </span>
+                      )}
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] tabular-nums text-content-muted">
                       <span>{dates(row.start, row.end)}</span>
